@@ -340,6 +340,7 @@ export function EntityForumPage({
         menuAction={
           <OptionsMenu
             entityId={forum.fingerprint}
+            name={forum.name}
             onSettings={
               canManage
                 ? () =>
