@@ -34,8 +34,8 @@
 		// account, served at its id.
 		"activitypub/object": {"function": "function_activitypub_object"},
 		// A person's posts and comments across the forums held here, for the
-		// people app's profile (phase 21).
-		"history": {"function": "function_history"},
+		// people app's profile (phase 21): only what the public forums show.
+		"history": {"function": "function_history", "open": true},
 		// What core's Lemmy interface asks of the forums a hosted fediverse
 		// account takes part in (phase 28).
 		"lemmy/communities": {"function": "function_lemmy_communities"},
