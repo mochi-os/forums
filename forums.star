@@ -3282,6 +3282,7 @@ def action_view(a):
         # after answering.
         converge_stale_status(a.user.identity.id if a.user else None)
 
+        # access-ok: the list branch is -/list's, which is not public; the public :forum/-/posts route always carries its forum
         forums = mochi.db.rows("select * from forums order by updated desc")
         owned_ids = owned_set()
         # Only show approved posts or user's own pending posts. Bounded: this
@@ -3339,6 +3340,7 @@ def action_view(a):
         resolve_match_labels(posts)
 
         has_ai = resolve_ai_account(0) != "" if user_id else False
+        # access-ok: the list branch is -/list's, which is not public (see above)
         settings = mochi.db.row("select sort from settings where id=1") or {"sort": ""}
 
         result = {
@@ -13282,26 +13284,45 @@ def action_sensitive_set(a):
 
 # === What the user writes, from their account ===
 
+def community_image_type(data):
+    """The raster image type bytes carry in their own signature, which an
+    image is uploaded through an account as and its copy then served under;
+    "" for bytes that carry none, the browser's declared type counting for
+    nothing. An SVG, which can carry script, is not a raster image."""
+    if data == None:
+        return ""
+    sniffed = attachment_sniff(data)
+    if sniffed.startswith("image/") and sniffed != "image/svg+xml":
+        return sniffed
+    return ""
+
+def community_image_head(att):
+    """The start of a stored file, all community_image_type reads."""
+    file = attachment_filename(att["id"], att["name"])
+    if hasattr(mochi.file, "head"):
+        return mochi.file.head(file, attachment_sniff_length)
+    return mochi.file.read(file, attachment_sniff_maximum)
+
 def community_uploads(acc, save):
     """The images save(object) keeps for a post or comment in a community,
     uploaded through the account and answered as (url, caption) each; the
     local copies go either way. A community post or comment carries only
-    images, and nothing goes out without one the user added: a file that is
-    not an image refuses the lot before any uploads, and the first image that
-    fails to upload stops the rest and answers why. Answers (images, None) or
-    (None, failure)."""
+    images, and nothing goes out without one the user added: a file whose own
+    bytes are not a raster image (community_image_type) refuses the lot
+    before any uploads, and the first image that fails to upload stops the
+    rest and answers why. Answers (images, None) or (None, failure)."""
     stored = save("upload/" + mochi.uid())
     failure = None
     for att in stored:
-        if not str(att.get("content_type", "") or att.get("type", "") or "").startswith("image/"):
+        if not community_image_type(community_image_head(att)):
             failure = (400, "errors.upload_image_only", {"name": att["name"]})
             break
     images = []
     for att in stored:
         if not failure:
-            kind = str(att.get("content_type", "") or att.get("type", "") or "")
             data = mochi.file.read(attachment_filename(att["id"], att["name"]), mochi.file.maximum())
-            uploaded = mochi.account.upload(acc["id"], data, kind, name=att["name"], description=att.get("caption", "")) if data != None else None
+            kind = community_image_type(data)
+            uploaded = mochi.account.upload(acc["id"], data, kind, name=att["name"], description=att.get("caption", "")) if data != None and kind else None
             failure = upload_refusal(acc, att, uploaded)
             if not failure:
                 images.append((uploaded["url"], att.get("caption", "") or att["name"]))
