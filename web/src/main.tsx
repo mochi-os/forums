@@ -16,7 +16,6 @@ import {
   RouteError,
   type Catalogs,
 } from '@mochi/web'
-import { ForumsCommandMenu } from './components/layout/forums-command-menu'
 // Generated Routes
 import { routeTree } from './routeTree.gen'
 // Styles
@@ -216,7 +215,6 @@ if (!rootElement.innerHTML) {
           <ThemeProvider>
             <SearchProvider>
               <RouterProvider router={router} />
-              <ForumsCommandMenu />
             </SearchProvider>
           </ThemeProvider>
         </I18nProvider>
