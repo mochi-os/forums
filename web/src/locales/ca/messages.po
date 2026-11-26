@@ -61,6 +61,21 @@ msgstr "(tu)"
 msgid "[not set]"
 msgstr "[no definit]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} servidor bloquejat} many {{blocks} de servidors bloquejats} other {{blocks} servidors bloquejats}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} comunitat} many {{communities} de comunitats} other {{communities} comunitats}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} publicació desada} many {{saved} de publicacions desades} other {{saved} publicacions desades}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Imperial"
 msgid "Import settings"
 msgstr "Importa la configuració"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "S'han importat {0} comunitats, {1} servidors bloquejats i {2} publicacions desades"
+msgid "Imported {imported}"
+msgstr "S'han importat {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "De moment s'han importat {0} comunitats, {1} servidors bloquejats i {2} publicacions desades; la resta vindrà després"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "De moment s'han importat {imported}; la resta vindrà després"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

@@ -61,6 +61,21 @@ msgstr "(вы)"
 msgid "[not set]"
 msgstr "[не зададзена]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} заблакаваны сервер} few {{blocks} заблакаваныя серверы} many {{blocks} заблакаваных сервераў} other {{blocks} заблакаванага сервера}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} супольнасць} few {{communities} супольнасці} many {{communities} супольнасцей} other {{communities} супольнасці}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} захаваны допіс} few {{saved} захаваныя допісы} many {{saved} захаваных допісаў} other {{saved} захаванага допісу}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Імперская"
 msgid "Import settings"
 msgstr "Імпартаваць налады"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Імпартавана супольнасцей: {0}, заблакаваных сервераў: {1}, захаваных допісаў: {2}"
+msgid "Imported {imported}"
+msgstr "Імпартавана: {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Пакуль імпартавана супольнасцей: {0}, заблакаваных сервераў: {1}, захаваных допісаў: {2}; астатняе будзе далей"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Пакуль імпартавана: {imported}; астатняе будзе далей"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

@@ -61,6 +61,21 @@ msgstr "(jūs)"
 msgid "[not set]"
 msgstr "[nav iestatīts]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, zero {{blocks} bloķējumi} one {{blocks} bloķējums} other {{blocks} bloķējumi}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, zero {{communities} kopienas} one {{communities} kopiena} other {{communities} kopienas}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, zero {{saved} saglabāti ieraksti} one {{saved} saglabāts ieraksts} other {{saved} saglabāti ieraksti}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Imperiāls"
 msgid "Import settings"
 msgstr "Importēt iestatījumus"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Importēts: kopienas – {0}, bloķējumi – {1}, saglabātie ieraksti – {2}"
+msgid "Imported {imported}"
+msgstr "Importēts: {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Pagaidām importēts: kopienas – {0}, bloķējumi – {1}, saglabātie ieraksti – {2}; pārējie sekos"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Pagaidām importēts: {imported}; pārējie sekos"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

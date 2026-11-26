@@ -61,6 +61,21 @@ msgstr "(εσείς)"
 msgid "[not set]"
 msgstr "[χωρίς ορισμό]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} αποκλεισμένος διακομιστής} other {{blocks} αποκλεισμένοι διακομιστές}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} κοινότητα} other {{communities} κοινότητες}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} αποθηκευμένη ανάρτηση} other {{saved} αποθηκευμένες αναρτήσεις}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Αυτοκρατορικό"
 msgid "Import settings"
 msgstr "Εισαγωγή ρυθμίσεων"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Εισήχθησαν {0} κοινότητες, {1} αποκλεισμένοι διακομιστές και {2} αποθηκευμένες αναρτήσεις"
+msgid "Imported {imported}"
+msgstr "Εισήχθησαν: {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Έως τώρα εισήχθησαν {0} κοινότητες, {1} αποκλεισμένοι διακομιστές και {2} αποθηκευμένες αναρτήσεις· τα υπόλοιπα ακολουθούν"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Έως τώρα εισήχθησαν: {imported}· τα υπόλοιπα ακολουθούν"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

@@ -61,6 +61,21 @@ msgstr "(أنت)"
 msgid "[not set]"
 msgstr "[غير محدد]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, zero {{blocks} خادم محظور} one {{blocks} خادم محظور} two {{blocks} خادمان محظوران} few {{blocks} خوادم محظورة} many {{blocks} خادمًا محظورًا} other {{blocks} خادم محظور}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, zero {{communities} مجتمع} one {{communities} مجتمع} two {{communities} مجتمعان} few {{communities} مجتمعات} many {{communities} مجتمعًا} other {{communities} مجتمع}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, zero {{saved} منشور محفوظ} one {{saved} منشور محفوظ} two {{saved} منشوران محفوظان} few {{saved} منشورات محفوظة} many {{saved} منشورًا محفوظًا} other {{saved} منشور محفوظ}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "إمبراطوري"
 msgid "Import settings"
 msgstr "استيراد الإعدادات"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "تم الاستيراد: المجتمعات {0}، الخوادم المحظورة {1}، المنشورات المحفوظة {2}"
+msgid "Imported {imported}"
+msgstr "تم الاستيراد: {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "تم الاستيراد حتى الآن: المجتمعات {0}، الخوادم المحظورة {1}، المنشورات المحفوظة {2}؛ والبقية تتبع"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "تم الاستيراد حتى الآن: {imported}؛ والبقية تتبع"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

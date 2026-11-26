@@ -61,6 +61,21 @@ msgstr "(jūs)"
 msgid "[not set]"
 msgstr "[nenustatyta]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} blokavimas} few {{blocks} blokavimai} many {{blocks} blokavimo} other {{blocks} blokavimų}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} bendruomenė} few {{communities} bendruomenės} many {{communities} bendruomenės} other {{communities} bendruomenių}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} išsaugotas įrašas} few {{saved} išsaugoti įrašai} many {{saved} išsaugoto įrašo} other {{saved} išsaugotų įrašų}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Imperinė"
 msgid "Import settings"
 msgstr "Importuoti nustatymus"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Importuota: bendruomenių – {0}, blokavimų – {1}, išsaugotų įrašų – {2}"
+msgid "Imported {imported}"
+msgstr "Importuota: {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Kol kas importuota: bendruomenių – {0}, blokavimų – {1}, išsaugotų įrašų – {2}; likę bus importuoti vėliau"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Kol kas importuota: {imported}; likę bus importuoti vėliau"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

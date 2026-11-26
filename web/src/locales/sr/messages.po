@@ -61,6 +61,21 @@ msgstr "(ви)"
 msgid "[not set]"
 msgstr "[није постављено]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} блокирање} few {{blocks} блокирања} other {{blocks} блокирања}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} заједница} few {{communities} заједнице} other {{communities} заједница}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} сачувана објава} few {{saved} сачуване објаве} other {{saved} сачуваних објава}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Империјалне"
 msgid "Import settings"
 msgstr "Увези подешавања"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Увезено заједница: {0}, блокирања: {1}, сачуваних објава: {2}"
+msgid "Imported {imported}"
+msgstr "Увезено: {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "До сада увезено заједница: {0}, блокирања: {1}, сачуваних објава: {2}; остало следи"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "До сада увезено: {imported}; остало следи"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

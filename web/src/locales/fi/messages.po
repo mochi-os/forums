@@ -61,6 +61,21 @@ msgstr "(sinä)"
 msgid "[not set]"
 msgstr "[ei asetettu]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} estetty palvelin} other {{blocks} estettyä palvelinta}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} yhteisö} other {{communities} yhteisöä}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} tallennettu julkaisu} other {{saved} tallennettua julkaisua}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Brittiläinen"
 msgid "Import settings"
 msgstr "Tuo asetukset"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Tuotiin {0} yhteisöä, {1} estettyä palvelinta ja {2} tallennettua julkaisua"
+msgid "Imported {imported}"
+msgstr "Tuotiin {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Tähän mennessä tuotiin {0} yhteisöä, {1} estettyä palvelinta ja {2} tallennettua julkaisua; loput tulevat perässä"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Tähän mennessä tuotiin {imported}; loput tulevat perässä"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

@@ -61,6 +61,21 @@ msgstr "(вы)"
 msgid "[not set]"
 msgstr "[не задано]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} блокировка} few {{blocks} блокировки} many {{blocks} блокировок} other {{blocks} блокировки}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} сообщество} few {{communities} сообщества} many {{communities} сообществ} other {{communities} сообщества}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} сохранённая публикация} few {{saved} сохранённые публикации} many {{saved} сохранённых публикаций} other {{saved} сохранённой публикации}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Имперская"
 msgid "Import settings"
 msgstr "Импортировать настройки"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Импортировано сообществ: {0}, блокировок: {1}, сохранённых публикаций: {2}"
+msgid "Imported {imported}"
+msgstr "Импортировано: {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Пока импортировано сообществ: {0}, блокировок: {1}, сохранённых публикаций: {2}; остальное последует"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Пока импортировано: {imported}; остальное последует"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

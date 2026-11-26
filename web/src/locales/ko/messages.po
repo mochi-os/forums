@@ -61,6 +61,21 @@ msgstr "(나)"
 msgid "[not set]"
 msgstr "[설정 안 됨]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, other {차단 {blocks}개}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, other {커뮤니티 {communities}개}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, other {저장된 게시물 {saved}개}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "야드파운드법"
 msgid "Import settings"
 msgstr "설정 가져오기"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "커뮤니티 {0}개, 차단 {1}개, 저장된 게시물 {2}개를 가져왔어요"
+msgid "Imported {imported}"
+msgstr "{imported}를 가져왔어요"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "지금까지 커뮤니티 {0}개, 차단 {1}개, 저장된 게시물 {2}개를 가져왔어요. 나머지도 곧 가져와요"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "지금까지 {imported}를 가져왔어요. 나머지도 곧 가져와요"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

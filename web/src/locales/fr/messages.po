@@ -61,6 +61,21 @@ msgstr "(vous)"
 msgid "[not set]"
 msgstr "[non défini]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} serveur bloqué} many {{blocks} de serveurs bloqués} other {{blocks} serveurs bloqués}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} communauté} many {{communities} de communautés} other {{communities} communautés}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} publication enregistrée} many {{saved} de publications enregistrées} other {{saved} publications enregistrées}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Impérial"
 msgid "Import settings"
 msgstr "Importer les paramètres"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "{0} communautés, {1} serveurs bloqués et {2} publications enregistrées importés"
+msgid "Imported {imported}"
+msgstr "{imported} importés"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "{0} communautés, {1} serveurs bloqués et {2} publications enregistrées importés pour l'instant ; la suite arrive"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "{imported} importés pour l'instant ; la suite arrive"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

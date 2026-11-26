@@ -61,6 +61,21 @@ msgstr "(wewe)"
 msgid "[not set]"
 msgstr "[haijawekwa]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {kizuizi {blocks}} other {vizuizi {blocks}}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {jumuiya {communities}} other {jumuiya {communities}}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {chapisho {saved} lililohifadhiwa} other {machapisho {saved} yaliyohifadhiwa}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Kiimperia"
 msgid "Import settings"
 msgstr "Ingiza mipangilio"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Zimeingizwa jumuiya {0}, vizuizi {1} na machapisho yaliyohifadhiwa {2}"
+msgid "Imported {imported}"
+msgstr "Vimeingizwa: {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Hadi sasa zimeingizwa jumuiya {0}, vizuizi {1} na machapisho yaliyohifadhiwa {2}; vilivyobaki vinafuata"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Hadi sasa vimeingizwa: {imported}; vilivyobaki vinafuata"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"

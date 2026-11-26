@@ -61,6 +61,21 @@ msgstr "(você)"
 msgid "[not set]"
 msgstr "[não definido]"
 
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} bloqueio} many {{blocks} de bloqueios} other {{blocks} bloqueios}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} comunidade} many {{communities} de comunidades} other {{communities} comunidades}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} publicação salva} many {{saved} de publicações salvas} other {{saved} publicações salvas}}"
+
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
 msgid "{0, plural, one {# file changed} other {# files changed}}"
@@ -1920,19 +1935,13 @@ msgstr "Imperial"
 msgid "Import settings"
 msgstr "Importar configurações"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Importadas {0} comunidades, {1} bloqueios e {2} publicações salvas"
+msgid "Imported {imported}"
+msgstr "Importados: {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Importadas até agora {0} comunidades, {1} bloqueios e {2} publicações salvas; o restante vem em seguida"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Importados até agora: {imported}; o restante vem em seguida"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"
