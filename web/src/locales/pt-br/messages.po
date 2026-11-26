@@ -365,6 +365,7 @@ msgstr "Endereço"
 
 #: ../../../lib/web/src/components/ui/sort-selector.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
 msgid "AI"
 msgstr "IA"
 
@@ -628,6 +629,7 @@ msgstr "Bloquear servidor"
 msgid "Blocked"
 msgstr "Bloqueado"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocked by"
@@ -638,6 +640,7 @@ msgstr "Bloqueado por"
 msgid "Blocked navigation to untrusted link"
 msgstr "Navegação bloqueada para link não confiável"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "Bloqueia"
@@ -741,6 +744,10 @@ msgstr "Alterado"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Changed {field}"
 msgstr "Alterado {field}"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Changed class"
+msgstr "Classe alterada"
 
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -1021,6 +1028,7 @@ msgid "Copied"
 msgstr "Copiado"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copied to clipboard"
 msgstr "Copiado para a área de transferência"
@@ -1035,6 +1043,10 @@ msgstr "Copiado para a área de transferência"
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copy"
 msgstr "Copiar"
+
+#: src/lib/share-labels.ts
+msgid "Copy link"
+msgstr "Copiar link"
 
 #: src/features/forums/components/lemmy-accounts.tsx
 msgid "Could not add the communities"
@@ -1353,6 +1365,7 @@ msgstr "Baixar"
 msgid "Download failed"
 msgstr "Falha no download"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
 msgstr "Duplica"
@@ -1486,6 +1499,7 @@ msgid "Failed to clear saved posts"
 msgstr "Falha ao limpar as publicações salvas"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
 msgid "Failed to copy"
@@ -1496,7 +1510,7 @@ msgid "Failed to create forum"
 msgstr "Falha ao criar o fórum"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
-#: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "Falha ao criar link"
 
@@ -1789,10 +1803,6 @@ msgstr "Fórum excluído"
 msgid "Forum is no longer available"
 msgstr "O fórum não está mais disponível"
 
-#: src/components/options-menu.tsx
-msgid "Forum link"
-msgstr "Link do fórum"
-
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Forum name is required"
 msgstr "O nome do fórum é obrigatório"
@@ -2006,13 +2016,13 @@ msgstr "Apenas letras, números, espaços, hifens e barras"
 msgid "Light"
 msgstr "Claro"
 
-#: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/edit-post-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Link"
 msgstr "Link"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Links"
@@ -2180,10 +2190,6 @@ msgstr "Mais comentados"
 msgid "Moved"
 msgstr "Movido"
 
-#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-msgid "Moved {field}"
-msgstr "Movido {field}"
-
 #. placeholder {0}: dayName(dragging.day)
 #. placeholder {0}: dayName(opening(current, format.zonedDay))
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
@@ -2293,6 +2299,10 @@ msgstr "Próximo mês"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Next year"
 msgstr "Próximo ano"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "No"
+msgstr "Não"
 
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 msgid "No {parentClassNames} to add to"
@@ -2699,6 +2709,10 @@ msgstr "Postagem removida"
 msgid "Post restored"
 msgstr "Postagem restaurada"
 
+#: src/lib/share-labels.ts
+msgid "Post to a feed"
+msgstr "Publicar em um feed"
+
 #: src/hooks/use-forums-queries.ts
 msgid "Post unlocked"
 msgstr "Postagem desbloqueada"
@@ -2848,6 +2862,7 @@ msgstr "Recusar"
 msgid "Rejected"
 msgstr "Recusado"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Relates"
 msgstr "Relaciona-se"
@@ -3221,6 +3236,10 @@ msgstr "Pesquisar"
 msgid "Search by name, ID, fingerprint, or URL"
 msgstr "Pesquisar por nome, ID, fingerprint ou URL"
 
+#: src/routes/_authenticated/find.tsx
+msgid "Search by name, ID, fingerprint, URL, or {example}"
+msgstr "Pesquisar por nome, ID, fingerprint, URL ou {example}"
+
 #: ../../../lib/web/src/components/ui/command.tsx
 msgid "Search for a command to run..."
 msgstr "Procurar um comando para executar..."
@@ -3325,6 +3344,10 @@ msgstr "Enviar novamente"
 msgid "Send email"
 msgstr "Enviar e-mail"
 
+#: src/lib/share-labels.ts
+msgid "Send in a chat"
+msgstr "Enviar em uma conversa"
+
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Send message"
@@ -3361,6 +3384,10 @@ msgstr "Sessão expirada. Faça login novamente."
 msgid "Set origin and destination"
 msgstr "Definir origem e destino"
 
+#: src/features/forums/components/join-community.tsx
+msgid "Set up"
+msgstr "Configurar"
+
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/options-menu.tsx
@@ -3377,6 +3404,7 @@ msgstr "Banido em silêncio"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Share"
 msgstr "Compartilhar"
 
@@ -3735,6 +3763,10 @@ msgstr "Muitas solicitações"
 msgid "Top"
 msgstr "Melhores"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Top level"
+msgstr "Nível superior"
+
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Travelling"
 msgstr "Viajando"
@@ -3801,6 +3833,11 @@ msgid "United States"
 msgstr "Estados Unidos"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -3992,6 +4029,10 @@ msgstr "Retirar"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
 msgstr "Ano"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Yes"
+msgstr "Sim"
 
 #: src/features/forums/components/inline-forum-search.tsx
 #: src/features/forums/components/join-community.tsx

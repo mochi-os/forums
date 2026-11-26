@@ -365,6 +365,7 @@ msgstr "پته"
 
 #: ../../../lib/web/src/components/ui/sort-selector.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
 msgid "AI"
 msgstr "AI"
 
@@ -628,6 +629,7 @@ msgstr "سرور بلاک کړئ"
 msgid "Blocked"
 msgstr "بلاک شو"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocked by"
@@ -638,6 +640,7 @@ msgstr "بند شوی لخوا"
 msgid "Blocked navigation to untrusted link"
 msgstr "نه باور لرونکي لینک ته نیویګیشن بنده شوه"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "بلاکونه"
@@ -741,6 +744,10 @@ msgstr "بدل شو"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Changed {field}"
 msgstr "{field} بدل شو"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Changed class"
+msgstr "ټولګی بدل شو"
 
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -1021,6 +1028,7 @@ msgid "Copied"
 msgstr "کاپي شو"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copied to clipboard"
 msgstr "په کلیپ بورډ کاپي شو"
@@ -1035,6 +1043,10 @@ msgstr "په کلیپ بورډ کاپي شو"
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copy"
 msgstr "کاپي کړئ"
+
+#: src/lib/share-labels.ts
+msgid "Copy link"
+msgstr "لینک کاپي کړئ"
 
 #: src/features/forums/components/lemmy-accounts.tsx
 msgid "Could not add the communities"
@@ -1353,6 +1365,7 @@ msgstr "ډاونلوډ"
 msgid "Download failed"
 msgstr "ډاونلوډ ناکام شو"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
 msgstr "نقلونه"
@@ -1486,6 +1499,7 @@ msgid "Failed to clear saved posts"
 msgstr "د خوندي شویو پوستونو پاکول ناکام شو"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
 msgid "Failed to copy"
@@ -1496,7 +1510,7 @@ msgid "Failed to create forum"
 msgstr "د فورم جوړول ونه شول"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
-#: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "د لینک جوړولو پاتې راغلل"
 
@@ -1789,10 +1803,6 @@ msgstr "فورم وشلید"
 msgid "Forum is no longer available"
 msgstr "فورم نور شتون نه لري"
 
-#: src/components/options-menu.tsx
-msgid "Forum link"
-msgstr "د فورم لینک"
-
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Forum name is required"
 msgstr "د فورم نوم اړین دی"
@@ -2006,13 +2016,13 @@ msgstr "یوازې توري، شمېرې، تشې، منډکې کرښې او ک�
 msgid "Light"
 msgstr "روښانه"
 
-#: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/edit-post-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Link"
 msgstr "لینک"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "لینکونه"
@@ -2180,10 +2190,6 @@ msgstr "تر ټولو ډېرې تبصرې"
 msgid "Moved"
 msgstr "لېږدول شو"
 
-#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-msgid "Moved {field}"
-msgstr "{field} لېږدول شو"
-
 #. placeholder {0}: dayName(dragging.day)
 #. placeholder {0}: dayName(opening(current, format.zonedDay))
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
@@ -2293,6 +2299,10 @@ msgstr "راتلونکې میاشت"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Next year"
 msgstr "راتلونکی کال"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "No"
+msgstr "نه"
 
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 msgid "No {parentClassNames} to add to"
@@ -2699,6 +2709,10 @@ msgstr "لیکنه لرې شوه"
 msgid "Post restored"
 msgstr "لیکنه بیرته راګرځول شوه"
 
+#: src/lib/share-labels.ts
+msgid "Post to a feed"
+msgstr "په فیډ کې خپور کړئ"
+
 #: src/hooks/use-forums-queries.ts
 msgid "Post unlocked"
 msgstr "لیکنه پرانیستل شوه"
@@ -2848,6 +2862,7 @@ msgstr "رد کول"
 msgid "Rejected"
 msgstr "رد شوی"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Relates"
 msgstr "اړیکه لري"
@@ -3221,6 +3236,10 @@ msgstr "لټون"
 msgid "Search by name, ID, fingerprint, or URL"
 msgstr "د نوم، ID، فنګر پرنټ، یا URL له مخې وپلټئ"
 
+#: src/routes/_authenticated/find.tsx
+msgid "Search by name, ID, fingerprint, URL, or {example}"
+msgstr "د نوم، ID، فنګر پرنټ، URL، یا {example} له مخې وپلټئ"
+
 #: ../../../lib/web/src/components/ui/command.tsx
 msgid "Search for a command to run..."
 msgstr "د پرمخ وړلو لپاره کمانډ ولټوئ..."
@@ -3325,6 +3344,10 @@ msgstr "بیا ولیږئ"
 msgid "Send email"
 msgstr "بریښنالیک ولېږئ"
 
+#: src/lib/share-labels.ts
+msgid "Send in a chat"
+msgstr "په چټ کې ولېږئ"
+
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Send message"
@@ -3361,6 +3384,10 @@ msgstr "سیشن پای ته ورسېد. مهرباني وکړئ بیا ننوځ
 msgid "Set origin and destination"
 msgstr "سرچینه او منزل وټاکئ"
 
+#: src/features/forums/components/join-community.tsx
+msgid "Set up"
+msgstr "تنظیم"
+
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/options-menu.tsx
@@ -3377,6 +3404,7 @@ msgstr "پټ بند شوی"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Share"
 msgstr "شریکه کړئ"
 
@@ -3735,6 +3763,10 @@ msgstr "ډېرې زیاتې غوښتنې"
 msgid "Top"
 msgstr "غوره"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Top level"
+msgstr "لومړۍ کچه"
+
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Travelling"
 msgstr "په سفر کې"
@@ -3801,6 +3833,11 @@ msgid "United States"
 msgstr "متحده ایالات"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -3992,6 +4029,10 @@ msgstr "بیرته اخیستل"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
 msgstr "کال"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Yes"
+msgstr "هو"
 
 #: src/features/forums/components/inline-forum-search.tsx
 #: src/features/forums/components/join-community.tsx

@@ -365,6 +365,7 @@ msgstr "पता"
 
 #: ../../../lib/web/src/components/ui/sort-selector.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
 msgid "AI"
 msgstr "AI"
 
@@ -628,6 +629,7 @@ msgstr "सर्वर को ब्लॉक करें"
 msgid "Blocked"
 msgstr "ब्लॉक किया गया"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocked by"
@@ -638,6 +640,7 @@ msgstr "द्वारा अवरुद्ध"
 msgid "Blocked navigation to untrusted link"
 msgstr "अविश्वसनीय लिंक पर नेविगेशन ब्लॉक किया गया"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "अवरुद्ध करता है"
@@ -741,6 +744,10 @@ msgstr "बदला गया"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Changed {field}"
 msgstr "{field} बदला गया"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Changed class"
+msgstr "वर्ग बदला गया"
 
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -1021,6 +1028,7 @@ msgid "Copied"
 msgstr "कॉपी किया गया"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copied to clipboard"
 msgstr "क्लिपबोर्ड पर कॉपी किया गया"
@@ -1035,6 +1043,10 @@ msgstr "क्लिपबोर्ड पर कॉपी किया गय�
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copy"
 msgstr "कॉपी करें"
+
+#: src/lib/share-labels.ts
+msgid "Copy link"
+msgstr "लिंक कॉपी करें"
 
 #: src/features/forums/components/lemmy-accounts.tsx
 msgid "Could not add the communities"
@@ -1353,6 +1365,7 @@ msgstr "डाउनलोड करें"
 msgid "Download failed"
 msgstr "डाउनलोड विफल"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
 msgstr "डुप्लिकेट"
@@ -1486,6 +1499,7 @@ msgid "Failed to clear saved posts"
 msgstr "सहेजी गई पोस्ट साफ़ करने में विफल"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
 msgid "Failed to copy"
@@ -1496,7 +1510,7 @@ msgid "Failed to create forum"
 msgstr "फ़ोरम बनाने में विफल"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
-#: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "लिंक बनाने में विफल"
 
@@ -1789,10 +1803,6 @@ msgstr "फ़ोरम हटाया गया"
 msgid "Forum is no longer available"
 msgstr "फ़ोरम अब उपलब्ध नहीं है"
 
-#: src/components/options-menu.tsx
-msgid "Forum link"
-msgstr "फ़ोरम लिंक"
-
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Forum name is required"
 msgstr "फ़ोरम नाम आवश्यक है"
@@ -2006,13 +2016,13 @@ msgstr "केवल अक्षर, अंक, रिक्त स्थान
 msgid "Light"
 msgstr "लाइट"
 
-#: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/edit-post-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Link"
 msgstr "लिंक"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "लिंक"
@@ -2180,10 +2190,6 @@ msgstr "सबसे ज़्यादा टिप्पणियाँ"
 msgid "Moved"
 msgstr "स्थानांतरित किया गया"
 
-#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-msgid "Moved {field}"
-msgstr "{field} स्थानांतरित किया गया"
-
 #. placeholder {0}: dayName(dragging.day)
 #. placeholder {0}: dayName(opening(current, format.zonedDay))
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
@@ -2293,6 +2299,10 @@ msgstr "अगला महीना"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Next year"
 msgstr "अगला वर्ष"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "No"
+msgstr "नहीं"
 
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 msgid "No {parentClassNames} to add to"
@@ -2699,6 +2709,10 @@ msgstr "पोस्ट हटाई गई"
 msgid "Post restored"
 msgstr "पोस्ट पुनर्स्थापित की गई"
 
+#: src/lib/share-labels.ts
+msgid "Post to a feed"
+msgstr "फीड पर पोस्ट करें"
+
 #: src/hooks/use-forums-queries.ts
 msgid "Post unlocked"
 msgstr "पोस्ट अनलॉक की गई"
@@ -2848,6 +2862,7 @@ msgstr "अस्वीकार करें"
 msgid "Rejected"
 msgstr "अस्वीकृत"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Relates"
 msgstr "संबंधित"
@@ -3221,6 +3236,10 @@ msgstr "खोजें"
 msgid "Search by name, ID, fingerprint, or URL"
 msgstr "नाम, ID, फ़िंगरप्रिंट, या URL से खोजें"
 
+#: src/routes/_authenticated/find.tsx
+msgid "Search by name, ID, fingerprint, URL, or {example}"
+msgstr "नाम, ID, फ़िंगरप्रिंट, URL, या {example} से खोजें"
+
 #: ../../../lib/web/src/components/ui/command.tsx
 msgid "Search for a command to run..."
 msgstr "चलाने के लिए कमांड खोजें..."
@@ -3325,6 +3344,10 @@ msgstr "फिर से भेजें"
 msgid "Send email"
 msgstr "ईमेल भेजें"
 
+#: src/lib/share-labels.ts
+msgid "Send in a chat"
+msgstr "चैट में भेजें"
+
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Send message"
@@ -3361,6 +3384,10 @@ msgstr "सत्र समाप्त हो गया है। कृपय�
 msgid "Set origin and destination"
 msgstr "स्रोत और गंतव्य सेट करें"
 
+#: src/features/forums/components/join-community.tsx
+msgid "Set up"
+msgstr "सेट अप करें"
+
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/options-menu.tsx
@@ -3377,6 +3404,7 @@ msgstr "छिपकर बैन किया गया"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Share"
 msgstr "साझा करें"
 
@@ -3735,6 +3763,10 @@ msgstr "बहुत अधिक अनुरोध"
 msgid "Top"
 msgstr "टॉप"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Top level"
+msgstr "टॉप लेवल"
+
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Travelling"
 msgstr "यात्रा कर रहे हैं"
@@ -3801,6 +3833,11 @@ msgid "United States"
 msgstr "संयुक्त राज्य अमेरिका"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -3992,6 +4029,10 @@ msgstr "वापस लें"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
 msgstr "वर्ष"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Yes"
+msgstr "हाँ"
 
 #: src/features/forums/components/inline-forum-search.tsx
 #: src/features/forums/components/join-community.tsx

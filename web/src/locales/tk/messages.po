@@ -365,6 +365,7 @@ msgstr "Salgy"
 
 #: ../../../lib/web/src/components/ui/sort-selector.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
 msgid "AI"
 msgstr "AI"
 
@@ -628,6 +629,7 @@ msgstr "Serweri petikle"
 msgid "Blocked"
 msgstr "Petiklendi"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocked by"
@@ -638,6 +640,7 @@ msgstr "Gabsalanan tarapyndan"
 msgid "Blocked navigation to untrusted link"
 msgstr "Ynamsyz baglanyşyga geçiş gabsaldy"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "Bloklar"
@@ -741,6 +744,10 @@ msgstr "Üýtgedildi"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Changed {field}"
 msgstr "{field} üýtgedildi"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Changed class"
+msgstr "Klas üýtgedildi"
 
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -1021,6 +1028,7 @@ msgid "Copied"
 msgstr "Göçürildi"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copied to clipboard"
 msgstr "Aralyk buferine nusgalandy"
@@ -1035,6 +1043,10 @@ msgstr "Aralyk buferine nusgalandy"
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copy"
 msgstr "Nusgalamak"
+
+#: src/lib/share-labels.ts
+msgid "Copy link"
+msgstr "Baglanyşygy nusgalamak"
 
 #: src/features/forums/components/lemmy-accounts.tsx
 msgid "Could not add the communities"
@@ -1353,6 +1365,7 @@ msgstr "Ýükläp al"
 msgid "Download failed"
 msgstr "Ýükläp almak başartmady"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
 msgstr "Gaýtalanmalar"
@@ -1486,6 +1499,7 @@ msgid "Failed to clear saved posts"
 msgstr "Ýatda saklanan ýazgylary arassalap bolmady"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
 msgid "Failed to copy"
@@ -1496,7 +1510,7 @@ msgid "Failed to create forum"
 msgstr "Forum döredip bolmady"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
-#: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "Baglanyşyk döredilmedi"
 
@@ -1789,10 +1803,6 @@ msgstr "Forum pozuldy"
 msgid "Forum is no longer available"
 msgstr "Forum indi elýeterli däl"
 
-#: src/components/options-menu.tsx
-msgid "Forum link"
-msgstr "Forum salgysy"
-
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Forum name is required"
 msgstr "Forumyň ady hökmany"
@@ -2006,13 +2016,13 @@ msgstr "Diňe harplar, sanlar, boşluklar, defisler we kese çyzyklar"
 msgid "Light"
 msgstr "Açyk"
 
-#: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/edit-post-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Link"
 msgstr "Salgy"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Baglanyşyklar"
@@ -2180,10 +2190,6 @@ msgstr "Iň köp teswirli"
 msgid "Moved"
 msgstr "Göçürildi"
 
-#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-msgid "Moved {field}"
-msgstr "{field} göçürildi"
-
 #. placeholder {0}: dayName(dragging.day)
 #. placeholder {0}: dayName(opening(current, format.zonedDay))
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
@@ -2293,6 +2299,10 @@ msgstr "Indiki aý"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Next year"
 msgstr "Indiki ýyl"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "No"
+msgstr "Ýok"
 
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 msgid "No {parentClassNames} to add to"
@@ -2699,6 +2709,10 @@ msgstr "Post aýryldy"
 msgid "Post restored"
 msgstr "Post dikeldildi"
 
+#: src/lib/share-labels.ts
+msgid "Post to a feed"
+msgstr "Akyma çap et"
+
 #: src/hooks/use-forums-queries.ts
 msgid "Post unlocked"
 msgstr "Post gulpy açyldy"
@@ -2848,6 +2862,7 @@ msgstr "Ret et"
 msgid "Rejected"
 msgstr "Ret edildi"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Relates"
 msgstr "Baglanyşygy bar"
@@ -3221,6 +3236,10 @@ msgstr "Gözle"
 msgid "Search by name, ID, fingerprint, or URL"
 msgstr "At, ID, fingerprint ýa-da URL boýunça gözle"
 
+#: src/routes/_authenticated/find.tsx
+msgid "Search by name, ID, fingerprint, URL, or {example}"
+msgstr "At, ID, fingerprint, URL ýa-da {example} boýunça gözle"
+
 #: ../../../lib/web/src/components/ui/command.tsx
 msgid "Search for a command to run..."
 msgstr "Işletmek üçin buýruk gözle..."
@@ -3325,6 +3344,10 @@ msgstr "Täzeden iber"
 msgid "Send email"
 msgstr "E-poçt iber"
 
+#: src/lib/share-labels.ts
+msgid "Send in a chat"
+msgstr "Söhbetde iber"
+
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Send message"
@@ -3361,6 +3384,10 @@ msgstr "Sessiýanyň möhleti gutardy. Täzeden giriň."
 msgid "Set origin and destination"
 msgstr "Başlangyç we baryljak ýeri belle"
 
+#: src/features/forums/components/join-community.tsx
+msgid "Set up"
+msgstr "Düzmek"
+
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/options-menu.tsx
@@ -3377,6 +3404,7 @@ msgstr "Gizlin gadagan edildi"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Share"
 msgstr "Paýlaşmak"
 
@@ -3735,6 +3763,10 @@ msgstr "Aşa köp haýyş"
 msgid "Top"
 msgstr "Iň gowy"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Top level"
+msgstr "Iň ýokarky derejesi"
+
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Travelling"
 msgstr "Sapar"
@@ -3801,6 +3833,11 @@ msgid "United States"
 msgstr "Birleşen Ştatlar"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -3992,6 +4029,10 @@ msgstr "Yzyna al"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
 msgstr "Ýyl"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Yes"
+msgstr "Hawa"
 
 #: src/features/forums/components/inline-forum-search.tsx
 #: src/features/forums/components/join-community.tsx

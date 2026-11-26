@@ -365,6 +365,7 @@ msgstr "Idilesi"
 
 #: ../../../lib/web/src/components/ui/sort-selector.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
 msgid "AI"
 msgstr "AI"
 
@@ -628,6 +629,7 @@ msgstr "Vimbela iseva"
 msgid "Blocked"
 msgstr "Ivaliwe"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocked by"
@@ -638,6 +640,7 @@ msgstr "Ivinjelwe ngu"
 msgid "Blocked navigation to untrusted link"
 msgstr "Kuvalwe ukuya kwikhonkco elingathenjwayo"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "Iyavimba"
@@ -741,6 +744,10 @@ msgstr "Kutshintshiwe"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Changed {field}"
 msgstr "Kutshintshiwe {field}"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Changed class"
+msgstr "Iklasi itshintshiwe"
 
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -1021,6 +1028,7 @@ msgid "Copied"
 msgstr "Ikopishiwe"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copied to clipboard"
 msgstr "Kukotshelwe kwibhodi yokukotshela"
@@ -1035,6 +1043,10 @@ msgstr "Kukotshelwe kwibhodi yokukotshela"
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copy"
 msgstr "Kotshela"
+
+#: src/lib/share-labels.ts
+msgid "Copy link"
+msgstr "Kotshela ikhonkco"
 
 #: src/features/forums/components/lemmy-accounts.tsx
 msgid "Could not add the communities"
@@ -1353,6 +1365,7 @@ msgstr "Khuphela"
 msgid "Download failed"
 msgstr "Ukukhuphela akuphumelelanga"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
 msgstr "Iphinda kabini"
@@ -1486,6 +1499,7 @@ msgid "Failed to clear saved posts"
 msgstr "Akuphumelelanga ukucima iiposti ezigciniweyo"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
 msgid "Failed to copy"
@@ -1496,7 +1510,7 @@ msgid "Failed to create forum"
 msgstr "Akuphumelelanga ukudala iforamu"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
-#: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "Ayiphumelelanga ukudala ikhonkco"
 
@@ -1789,10 +1803,6 @@ msgstr "Iforamu icinyiwe"
 msgid "Forum is no longer available"
 msgstr "Iqonga aliphinde lifumaneke"
 
-#: src/components/options-menu.tsx
-msgid "Forum link"
-msgstr "Ikhonkco leforamu"
-
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Forum name is required"
 msgstr "Igama leforamu liyafuneka"
@@ -2006,13 +2016,13 @@ msgstr "Onobumba, amanani, izithuba, oohayifeni kunye neeslashi kuphela"
 msgid "Light"
 msgstr "Khaphukhaphu"
 
-#: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/edit-post-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Link"
 msgstr "Ikhonkco"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Amakhonkco"
@@ -2180,10 +2190,6 @@ msgstr "Ezinezimvo ezininzi"
 msgid "Moved"
 msgstr "Kufuduswe"
 
-#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-msgid "Moved {field}"
-msgstr "Kufuduswe {field}"
-
 #. placeholder {0}: dayName(dragging.day)
 #. placeholder {0}: dayName(opening(current, format.zonedDay))
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
@@ -2293,6 +2299,10 @@ msgstr "Inyanga ezayo"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Next year"
 msgstr "Unyaka ozayo"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "No"
+msgstr "Hayi"
 
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 msgid "No {parentClassNames} to add to"
@@ -2699,6 +2709,10 @@ msgstr "Umyalezo ususiwe"
 msgid "Post restored"
 msgstr "Umyalezo ubuyiselwe"
 
+#: src/lib/share-labels.ts
+msgid "Post to a feed"
+msgstr "Papasha kwifidi"
+
 #: src/hooks/use-forums-queries.ts
 msgid "Post unlocked"
 msgstr "Umyalezo uvuliwe"
@@ -2848,6 +2862,7 @@ msgstr "Khaba"
 msgid "Rejected"
 msgstr "Ikhatyiwe"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Relates"
 msgstr "Inxulumene"
@@ -3221,6 +3236,10 @@ msgstr "Khangela"
 msgid "Search by name, ID, fingerprint, or URL"
 msgstr "Khangela ngegama, i-ID, umnwe, okanye i-URL"
 
+#: src/routes/_authenticated/find.tsx
+msgid "Search by name, ID, fingerprint, URL, or {example}"
+msgstr "Khangela ngegama, i-ID, umnwe, i-URL, okanye {example}"
+
 #: ../../../lib/web/src/components/ui/command.tsx
 msgid "Search for a command to run..."
 msgstr "Khangela umyalelo ozokusebenza..."
@@ -3325,6 +3344,10 @@ msgstr "Thumela kwakhona"
 msgid "Send email"
 msgstr "Thumela i-imeyile"
 
+#: src/lib/share-labels.ts
+msgid "Send in a chat"
+msgstr "Thumela kwincoko"
+
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Send message"
@@ -3361,6 +3384,10 @@ msgstr "Iseshoni iphelelwe. Nceda uphinde ungene."
 msgid "Set origin and destination"
 msgstr "Misa indawo yokuqala neyokugqibela"
 
+#: src/features/forums/components/join-community.tsx
+msgid "Set up"
+msgstr "Misela"
+
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/options-menu.tsx
@@ -3377,6 +3404,7 @@ msgstr "Uvalelwe ngasese"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Share"
 msgstr "Yabelana"
 
@@ -3735,6 +3763,10 @@ msgstr "Izicelo ezininzi kakhulu"
 msgid "Top"
 msgstr "Ezigqwesileyo"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Top level"
+msgstr "Inqanaba eliphezulu"
+
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Travelling"
 msgstr "Ukuhamba"
@@ -3801,6 +3833,11 @@ msgid "United States"
 msgstr "IiZwe eziManyeneyo zaseMelika"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -3987,11 +4024,15 @@ msgstr "Ubude bewindow"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Withdraw"
-msgstr "Rhoxisa"
+msgstr "Susa"
 
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
 msgstr "Unyaka"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Yes"
+msgstr "Ewe"
 
 #: src/features/forums/components/inline-forum-search.tsx
 #: src/features/forums/components/join-community.tsx

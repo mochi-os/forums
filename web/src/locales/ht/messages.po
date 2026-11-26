@@ -365,6 +365,7 @@ msgstr "Adrès"
 
 #: ../../../lib/web/src/components/ui/sort-selector.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
 msgid "AI"
 msgstr "AI"
 
@@ -628,6 +629,7 @@ msgstr "Bloke sèvè a"
 msgid "Blocked"
 msgstr "Bloke"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocked by"
@@ -638,6 +640,7 @@ msgstr "Bloke pa"
 msgid "Blocked navigation to untrusted link"
 msgstr "Navigasyon bloke nan lyen pa fyab"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "Blòk"
@@ -741,6 +744,10 @@ msgstr "Chanje"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Changed {field}"
 msgstr "{field} chanje"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Changed class"
+msgstr "Klas chanje"
 
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -1021,6 +1028,7 @@ msgid "Copied"
 msgstr "Kopye"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copied to clipboard"
 msgstr "Kopye nan clipboard"
@@ -1035,6 +1043,10 @@ msgstr "Kopye nan clipboard"
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copy"
 msgstr "Kopye"
+
+#: src/lib/share-labels.ts
+msgid "Copy link"
+msgstr "Kopye lyen"
 
 #: src/features/forums/components/lemmy-accounts.tsx
 msgid "Could not add the communities"
@@ -1353,6 +1365,7 @@ msgstr "Telechaje"
 msgid "Download failed"
 msgstr "Telechajman an echwe"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
 msgstr "Doublon"
@@ -1486,6 +1499,7 @@ msgid "Failed to clear saved posts"
 msgstr "Echèk pou efase pòs ki sere yo"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
 msgid "Failed to copy"
@@ -1496,7 +1510,7 @@ msgid "Failed to create forum"
 msgstr "Pa t kapab kreye fowòm"
 
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
-#: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "Echwe pou kreye lyen"
 
@@ -1789,10 +1803,6 @@ msgstr "Fowòm efase"
 msgid "Forum is no longer available"
 msgstr "Fowòm nan pa disponib ankò"
 
-#: src/components/options-menu.tsx
-msgid "Forum link"
-msgstr "Lyen fowòm"
-
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Forum name is required"
 msgstr "Non fowòm obligatwa"
@@ -2006,13 +2016,13 @@ msgstr "Sèlman lèt, chif, espas, tirè ak bar oblik"
 msgid "Light"
 msgstr "Klè"
 
-#: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/edit-post-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Link"
 msgstr "Lyen"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Lyen"
@@ -2180,10 +2190,6 @@ msgstr "Plis kòmantè"
 msgid "Moved"
 msgstr "Deplase"
 
-#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-msgid "Moved {field}"
-msgstr "{field} deplase"
-
 #. placeholder {0}: dayName(dragging.day)
 #. placeholder {0}: dayName(opening(current, format.zonedDay))
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
@@ -2293,6 +2299,10 @@ msgstr "Mwa pwochen"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Next year"
 msgstr "Ane pwochen"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "No"
+msgstr "Non"
 
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 msgid "No {parentClassNames} to add to"
@@ -2699,6 +2709,10 @@ msgstr "Pòs retire"
 msgid "Post restored"
 msgstr "Pòs restore"
 
+#: src/lib/share-labels.ts
+msgid "Post to a feed"
+msgstr "Pibliye nan yon fil"
+
 #: src/hooks/use-forums-queries.ts
 msgid "Post unlocked"
 msgstr "Pòs deverouye"
@@ -2848,6 +2862,7 @@ msgstr "Rejte"
 msgid "Rejected"
 msgstr "Rejte"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Relates"
 msgstr "Gen rapò"
@@ -3221,6 +3236,10 @@ msgstr "Chèche"
 msgid "Search by name, ID, fingerprint, or URL"
 msgstr "Chèche pa non, ID, fingerprint, oswa URL"
 
+#: src/routes/_authenticated/find.tsx
+msgid "Search by name, ID, fingerprint, URL, or {example}"
+msgstr "Chèche pa non, ID, fingerprint, URL, oswa {example}"
+
 #: ../../../lib/web/src/components/ui/command.tsx
 msgid "Search for a command to run..."
 msgstr "Chèche yon kòmand pou egzekite..."
@@ -3325,6 +3344,10 @@ msgstr "Voye ankò"
 msgid "Send email"
 msgstr "Voye imèl"
 
+#: src/lib/share-labels.ts
+msgid "Send in a chat"
+msgstr "Voye nan yon chat"
+
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Send message"
@@ -3361,6 +3384,10 @@ msgstr "Sesyon an ekspire. Tanpri konekte ankò."
 msgid "Set origin and destination"
 msgstr "Mete orijin ak destinasyon"
 
+#: src/features/forums/components/join-community.tsx
+msgid "Set up"
+msgstr "Konfigire"
+
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/options-menu.tsx
@@ -3377,6 +3404,7 @@ msgstr "Entèdi an kachèt"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Share"
 msgstr "Pataje"
 
@@ -3735,6 +3763,10 @@ msgstr "Twòp demann"
 msgid "Top"
 msgstr "Pi bon"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Top level"
+msgstr "Nivo anwo"
+
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Travelling"
 msgstr "Vwayaje"
@@ -3801,6 +3833,11 @@ msgid "United States"
 msgstr "Etazini"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
@@ -3992,6 +4029,10 @@ msgstr "Retire"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
 msgstr "Ane"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Yes"
+msgstr "Wi"
 
 #: src/features/forums/components/inline-forum-search.tsx
 #: src/features/forums/components/join-community.tsx
