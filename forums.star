@@ -295,6 +295,13 @@ def database_upgrade(version):
             if mochi.text.valid(f["id"], "entity") and mochi.entity.get(f["id"]):
                 mochi.db.execute("update posts set hidden=1 where forum=? and status='removed' and coalesce(remover, '')=''", f["id"])
                 mochi.db.execute("update comments set hidden=1 where forum=? and status='removed' and coalesce(remover, '')=''", f["id"])
+    if version == 21:
+        # A group's "No access" is one "*" deny, which core takes as a veto
+        # over every group's grant on the forum (access_exclude): a group
+        # given none before, a deny of each level, is written so again.
+        for f in mochi.db.rows("select id from forums") or []:
+            if mochi.text.valid(f["id"], "entity") and mochi.entity.get(f["id"]):
+                access_veto("forum/" + f["id"])
 
 # hidden_schema_create() adds whether a removed post or comment was hidden by
 # its author's shadowban rather than removed by a moderator (status_seen), at
@@ -6973,9 +6980,40 @@ def action_access_set(a):
         return
     return {"data": result}
 
+# access_exclude(subject, resource, granter) gives a group "No access": its
+# rules replaced by a single "*" deny, which core takes as a veto over every
+# group's grant on the resource. A deny of each level, what a group's none
+# was, lost to another of the member's groups allowing one.
+def access_exclude(subject, resource, granter):
+    # In one write where core offers it, so a failure part way cannot leave
+    # the group with some of its rules or none.
+    if hasattr(mochi.access, "replace"):
+        mochi.access.replace(subject, resource, {"*": False}, granter)
+        return
+    for op in ACCESS_LEVELS + ["manage", "*"]:
+        mochi.access.revoke(subject, resource, op)
+    mochi.access.deny(subject, resource, "*", granter)
+
+# access_veto(resource) gives each group holding no allow on resource the
+# single "*" deny a group's "No access" is (access_exclude), for the none
+# stored before as a deny of each level.
+def access_veto(resource):
+    groups = {}
+    for rule in mochi.access.list.resource(resource) or []:
+        subject = rule.get("subject", "")
+        if subject.startswith("@"):
+            groups.setdefault(subject, []).append(rule)
+    for subject, rules in groups.items():
+        if any([rule.get("grant") for rule in rules]):
+            continue
+        if len(rules) == 1 and rules[0].get("operation") == "*":
+            continue
+        access_exclude(subject, resource, rules[0].get("granter", ""))
+
 # access_set gives a person, group or the special subjects a level of access
 # to a forum as its manager: revoking what they had, denying every level for
-# none, and telling a person granted something new on their own server.
+# none (a group's none the single "*" deny of access_exclude), and telling a
+# person granted something new on their own server.
 def access_set(forum_input, user_id, target, level):
     forum = get_forum(forum_input)
     if not forum:
@@ -6998,18 +7036,21 @@ def access_set(forum_input, user_id, target, level):
     person = mochi.text.valid(target, "entity") and target != forum_owner(forum["id"])
     news = person and level != "none" and not check_event_access(target, forum["id"], level)
 
-    # Revoke all existing access levels first
-    for op in ACCESS_LEVELS + ["manage", "*"]:
-        mochi.access.revoke(target, resource, op)
-
-    # Set the new level
-    if level == "none":
-        # Store deny rules for all levels to block access
-        for op in ACCESS_LEVELS:
-            mochi.access.deny(target, resource, op, granter)
+    if level == "none" and str(target).startswith("@"):
+        access_exclude(target, resource, granter)
     else:
-        # Grant the new level
-        mochi.access.allow(target, resource, level, granter)
+        # Revoke all existing access levels first
+        for op in ACCESS_LEVELS + ["manage", "*"]:
+            mochi.access.revoke(target, resource, op)
+
+        # Set the new level
+        if level == "none":
+            # Store deny rules for all levels to block access
+            for op in ACCESS_LEVELS:
+                mochi.access.deny(target, resource, op, granter)
+        else:
+            # Grant the new level
+            mochi.access.allow(target, resource, level, granter)
 
     # The rules bind this server's checks; a member reads their own host's
     # copy and stays on the fan-out, which only a removal reaches. The owner
