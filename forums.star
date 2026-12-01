@@ -2701,10 +2701,34 @@ def ai_tag_post(forum_id, post_id):
     entities = entry.get("entities", [])
     if not entities:
         return
-    # Resolve each name to a Wikidata QID via search (skip tags with no QID)
-    for item in entities:
+    ai_tag_entities(forum_id, post_id, entities, 0)
+
+# How long after Wikidata did not answer a lookup the next one is tried, in
+# seconds: as long as its shortest backoff.
+WIKIDATA_RETRY = 60
+
+# How long what waits on Wikidata waits for it to answer, in seconds, from the
+# first lookup it did not answer. Past that an entity it still does not answer
+# is given up as one with no match.
+WIKIDATA_PATIENCE = 86400
+
+# How many bytes of entities a step waiting on Wikidata carries: a scheduled
+# step's data holds at most 4 KB.
+AI_ENTITIES_BYTES = 3000
+
+# ai_tag_entities makes a post's tags of the entities the AI named, each
+# resolved to its Wikidata entity (one with none makes no tag). Those Wikidata
+# does not answer for wait for a later step (schedule_ai_entities), which does
+# not ask the AI again; since is when Wikidata first did not answer for them,
+# or 0.
+def ai_tag_entities(forum_id, post_id, entities, since):
+    patient = not since or mochi.time.now() - since < WIKIDATA_PATIENCE
+    for index, item in enumerate(entities):
         label = item["name"].lower()
         results = mochi.qid.search(item["name"], "en")
+        if results == None and patient:
+            ai_entities_keep(forum_id, post_id, entities[index:], since or mochi.time.now())
+            return
         if not results:
             continue
         qid = results[0]["qid"]
@@ -2717,6 +2741,42 @@ def ai_tag_post(forum_id, post_id):
         # members by the fan-out.
         mochi.db.commit.fire("tags", "insert", tag_id)
         broadcast_event(forum_id, "tag/add", {"id": tag_id, "object": post_id, "label": label, "qid": qid, "relevance": item["relevance"], "source": "ai"})
+
+# ai_entities_keep books the step that makes the tags of a post's entities
+# Wikidata did not answer for, once it may have recovered. An entity whose
+# name is too long to carry is left out.
+def ai_entities_keep(forum_id, post_id, entities, since):
+    kept = []
+    size = 0
+    for item in entities:
+        entry = {"name": item["name"], "relevance": item["relevance"]}
+        length = len(json.encode(entry)) + 1
+        if size + length > AI_ENTITIES_BYTES:
+            continue
+        size += length
+        kept.append(entry)
+    if kept:
+        mochi.schedule.after("schedule_ai_entities", {"forum": forum_id, "post": post_id, "entities": kept, "since": since}, WIKIDATA_RETRY)
+
+# Scheduled step making the tags of the entities the AI named for a post that
+# Wikidata did not answer for, without asking the AI again.
+def schedule_ai_entities(e):
+    if e.source != "schedule":
+        return
+    forum_id = e.data.get("forum", "")
+    post_id = e.data.get("post", "")
+    entities = e.data.get("entities")
+    since = e.data.get("since", 0)
+    # A step's data comes back from JSON: its arrays as tuples, its numbers as
+    # floats.
+    if not forum_id or not post_id or type(entities) not in ("list", "tuple") or type(since) not in ("int", "float"):
+        return
+    if not mochi.db.exists("select 1 from posts where id=? and forum=?", post_id, forum_id):
+        return
+    valid = [{"name": x["name"], "relevance": int(x["relevance"])} for x in entities
+             if type(x) == "dict" and type(x.get("name")) == "string" and x.get("name") and type(x.get("relevance")) in ("int", "float")]
+    if valid:
+        ai_tag_entities(forum_id, post_id, valid, int(since))
 
 # Scheduled event handler for AI tagging
 def schedule_ai_tag(e):
