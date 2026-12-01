@@ -2723,15 +2723,21 @@ AI_ENTITIES_BYTES = 3000
 # or 0.
 def ai_tag_entities(forum_id, post_id, entities, since):
     patient = not since or mochi.time.now() - since < WIKIDATA_PATIENCE
-    for index, item in enumerate(entities):
+    kept = []
+    for item in entities:
         label = item["name"].lower()
         results = mochi.qid.search(item["name"], "en")
         if results == None and patient:
-            ai_entities_keep(forum_id, post_id, entities[index:], since or mochi.time.now())
-            return
+            # Only this one waits: Wikidata may yet answer for the others.
+            kept.append(item)
+            continue
         if not results:
             continue
         qid = results[0]["qid"]
+        # One tag per entity: a post tagged again, or a step left from
+        # before, names one already there.
+        if mochi.db.exists("select 1 from tags where object=? and qid=?", post_id, qid):
+            continue
         tag_id = mochi.uid()
         mochi.db.execute(
             "insert or ignore into tags (id, object, label, qid, relevance, source) values (?, ?, ?, ?, ?, 'ai')",
@@ -2741,22 +2747,40 @@ def ai_tag_entities(forum_id, post_id, entities, since):
         # members by the fan-out.
         mochi.db.commit.fire("tags", "insert", tag_id)
         broadcast_event(forum_id, "tag/add", {"id": tag_id, "object": post_id, "label": label, "qid": qid, "relevance": item["relevance"], "source": "ai"})
+    if kept:
+        ai_entities_keep(forum_id, post_id, kept, since or mochi.time.now())
+
+# wikidata_wait is how long a step waiting on Wikidata since a time waits
+# before it asks again: as long as Wikidata has been out, from a minute up to
+# an hour, so a long outage is not asked about every minute.
+def wikidata_wait(since):
+    return min(max(WIKIDATA_RETRY, mochi.time.now() - since), 3600)
 
 # ai_entities_keep books the step that makes the tags of a post's entities
 # Wikidata did not answer for, once it may have recovered. An entity whose
-# name is too long to carry is left out.
+# name is too long to carry is left out. The size is counted as core stores
+# the data, which writes each of < > & as six bytes.
 def ai_entities_keep(forum_id, post_id, entities, since):
     kept = []
     size = 0
     for item in entities:
         entry = {"name": item["name"], "relevance": item["relevance"]}
-        length = len(json.encode(entry)) + 1
+        name = item["name"]
+        length = len(json.encode(entry)) + 5 * (name.count("<") + name.count(">") + name.count("&")) + 1
         if size + length > AI_ENTITIES_BYTES:
             continue
         size += length
         kept.append(entry)
     if kept:
-        mochi.schedule.after("schedule_ai_entities", {"forum": forum_id, "post": post_id, "entities": kept, "since": since}, WIKIDATA_RETRY)
+        mochi.schedule.after("schedule_ai_entities", {"forum": forum_id, "post": post_id, "entities": kept, "since": since}, wikidata_wait(since))
+
+# ai_entities_cancel drops the steps waiting to make a post's AI tags, when
+# its text changes and it is tagged again: they hold what the AI named in the
+# text before.
+def ai_entities_cancel(post_id):
+    for se in mochi.schedule.list():
+        if se.event == "schedule_ai_entities" and se.data.get("post") == post_id:
+            mochi.schedule.cancel(se.id)
 
 # Scheduled step making the tags of the entities the AI named for a post that
 # Wikidata did not answer for, without asking the AI again.
@@ -4859,6 +4883,7 @@ def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, langu
             # Re-tag with AI if enabled
             if forum.get("ai_mode", ""):
                 mochi.db.execute("delete from tags where object=? and source='ai'", post_id)
+                ai_entities_cancel(post_id)
                 mochi.schedule.after("schedule_ai_tag", {"forum": forum["id"], "post": post_id}, 0)
         else:
             # Subscriber - must be author or have manage access to edit
@@ -8171,6 +8196,7 @@ def event_post_edit_submit_event(e):
     # Re-tag with AI if enabled
     if forum.get("ai_mode", ""):
         mochi.db.execute("delete from tags where object=? and source='ai'", post_id)
+        ai_entities_cancel(post_id)
         mochi.schedule.after("schedule_ai_tag", {"forum": forum["id"], "post": post_id}, 0)
 
 # Received a post delete request from member (we are forum owner)
