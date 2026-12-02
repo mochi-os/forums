@@ -2677,17 +2677,10 @@ def ai_tag_post(forum_id, post_id):
     post = mochi.db.row("select id, title, body from posts where id=?", post_id)
     if not post:
         return
-    body = post["body"]
-    if len(body) < 20:
+    if len(post["body"]) < 20:
         return
-    title = post.get("title", "")
-    text = (title + ": " + body).strip() if title else body
-    text = text_cut_plain(text, 500)
-    # Surface any linked domains so the AI can tag recognisable publishers
-    # (resolved via QID; unrecognised domains drop out)
-    domains = collect_domains(extract_urls(body))
-    prefix = ("[links: " + ", ".join(domains) + "] ") if domains else ""
-    post_text = "0. " + prefix + text.replace("\n", " ")
+    reading = post_reading(post)
+    post_text = "0. " + reading
     prompt = get_ai_prompt(forum_id, "tag").replace("{{posts}}", post_text)
     result = mochi.ai.prompt(prompt, account=account)
     if result["status"] != 200:
@@ -2701,7 +2694,35 @@ def ai_tag_post(forum_id, post_id):
     entities = entry.get("entities", [])
     if not entities:
         return
-    ai_tag_entities(forum_id, post_id, entities, 0)
+    ai_tag_entities(forum_id, post_id, entities, 0, mochi.crypto.hash.sha256(reading))
+
+# post_reading is what the AI reads of a post to tag it: its title and text,
+# after the domains it links to, so the AI can tag recognisable publishers
+# (resolved via QID; unrecognised domains drop out).
+def post_reading(post):
+    body = post["body"]
+    title = post.get("title", "")
+    text = (title + ": " + body).strip() if title else body
+    text = text_cut_plain(text, 500)
+    domains = collect_domains(extract_urls(body))
+    prefix = ("[links: " + ", ".join(domains) + "] ") if domains else ""
+    return prefix + text.replace("\n", " ")
+
+# post_current reports whether a post still reads as it did to its tagging
+# pass (digest, of its post_reading). Its time of editing is no sign: two
+# edits within a second share it.
+def post_current(post_id, digest):
+    post = mochi.db.row("select title, body from posts where id=?", post_id)
+    return post != None and mochi.crypto.hash.sha256(post_reading(post)) == digest
+
+# ai_tag_again books a post's tagging pass once more, when its text changed
+# while it was tagged, unless one already waits: an edit here books its own,
+# and one from elsewhere (a federated group's stranger's) does not.
+def ai_tag_again(forum_id, post_id):
+    for se in mochi.schedule.list():
+        if se.event == "schedule_ai_tag" and se.data.get("post") == post_id:
+            return
+    mochi.schedule.after("schedule_ai_tag", {"forum": forum_id, "post": post_id}, 0)
 
 # How long after Wikidata did not answer a lookup the next one is tried, in
 # seconds: as long as its shortest backoff.
@@ -2720,24 +2741,31 @@ AI_ENTITIES_BYTES = 3000
 # resolved to its Wikidata entity (one with none makes no tag). Those Wikidata
 # does not answer for wait for a later step (schedule_ai_entities), which does
 # not ask the AI again; since is when Wikidata first did not answer for them,
-# or 0.
-def ai_tag_entities(forum_id, post_id, entities, since):
+# or 0. None is made once the post's text changed since its pass read it
+# (digest): the post is tagged again.
+def ai_tag_entities(forum_id, post_id, entities, since, digest):
     patient = not since or mochi.time.now() - since < WIKIDATA_PATIENCE
     kept = []
+    found = []
     for item in entities:
-        label = item["name"].lower()
         results = mochi.qid.search(item["name"], "en")
         if results == None and patient:
             # Only this one waits: Wikidata may yet answer for the others.
             kept.append(item)
             continue
-        if not results:
-            continue
-        qid = results[0]["qid"]
+        if results:
+            found.append((item, results[0]["qid"]))
+    # The text changed while its entities were looked up: they are of the text
+    # before.
+    if not post_current(post_id, digest):
+        ai_tag_again(forum_id, post_id)
+        return
+    for item, qid in found:
         # One tag per entity: a post tagged again, or a step left from
         # before, names one already there.
         if mochi.db.exists("select 1 from tags where object=? and qid=?", post_id, qid):
             continue
+        label = item["name"].lower()
         tag_id = mochi.uid()
         mochi.db.execute(
             "insert or ignore into tags (id, object, label, qid, relevance, source) values (?, ?, ?, ?, ?, 'ai')",
@@ -2748,7 +2776,7 @@ def ai_tag_entities(forum_id, post_id, entities, since):
         mochi.db.commit.fire("tags", "insert", tag_id)
         broadcast_event(forum_id, "tag/add", {"id": tag_id, "object": post_id, "label": label, "qid": qid, "relevance": item["relevance"], "source": "ai"})
     if kept:
-        ai_entities_keep(forum_id, post_id, kept, since or mochi.time.now())
+        ai_entities_keep(forum_id, post_id, kept, since or mochi.time.now(), digest)
 
 # wikidata_wait is how long a step waiting on Wikidata since a time waits
 # before it asks again: as long as Wikidata has been out, from a minute up to
@@ -2760,7 +2788,7 @@ def wikidata_wait(since):
 # Wikidata did not answer for, once it may have recovered. An entity whose
 # name is too long to carry is left out. The size is counted as core stores
 # the data, which writes each of < > & as six bytes.
-def ai_entities_keep(forum_id, post_id, entities, since):
+def ai_entities_keep(forum_id, post_id, entities, since, digest):
     kept = []
     size = 0
     for item in entities:
@@ -2772,7 +2800,7 @@ def ai_entities_keep(forum_id, post_id, entities, since):
         size += length
         kept.append(entry)
     if kept:
-        mochi.schedule.after("schedule_ai_entities", {"forum": forum_id, "post": post_id, "entities": kept, "since": since}, wikidata_wait(since))
+        mochi.schedule.after("schedule_ai_entities", {"forum": forum_id, "post": post_id, "entities": kept, "since": since, "digest": digest}, wikidata_wait(since))
 
 # ai_entities_cancel drops the steps waiting to make a post's AI tags, when
 # its text changes and it is tagged again: they hold what the AI named in the
@@ -2791,16 +2819,17 @@ def schedule_ai_entities(e):
     post_id = e.data.get("post", "")
     entities = e.data.get("entities")
     since = e.data.get("since", 0)
+    digest = e.data.get("digest", "")
     # A step's data comes back from JSON: its arrays as tuples, its numbers as
     # floats.
-    if not forum_id or not post_id or type(entities) not in ("list", "tuple") or type(since) not in ("int", "float"):
+    if not forum_id or not post_id or type(entities) not in ("list", "tuple") or type(since) not in ("int", "float") or type(digest) != "string":
         return
     if not mochi.db.exists("select 1 from posts where id=? and forum=?", post_id, forum_id):
         return
     valid = [{"name": x["name"], "relevance": int(x["relevance"])} for x in entities
              if type(x) == "dict" and type(x.get("name")) == "string" and x.get("name") and type(x.get("relevance")) in ("int", "float")]
     if valid:
-        ai_tag_entities(forum_id, post_id, valid, int(since))
+        ai_tag_entities(forum_id, post_id, valid, int(since), digest)
 
 # Scheduled event handler for AI tagging
 def schedule_ai_tag(e):
