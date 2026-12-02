@@ -2187,7 +2187,13 @@ def event_access_granted(e):
 
     title = mochi.app.label("notifications.title.access", forum=name)
     body = mochi.app.label("notifications.body.access." + level)
-    notify("access", forum_id, title, body, url, event_id="access:" + forum_id + ":" + level)
+    # Each grant its own event: the same level granted again later is news, a
+    # retry of one grant is not. A grant from an older server names none.
+    grant = e.content("grant")
+    event = "access:" + forum_id + ":" + level
+    if type(grant) == "string" and mochi.text.valid(grant, "id"):
+        event += ":" + grant
+    notify("access", forum_id, title, body, url, event_id=event)
 
 # The kinds of queue work a moderator is told of, each with the arguments its
 # notification names: who wrote or reported the item, the post a comment is
@@ -7178,7 +7184,7 @@ def access_set(forum_input, user_id, target, level):
     if news:
         mochi.message.send(
             {"from": forum["id"], "to": target, "service": "forums", "event": "access/granted"},
-            {"level": level, "name": forum["name"]}
+            {"level": level, "name": forum["name"], "grant": mochi.uid()}
         )
 
     return {"forum": forum["id"], "target": target, "level": level}, None
