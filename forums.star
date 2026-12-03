@@ -2145,6 +2145,13 @@ def event_member_notify(e):
 # again by sending under a new one.
 ACCESS_GRANTED_LIMIT = 10
 
+# access_granted_room() -> whether the hour's count of notices has room for
+# another, counting nothing: a grant is asked after only while it could be
+# told, and counted only once its forum has answered for it.
+def access_granted_room():
+    held = mochi.db.row("select count(*) as count from notices where created>?", mochi.time.now() - 3600)
+    return not held or held["count"] < ACCESS_GRANTED_LIMIT
+
 # access_granted_counted() -> whether another notice may be raised for a forum
 # not held here, counting it: at most ACCESS_GRANTED_LIMIT in any hour. The
 # count is kept in the user's own database (notices), where it lasts, and the
@@ -2169,12 +2176,30 @@ def access_granted_counted():
 # not held is only the sender's word, so the forum is asked: it must answer
 # that it is a forum this user may view, under its name, and that it grants
 # them the level; and forums not held here raise ACCESS_GRANTED_LIMIT such
-# notices an hour at most, from all servers together. The link opens the forum
-# through its owner's server when we do not hold it, which is where the web
-# offers to subscribe.
+# notices an hour at most, from all servers together, counted once the forum
+# has answered for the grant, so one it does not make takes no place. The
+# link opens the forum through its owner's server when we do not hold it,
+# which is where the web offers to subscribe.
 def event_access_granted(e):
-    forum_id = e.header("from")
-    if not mochi.text.valid(forum_id, "entity"):
+    access_granted_tell(e, e.header("from"), False)
+
+# The same grant told through another forum of its owner's that we hold
+# (access_relay): the owner is someone whose forum we are a member of, and
+# only their server can send from that forum, so it is told past the limit
+# strangers share, which one server could otherwise fill to keep every other
+# grant untold for the hour. The forum it names is asked all the same, on the
+# server the grant came from. Through a forum we do not hold it is dropped;
+# the grant's own event is told as any is.
+def event_access_relayed(e):
+    if not get_forum(e.header("from")):
+        return
+    access_granted_tell(e, e.content("forum"), True)
+
+# access_granted_tell(e, forum_id, related) raises the notice of a grant in a
+# forum: one we do not hold counts towards ACCESS_GRANTED_LIMIT unless its
+# owner is someone whose forum we are a member of (related).
+def access_granted_tell(e, forum_id, related):
+    if type(forum_id) != "string" or not mochi.text.valid(forum_id, "entity"):
         return
     level = e.content("level")
     if level not in ACCESS_LEVELS:
@@ -2189,13 +2214,18 @@ def event_access_granted(e):
         name = forum["name"]
         url = "/forums/" + (forum_fingerprint(forum_id) or forum_id)
     else:
-        if not access_granted_counted():
+        if not related and not access_granted_room():
             return
-        information = mochi.remote.request(forum_id, "forums", "information", {})
+        # A grant told through another forum names one this server may not
+        # know the place of: it is asked on the server the grant came from.
+        peer = e.header("peer") if related and not e.header("local") else ""
+        information = mochi.remote.request(forum_id, "forums", "information", {}, peer)
         if type(information) != "dict" or information.get("id") != forum_id or not mochi.text.valid(information.get("name"), "name"):
             return
-        answer = mochi.remote.request(forum_id, "forums", "access/check", {"operations": [level]})
+        answer = mochi.remote.request(forum_id, "forums", "access/check", {"operations": [level]}, peer)
         if type(answer) != "dict" or answer.get(level) != True:
+            return
+        if not related and not access_granted_counted():
             return
         name = information["name"]
         if e.header("local"):
@@ -7198,14 +7228,33 @@ def access_set(forum_input, user_id, target, level):
     group_refresh(forum["id"])
 
     # Tell them, on their own server, so an invitee to a private forum can
-    # find it: it is not in the directory.
+    # find it: it is not in the directory. Where they are a member of another
+    # forum of this user's, it is told through that forum too, which their
+    # server holds, so it is told however many notices strangers have raised
+    # there (event_access_relayed); the two are one notice there.
     if news:
+        grant = {"level": level, "name": forum["name"], "grant": mochi.uid()}
         mochi.message.send(
             {"from": forum["id"], "to": target, "service": "forums", "event": "access/granted"},
-            {"level": level, "name": forum["name"], "grant": mochi.uid()}
+            grant
         )
+        relay = access_relay(forum["id"], target)
+        if relay:
+            mochi.message.send(
+                {"from": relay, "to": target, "service": "forums", "event": "access/relayed"},
+                dict(grant, forum=forum["id"])
+            )
 
     return {"forum": forum["id"], "target": target, "level": level}, None
+
+# access_relay(forum_id, person) -> another forum of this user's own that the
+# person is a member of, for a grant in the forum to be told through
+# (event_access_relayed), or None where they are a member of none.
+def access_relay(forum_id, person):
+    for row in mochi.db.rows("select forum from members where id=? and forum!=? limit 100", person, forum_id) or []:
+        if owned(row["forum"]):
+            return row["forum"]
+    return None
 
 # Revoke all access for a user
 def action_access_revoke(a):
