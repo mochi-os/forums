@@ -302,6 +302,16 @@ def database_upgrade(version):
         for f in mochi.db.rows("select id from forums") or []:
             if mochi.text.valid(f["id"], "entity") and mochi.entity.get(f["id"]):
                 access_veto("forum/" + f["id"])
+    if version == 22:
+        # The access notices forums not held here raised are counted here,
+        # where the count lasts, rather than in the cache by the sender's peer.
+        notices_schema_create()
+
+# notices_schema_create() lays the table of when each access notice of a
+# forum not held here was raised (access_granted_counted), kept for an hour.
+def notices_schema_create():
+    mochi.db.execute("create table if not exists notices ( created integer not null )")
+    mochi.db.execute("create index if not exists notices_created on notices( created )")
 
 # hidden_schema_create() adds whether a removed post or comment was hidden by
 # its author's shadowban rather than removed by a moderator (status_seen), at
@@ -433,6 +443,7 @@ def database_create():
     holdings_schema_create()
     hidden_schema_create()
     claim_schema_create()
+    notices_schema_create()
 
 
 
@@ -2128,21 +2139,27 @@ def event_member_notify(e):
         source = forum_id
     notify_moderation_local(forum_id, action, target_type, reason, source)
 
-# How many access notices the forums of one server that are not held here may
-# raise in an hour: a server mints forums, and grants in them, at will.
+# How many access notices forums not held here may raise for the user in an
+# hour, whichever servers they are on: a server mints forums, grants in them
+# and its peer id at will, so a count kept by any of them could be started
+# again by sending under a new one.
 ACCESS_GRANTED_LIMIT = 10
 
-# access_granted_counted(peer) -> whether another notice may be raised for a
-# forum not held here that peer's server sent, counting it: at most
-# ACCESS_GRANTED_LIMIT, the count starting again after an hour with none.
-def access_granted_counted(peer):
-    name = "access/granted/" + peer
-    age = mochi.cache.age(name)
-    held = str(mochi.cache.read(name) or "") if age != None and age < 3600 else ""
-    count = int(held) if mochi.text.valid(held, "natural") else 0
-    if count >= ACCESS_GRANTED_LIMIT:
+# access_granted_counted() -> whether another notice may be raised for a forum
+# not held here, counting it: at most ACCESS_GRANTED_LIMIT in any hour. The
+# count is kept in the user's own database (notices), where it lasts, and the
+# count and its new row are one transaction, so notices arriving together
+# cannot both take the last place.
+def access_granted_counted():
+    now = mochi.time.now()
+    tx = mochi.db.transaction()
+    tx.execute("delete from notices where created<=?", now - 3600)
+    held = tx.row("select count(*) as count from notices")
+    if held and held["count"] >= ACCESS_GRANTED_LIMIT:
+        tx.commit()
         return False
-    mochi.cache.write(name, str(count + 1))
+    tx.execute("insert into notices (created) values (?)", now)
+    tx.commit()
     return True
 
 # A forum's owner tells us they gave us access to it. Unsolicited, like a
@@ -2151,9 +2168,10 @@ def access_granted_counted(peer):
 # what access/set grants. For a forum held here the name is the one held. One
 # not held is only the sender's word, so the forum is asked: it must answer
 # that it is a forum this user may view, under its name, and that it grants
-# them the level; and one server's forums raise ACCESS_GRANTED_LIMIT such
-# notices an hour at most. The link opens the forum through its owner's server
-# when we do not hold it, which is where the web offers to subscribe.
+# them the level; and forums not held here raise ACCESS_GRANTED_LIMIT such
+# notices an hour at most, from all servers together. The link opens the forum
+# through its owner's server when we do not hold it, which is where the web
+# offers to subscribe.
 def event_access_granted(e):
     forum_id = e.header("from")
     if not mochi.text.valid(forum_id, "entity"):
@@ -2171,7 +2189,7 @@ def event_access_granted(e):
         name = forum["name"]
         url = "/forums/" + (forum_fingerprint(forum_id) or forum_id)
     else:
-        if not access_granted_counted(e.header("peer") or "local"):
+        if not access_granted_counted():
             return
         information = mochi.remote.request(forum_id, "forums", "information", {})
         if type(information) != "dict" or information.get("id") != forum_id or not mochi.text.valid(information.get("name"), "name"):
