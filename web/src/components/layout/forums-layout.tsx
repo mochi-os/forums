@@ -17,7 +17,6 @@ import { SidebarProvider, useSidebarContext } from '@/context/sidebar-context'
 import { useForumsInfo, useCreatePost } from '@/hooks/use-forums-queries'
 import { CreateForumDialog } from '@/features/forums/components/create-forum-dialog'
 import { CreatePostDialog } from '@/features/forums/components/create-post-dialog'
-import { ForumsCommandMenu } from './forums-command-menu'
 
 function ForumsLayoutInner() {
   const { t } = useLingui()
@@ -153,9 +152,6 @@ function ForumsLayoutInner() {
         sidebarData={sidebarData}
         isLoadingSidebar={isLoading && forums.length === 0}
       />
-
-      {/* Under the router, which the menu navigates with */}
-      <ForumsCommandMenu />
 
       {/* Create Post Dialog - controlled from sidebar */}
       {dialogForum && (

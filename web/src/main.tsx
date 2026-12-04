@@ -8,7 +8,6 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import {
   ThemeProvider,
-  SearchProvider,
   createQueryClient,
   getRouterBasepath,
   I18nProvider,
@@ -213,9 +212,7 @@ if (!rootElement.innerHTML) {
       <QueryClientProvider client={queryClient}>
         <I18nProvider catalogs={catalogs}>
           <ThemeProvider>
-            <SearchProvider>
-              <RouterProvider router={router} />
-            </SearchProvider>
+            <RouterProvider router={router} />
           </ThemeProvider>
         </I18nProvider>
       </QueryClientProvider>
