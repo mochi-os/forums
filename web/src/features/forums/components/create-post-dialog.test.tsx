@@ -20,7 +20,8 @@ beforeAll(() => {
 
 function renderDialog(
   onCreate = vi.fn(),
-  destination?: { community: string; account: string }
+  destination?: { community: string; account: string },
+  { isSuccess = false, onOpenChange = vi.fn() } = {}
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -34,7 +35,8 @@ function renderDialog(
           destination={destination}
           onCreate={onCreate}
           open
-          onOpenChange={vi.fn()}
+          onOpenChange={onOpenChange}
+          isSuccess={isSuccess}
           hideTrigger
         />
       </I18nProvider>
@@ -47,7 +49,8 @@ describe('CreatePostDialog marks', () => {
   it('sends the sensitive mark and the language chosen', async () => {
     const user = userEvent.setup()
     const onCreate = renderDialog()
-    await user.type(screen.getByLabelText('Title'), 'A title')
+    // The form loads when the dialog first opens
+    await user.type(await screen.findByLabelText('Title'), 'A title')
     await user.type(screen.getByLabelText('Content'), 'A body')
     await user.click(screen.getByRole('switch', { name: 'Sensitive' }))
     await user.click(screen.getByRole('combobox', { name: 'Language' }))
@@ -67,12 +70,36 @@ describe('CreatePostDialog marks', () => {
   it('sends neither mark by default', async () => {
     const user = userEvent.setup()
     const onCreate = renderDialog()
-    await user.type(screen.getByLabelText('Title'), 'A title')
+    // The form loads when the dialog first opens
+    await user.type(await screen.findByLabelText('Title'), 'A title')
     await user.type(screen.getByLabelText('Content'), 'A body')
     await user.click(screen.getByRole('button', { name: 'Publish post' }))
 
     expect(onCreate.mock.calls[0][0].sensitive).toBeUndefined()
     expect(onCreate.mock.calls[0][0].language).toBeUndefined()
+  })
+})
+
+// The form loads after the dialog opens and mounts with each open, while the
+// dialog decides how it closes.
+describe('CreatePostDialog form loading', () => {
+  it('asks before discarding a draft', async () => {
+    const user = userEvent.setup()
+    const onOpenChange = vi.fn()
+    renderDialog(vi.fn(), undefined, { onOpenChange })
+    await user.type(await screen.findByLabelText('Title'), 'A title')
+    await user.keyboard('{Escape}')
+
+    expect(await screen.findByText('Discard draft?')).toBeInTheDocument()
+    expect(onOpenChange).not.toHaveBeenCalledWith(false)
+  })
+
+  it('stays open when the last post already succeeded', async () => {
+    const onOpenChange = vi.fn()
+    renderDialog(vi.fn(), undefined, { isSuccess: true, onOpenChange })
+    await screen.findByLabelText('Title')
+
+    expect(onOpenChange).not.toHaveBeenCalledWith(false)
   })
 })
 
