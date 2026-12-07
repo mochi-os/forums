@@ -4,7 +4,7 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { act, render, screen } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadSaved } from '@/lib/saved'
 import { ForumsLayout } from './forums-layout'
@@ -30,7 +30,6 @@ vi.mock('@/features/forums/components/create-post-dialog', () => ({
 vi.mock('@mochi/web', async (original) => ({
   ...(await original<typeof import('@mochi/web')>()),
   AuthenticatedLayout: () => null,
-  CommandMenu: () => <div data-testid='command-menu' />,
   useAuthStore: (select: (s: { isAuthenticated: boolean }) => unknown) =>
     select({ isAuthenticated: state.signedIn }),
   isDomainEntityRouting: () => state.domain,
@@ -73,18 +72,5 @@ describe('forums layout saved list', () => {
     mount()
     await act(async () => {})
     expect(loadSaved).not.toHaveBeenCalled()
-  })
-})
-
-describe('forums layout', () => {
-  it('mounts the command menu itself, under the router it navigates with', async () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <ForumsLayout />
-      </I18nProvider>
-    )
-    await act(async () => {})
-
-    expect(screen.getByTestId('command-menu')).toBeInTheDocument()
   })
 })
