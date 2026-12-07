@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -95,7 +95,11 @@ export function EditPostDialog({
   const [captions, setCaptions] = useState<Record<string, string>>({})
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const postSchema = usePostSchema()
+  // How many attachments the post keeps, as the schema reads it when it
+  // validates: a post with attachments, or a link, needs no body.
+  const fileCount = useRef(0)
+  const countFiles = useCallback(() => fileCount.current, [])
+  const postSchema = usePostSchema(countFiles)
 
   const form = useForm<EditPostFormValues>({
     resolver: zodResolver(postSchema),
@@ -107,6 +111,13 @@ export function EditPostDialog({
       language: post.language ?? '',
     },
   })
+
+  // The attachments changed outside the form's fields: check the body again.
+  useEffect(() => {
+    if (fileCount.current === items.length) return
+    fileCount.current = items.length
+    void form.trigger('body')
+  }, [items.length, form])
 
   // Reset the draft when the dialog opens, or when it is switched to a
   // different post. Keyed on post.id (via the ref guard), NOT the post object:
@@ -159,12 +170,16 @@ export function EditPostDialog({
   const watchedBody = form.watch('body')
   const watchedSensitive = form.watch('sensitive')
   const watchedLanguage = form.watch('language')
+  // The link too: left out, a link added on its own changed nothing the memo
+  // saw, and a post with a link read as changed from the moment it opened.
+  const watchedUrl = form.watch('url')
   const hasChanges = useMemo(() => {
     const draft = buildForumPostEditDraft(
       items,
       {
         title: watchedTitle,
         body: watchedBody,
+        url: watchedUrl,
         sensitive: watchedSensitive,
         language: watchedLanguage,
       },
@@ -177,6 +192,7 @@ export function EditPostDialog({
     items,
     watchedTitle,
     watchedBody,
+    watchedUrl,
     watchedSensitive,
     watchedLanguage,
     captions,

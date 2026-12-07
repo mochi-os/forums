@@ -57,6 +57,7 @@ msgstr "(Anda)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[tidak diatur]"
@@ -91,7 +92,7 @@ msgstr "{0, plural, one {# kiriman baru} other {# kiriman baru}}"
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, one {# hasil} other {# hasil}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedPosts.size + selectedComments.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -137,10 +138,6 @@ msgstr "{count, plural, one {#mg} other {#mg}}"
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{day}, {from} to {to}"
 msgstr "{day}, {from} sampai {to}"
-
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "Nama {entityLabel}"
 
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -414,10 +411,6 @@ msgstr "Semua postingan dan komentar telah ditinjau"
 msgid "All replies"
 msgstr "Semua balasan"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "Izinkan siapa saja mencari {entityLabel}"
-
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Allow anyone to search for forum"
 msgstr "Izinkan siapa saja untuk mencari forum"
@@ -429,6 +422,11 @@ msgstr "Izinkan urutkan berdasarkan"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Also posted in"
 msgstr "Juga diposting di"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "Kuning amber"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -612,11 +610,15 @@ msgstr "Banner diperbarui"
 msgid "Binary file not shown"
 msgstr "Berkas biner tidak ditampilkan"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "Hitam"
+
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Block"
 msgstr "Blokir"
 
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "Blokir {name}"
@@ -633,6 +635,10 @@ msgstr "Blokir penulis"
 #: src/components/options-menu.tsx
 msgid "Block community"
 msgstr "Blokir komunitas"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "Blokir anggota"
 
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -660,6 +666,11 @@ msgstr "Navigasi ke tautan tidak tepercaya diblokir"
 msgid "Blocks"
 msgstr "Memblokir"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "Biru"
+
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
 msgstr "Papan"
@@ -677,12 +688,12 @@ msgstr "Warna border"
 msgid "Browser notifications"
 msgstr "Notifikasi browser"
 
-#. placeholder {0}: report.author_name ?? t`Unknown`
+#. placeholder {0}: report.author_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "by {0}"
 msgstr "oleh {0}"
 
-#. placeholder {0}: restriction.moderator_name ?? restriction.moderator
+#. placeholder {0}: restriction.moderator_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "By {0}"
 msgstr "Oleh {0}"
@@ -798,9 +809,15 @@ msgstr "Pilih waktu"
 msgid "Choose language"
 msgstr "Pilih bahasa"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Kelas"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -809,7 +826,6 @@ msgstr "Pilih bahasa"
 msgid "Clear"
 msgstr "Bersihkan"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: src/features/forums/pages/saved-page.tsx
 #: src/features/forums/pages/saved-page.tsx
 msgid "Clear all"
@@ -838,13 +854,9 @@ msgstr "Tutup"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "Tutup navigasi"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "Tutup panel"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -1013,10 +1025,6 @@ msgstr "Konten tidak ditemukan."
 msgid "Content not modified"
 msgstr "Konten tidak dimodifikasi"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "Informasi dan detail kontekstual."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "Lanjutkan"
@@ -1120,10 +1128,6 @@ msgstr "Tidak dapat memverifikasi dengan akun tersebut. Silakan coba lagi."
 msgid "Create"
 msgstr "Buat"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "Buat {entityLabel}"
-
 #: src/features/forums/components/forum-overview.tsx
 msgid "Create a new forum"
 msgstr "Buat forum baru"
@@ -1133,6 +1137,7 @@ msgid "Create a new post"
 msgstr "Buat postingan baru"
 
 #: src/components/layout/forums-layout.tsx
+#: src/features/forums/components/create-forum-dialog.tsx
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Create forum"
 msgstr "Buat forum"
@@ -1155,14 +1160,15 @@ msgstr "{field} dibuat"
 msgid "Creating forum..."
 msgstr "Membuat forum..."
 
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "Lokasi saat ini"
-
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "Kustom"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "Sian"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1301,10 +1307,6 @@ msgstr "Deskripsi"
 msgid "Details (required)"
 msgstr "Detail (wajib)"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "Panel Detail"
-
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1352,6 +1354,11 @@ msgstr "Tutup"
 msgid "Dismiss banner"
 msgstr "Tutup banner"
 
+#: src/routes/_authenticated/$forum_.moderation.tsx
+msgctxt "report outcome"
+msgid "Dismissed"
+msgstr "Ditolak"
+
 #: ../../../lib/web/src/components/ui/sidebar.tsx
 msgid "Displays the mobile sidebar."
 msgstr "Menampilkan sidebar seluler."
@@ -1379,6 +1386,10 @@ msgstr "Unduh"
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Download failed"
 msgstr "Unduhan gagal"
+
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Diduplikasi oleh"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -1524,6 +1535,10 @@ msgstr "Gagal menyalin"
 msgid "Failed to create forum"
 msgstr "Gagal membuat forum"
 
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Gagal membuat item"
+
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1558,10 +1573,6 @@ msgstr "Gagal mendapatkan token RSS"
 msgid "Failed to load"
 msgstr "Gagal memuat"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load access rules"
-msgstr "Gagal memuat aturan akses"
-
 #: ../../../lib/web/src/components/banner-section.tsx
 msgid "Failed to load banner"
 msgstr "Gagal memuat banner"
@@ -1571,17 +1582,9 @@ msgstr "Gagal memuat banner"
 msgid "Failed to load forum"
 msgstr "Gagal memuat forum"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load forum settings"
-msgstr "Gagal memuat pengaturan forum"
-
 #: src/routes/_authenticated/index.tsx
 msgid "Failed to load forums"
 msgstr "Gagal memuat forum"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load groups"
-msgstr "Gagal memuat grup"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "Failed to load history"
@@ -1597,22 +1600,6 @@ msgstr "Gagal memuat gambar"
 msgid "Failed to load item"
 msgstr "Gagal memuat item"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load members"
-msgstr "Gagal memuat anggota"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation log"
-msgstr "Gagal memuat log moderasi"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation queue"
-msgstr "Gagal memuat antrean moderasi"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load moderation settings"
-msgstr "Gagal memuat pengaturan moderasi"
-
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "Failed to load notification categories"
 msgstr "Gagal memuat kategori notifikasi"
@@ -1625,14 +1612,6 @@ msgstr "Gagal memuat prompt"
 #: src/features/forums/components/recommended-forums.tsx
 msgid "Failed to load recommended forums"
 msgstr "Gagal memuat forum yang direkomendasikan"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load reports"
-msgstr "Gagal memuat laporan"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load restrictions"
-msgstr "Gagal memuat pembatasan"
 
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Failed to load video"
@@ -1707,10 +1686,6 @@ msgstr "Gagal menyimpan prompt"
 #: src/features/forums/components/inline-forum-search.tsx
 msgid "Failed to search forums"
 msgstr "Gagal mencari forum"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to search users"
-msgstr "Gagal mencari pengguna"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Failed to set access level"
@@ -1795,10 +1770,6 @@ msgstr "Datar"
 msgid "Follow thread"
 msgstr "Ikuti utas"
 
-#: src/features/forums/components/create-forum-dialog.tsx
-msgid "forum"
-msgstr "forum"
-
 #: src/features/forums/components/forum-gone.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -1876,6 +1847,11 @@ msgstr "Dari tema"
 msgid "Go back"
 msgstr "Kembali"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "Hijau"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "Grup"
@@ -1899,6 +1875,10 @@ msgstr "Pelecehan"
 msgid "Hate speech"
 msgstr "Ujaran kebencian"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "Kode heks"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "Riwayat"
@@ -1915,6 +1895,8 @@ msgid "Hot"
 msgstr "Populer"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -2018,6 +2000,10 @@ msgstr "Besar"
 msgid "Layout"
 msgstr "Tata letak"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Hanya huruf, angka, tanda hubung, dan garis bawah"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Hanya huruf, angka, spasi, tanda hubung, dan garis miring"
@@ -2033,6 +2019,8 @@ msgid "Link"
 msgstr "Tautan"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Tautan"
@@ -2130,6 +2118,7 @@ msgid "Members"
 msgstr "Anggota"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "Menu"
 
@@ -2185,6 +2174,11 @@ msgstr "Senin"
 msgid "Month"
 msgstr "Bulan"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Tindakan lainnya"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -2195,6 +2189,11 @@ msgstr "Opsi lainnya"
 msgctxt "sort order"
 msgid "Most comments"
 msgstr "Komentar terbanyak"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Pindahkan ke"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2236,6 +2235,7 @@ msgstr "Dibisukan"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Name"
 msgstr "Nama"
@@ -2278,7 +2278,6 @@ msgstr "Terbaru"
 msgid "New game"
 msgstr "Permainan baru"
 
-#: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -2437,6 +2436,7 @@ msgstr "Tidak ada tampilan"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2516,10 +2516,6 @@ msgctxt "sort order"
 msgid "Old"
 msgstr "Terlama"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "Aktif"
-
 #. placeholder {0}: comment.attachment_name
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "On image: {0}"
@@ -2546,7 +2542,6 @@ msgstr "Buka tindakan"
 msgid "Open menu"
 msgstr "Buka menu"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "Buka navigasi"
@@ -2577,6 +2572,11 @@ msgstr "Nama opsi"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "Opsi"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "Oranye"
 
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 #: src/features/forums/components/report-dialog.tsx
@@ -2649,6 +2649,11 @@ msgstr "Foto dan video"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Pin"
 msgstr "Sematkan"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "Merah muda"
 
 #: src/features/forums/components/thread/thread-content.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
@@ -2786,6 +2791,10 @@ msgid "Processing…"
 msgstr "Memproses…"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "Prompt diatur ulang ke default"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
 msgstr "Prompt disimpan"
 
@@ -2829,10 +2838,9 @@ msgstr "Daftarkan ulang kunci sandi Anda di server ini"
 msgid "Reason:"
 msgstr "Alasan:"
 
-#. placeholder {0}: entry.reason
 #: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Reason: {0}"
-msgstr "Alasan: {0}"
+msgid "Reason: {reason}"
+msgstr "Alasan: {reason}"
 
 #: ../../../lib/web/src/components/search-entity-page.tsx
 msgid "Recommended"
@@ -2853,6 +2861,11 @@ msgstr "Perekaman gagal. Silakan coba lagi."
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Recording produced no audio"
 msgstr "Rekaman tidak berisi suara"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "Merah"
 
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
@@ -2900,6 +2913,7 @@ msgstr "Pengingat"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
@@ -2912,14 +2926,7 @@ msgstr "Pengingat"
 msgid "Remove"
 msgstr "Hapus"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "Hapus filter {0}"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2967,6 +2974,10 @@ msgstr "Hapus item"
 msgid "Remove link"
 msgstr "Hapus tautan"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "Hapus anggota"
+
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Remove post"
 msgstr "Hapus postingan"
@@ -2978,6 +2989,7 @@ msgstr "Hapus forum ini dari sidebar Anda."
 #: src/features/forums/components/post-card.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Removed"
 msgstr "Dihapus"
@@ -3026,6 +3038,7 @@ msgstr "Balasan untuk Anda"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -3034,7 +3047,6 @@ msgid "Reply"
 msgstr "Balas"
 
 #. placeholder {0}: comment.name
-#. placeholder {0}: comment.name || comment.author
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 msgid "Reply to {0}"
@@ -3062,7 +3074,7 @@ msgstr "Laporan diselesaikan"
 msgid "Report submitted"
 msgstr "Laporan dikirim"
 
-#. placeholder {0}: report.reporter_name ?? report.reporter
+#. placeholder {0}: report.reporter_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Reported by {0}"
 msgstr "Dilaporkan oleh {0}"
@@ -3167,12 +3179,9 @@ msgid "RSS access revoked"
 msgstr "Akses RSS dicabut"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "Feed RSS"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "URL RSS disalin ke clipboard"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Saturday"
@@ -3229,7 +3238,6 @@ msgstr "Prompt skor"
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -3460,6 +3468,11 @@ msgstr "Keluar..."
 msgid "Single line of text only"
 msgstr "Hanya satu baris teks"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "Abu-abu batu tulis"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
@@ -3584,6 +3597,11 @@ msgstr "Tag"
 #: src/features/forums/pages/saved-page.tsx
 msgid "Tap the bookmark on any post to save it here for later."
 msgstr "Ketuk markah pada kiriman mana pun untuk menyimpannya di sini untuk nanti."
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr "Hijau kebiruan"
 
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
@@ -3746,13 +3764,6 @@ msgstr "Ke"
 msgid "Toggle section"
 msgstr "Alihkan bagian"
 
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "Alihkan bilah sisi"
-
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
 msgstr "Alihkan opsi tampilan"
@@ -3843,15 +3854,26 @@ msgstr "Amerika Serikat"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
 #: src/features/forums/components/forum-overview.tsx
 #: src/features/forums/pages/forums-list-page.tsx
+msgid "Unknown"
+msgstr "Tidak diketahui"
+
 #: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+msgctxt "person"
 msgid "Unknown"
 msgstr "Tidak diketahui"
 
@@ -3993,6 +4015,11 @@ msgstr "Lihat gambar yang dibahas komentar ini"
 msgid "Violence"
 msgstr "Kekerasan"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr "Ungu"
+
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Voice recording is not supported in this browser"
 msgstr "Perekaman suara tidak didukung di browser ini"
@@ -4007,7 +4034,6 @@ msgid "Watch"
 msgstr "Pantau"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "Dipantau"
 
@@ -4023,6 +4049,11 @@ msgstr "Kami mengirim kode verifikasi ke <0>{0}</0>. Masukkan kode di bawah untu
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "Rabu"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "Putih"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Window duration"

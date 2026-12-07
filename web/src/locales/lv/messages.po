@@ -57,6 +57,7 @@ msgstr "(jūs)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[nav iestatīts]"
@@ -91,7 +92,7 @@ msgstr "{0, plural, zero {# jaunu ierakstu} one {# jauns ieraksts} other {# jaun
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, zero {# rezultātu} one {# rezultāts} other {# rezultāti}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedPosts.size + selectedComments.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -137,10 +138,6 @@ msgstr "{count, plural, one {#ned} other {#ned}}"
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{day}, {from} to {to}"
 msgstr "{day}, no {from} līdz {to}"
-
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "{entityLabel} nosaukums"
 
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -414,10 +411,6 @@ msgstr "Visi ieraksti un komentāri ir izskatīti"
 msgid "All replies"
 msgstr "Visas atbildes"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "Atļaut ikvienam meklēt: {entityLabel}"
-
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Allow anyone to search for forum"
 msgstr "Ļaut jebkuram meklēt forumu"
@@ -429,6 +422,11 @@ msgstr "Atļaut kārtot pēc"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Also posted in"
 msgstr "Publicēts arī"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "Dzintara"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -612,11 +610,15 @@ msgstr "Baneris atjaunināts"
 msgid "Binary file not shown"
 msgstr "Binārais fails netiek rādīts"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "Melna"
+
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Block"
 msgstr "Bloķēt"
 
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "Bloķēt {name}"
@@ -633,6 +635,10 @@ msgstr "Bloķēt autoru"
 #: src/components/options-menu.tsx
 msgid "Block community"
 msgstr "Bloķēt kopienu"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "Bloķēt dalībnieku"
 
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -660,6 +666,11 @@ msgstr "Navigācija uz neuzticamu saiti bloķēta"
 msgid "Blocks"
 msgstr "Bloki"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "Zila"
+
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
 msgstr "Dēlis"
@@ -677,12 +688,12 @@ msgstr "Apmales krāsa"
 msgid "Browser notifications"
 msgstr "Pārlūka paziņojumi"
 
-#. placeholder {0}: report.author_name ?? t`Unknown`
+#. placeholder {0}: report.author_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "by {0}"
 msgstr "no {0}"
 
-#. placeholder {0}: restriction.moderator_name ?? restriction.moderator
+#. placeholder {0}: restriction.moderator_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "By {0}"
 msgstr "No {0}"
@@ -798,9 +809,15 @@ msgstr "Izvēlieties laiku"
 msgid "Choose language"
 msgstr "Izvēlies valodu"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Klase"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -809,7 +826,6 @@ msgstr "Izvēlies valodu"
 msgid "Clear"
 msgstr "Notīrīt"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: src/features/forums/pages/saved-page.tsx
 #: src/features/forums/pages/saved-page.tsx
 msgid "Clear all"
@@ -838,13 +854,9 @@ msgstr "Aizvērt"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "Aizvērt navigāciju"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "Aizvērt paneli"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -1013,10 +1025,6 @@ msgstr "Saturs nav atrasts."
 msgid "Content not modified"
 msgstr "Saturs nav mainīts"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "Konteksta informācija un detaļas."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "Turpināt"
@@ -1120,10 +1128,6 @@ msgstr "Neizdevās verificēt ar šo kontu. Lūdzu, mēģiniet vēlreiz."
 msgid "Create"
 msgstr "Izveidot"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "Izveidot {entityLabel}"
-
 #: src/features/forums/components/forum-overview.tsx
 msgid "Create a new forum"
 msgstr "Izveidot jaunu forumu"
@@ -1133,6 +1137,7 @@ msgid "Create a new post"
 msgstr "Izveidot jaunu ierakstu"
 
 #: src/components/layout/forums-layout.tsx
+#: src/features/forums/components/create-forum-dialog.tsx
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Create forum"
 msgstr "Izveidot forumu"
@@ -1155,14 +1160,15 @@ msgstr "Izveidots {field}"
 msgid "Creating forum..."
 msgstr "Veido forumu..."
 
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "Pašreizējā atrašanās vieta"
-
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "Pielāgots"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "Ciāna"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1301,10 +1307,6 @@ msgstr "Apraksts"
 msgid "Details (required)"
 msgstr "Detaļas (obligāti)"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "Detaļu panelis"
-
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1352,6 +1354,11 @@ msgstr "Noraidīt"
 msgid "Dismiss banner"
 msgstr "Aizvērt baneri"
 
+#: src/routes/_authenticated/$forum_.moderation.tsx
+msgctxt "report outcome"
+msgid "Dismissed"
+msgstr "Noraidīts"
+
 #: ../../../lib/web/src/components/ui/sidebar.tsx
 msgid "Displays the mobile sidebar."
 msgstr "Parāda mobilo sānu joslu."
@@ -1379,6 +1386,10 @@ msgstr "Lejupielādēt"
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Download failed"
 msgstr "Lejupielāde neizdevās"
+
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Dublēja"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -1524,6 +1535,10 @@ msgstr "Neizdevās kopēt"
 msgid "Failed to create forum"
 msgstr "Neizdevās izveidot forumu"
 
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Neizdevās izveidot vienumu"
+
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
@@ -1558,10 +1573,6 @@ msgstr "Neizdevās iegūt RSS pilnvaru"
 msgid "Failed to load"
 msgstr "Neizdevās ielādēt"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load access rules"
-msgstr "Neizdevās ielādēt piekļuves noteikumus"
-
 #: ../../../lib/web/src/components/banner-section.tsx
 msgid "Failed to load banner"
 msgstr "Neizdevās ielādēt reklāmkarogu"
@@ -1571,17 +1582,9 @@ msgstr "Neizdevās ielādēt reklāmkarogu"
 msgid "Failed to load forum"
 msgstr "Neizdevās ielādēt forumu"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load forum settings"
-msgstr "Neizdevās ielādēt foruma iestatījumus"
-
 #: src/routes/_authenticated/index.tsx
 msgid "Failed to load forums"
 msgstr "Neizdevās ielādēt forumus"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load groups"
-msgstr "Neizdevās ielādēt grupas"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "Failed to load history"
@@ -1597,22 +1600,6 @@ msgstr "Neizdevās ielādēt attēlu"
 msgid "Failed to load item"
 msgstr "Neizdevās ielādēt vienumu"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load members"
-msgstr "Neizdevās ielādēt dalībniekus"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation log"
-msgstr "Neizdevās ielādēt moderācijas žurnālu"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation queue"
-msgstr "Neizdevās ielādēt moderācijas rindu"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load moderation settings"
-msgstr "Neizdevās ielādēt moderācijas iestatījumus"
-
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "Failed to load notification categories"
 msgstr "Neizdevās ielādēt paziņojumu kategorijas"
@@ -1625,14 +1612,6 @@ msgstr "Neizdevās ielādēt uzvednes"
 #: src/features/forums/components/recommended-forums.tsx
 msgid "Failed to load recommended forums"
 msgstr "Neizdevās ielādēt ieteiktos forumus"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load reports"
-msgstr "Neizdevās ielādēt ziņojumus"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load restrictions"
-msgstr "Neizdevās ielādēt ierobežojumus"
 
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Failed to load video"
@@ -1707,10 +1686,6 @@ msgstr "Neizdevās saglabāt uzvedni"
 #: src/features/forums/components/inline-forum-search.tsx
 msgid "Failed to search forums"
 msgstr "Neizdevās meklēt forumus"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to search users"
-msgstr "Neizdevās meklēt lietotājus"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Failed to set access level"
@@ -1795,10 +1770,6 @@ msgstr "Plakana"
 msgid "Follow thread"
 msgstr "Sekot pavedienam"
 
-#: src/features/forums/components/create-forum-dialog.tsx
-msgid "forum"
-msgstr "forums"
-
 #: src/features/forums/components/forum-gone.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -1876,6 +1847,11 @@ msgstr "No motīva"
 msgid "Go back"
 msgstr "Atpakaļ"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "Zaļa"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "Grupa"
@@ -1899,6 +1875,10 @@ msgstr "Aizskaršana"
 msgid "Hate speech"
 msgstr "Naida runa"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "Heksadecimālais kods"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "Vēsture"
@@ -1915,6 +1895,8 @@ msgid "Hot"
 msgstr "Aktuāli"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -2018,6 +2000,10 @@ msgstr "Liels"
 msgid "Layout"
 msgstr "Izkārtojums"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Tikai burti, cipari, defises un pasvītras"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Tikai burti, cipari, atstarpes, defises un slīpsvītras"
@@ -2033,6 +2019,8 @@ msgid "Link"
 msgstr "Saite"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Saites"
@@ -2130,6 +2118,7 @@ msgid "Members"
 msgstr "Dalībnieki"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "Izvēlne"
 
@@ -2185,6 +2174,11 @@ msgstr "Pirmdiena"
 msgid "Month"
 msgstr "Mēnesis"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Vairāk darbību"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -2195,6 +2189,11 @@ msgstr "Vairāk opciju"
 msgctxt "sort order"
 msgid "Most comments"
 msgstr "Visvairāk komentāru"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Pārvietot uz"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2236,6 +2235,7 @@ msgstr "Apklusināts"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Name"
 msgstr "Nosaukums"
@@ -2278,7 +2278,6 @@ msgstr "Jaunākie"
 msgid "New game"
 msgstr "Jauna spēle"
 
-#: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -2437,6 +2436,7 @@ msgstr "Nav skatījumu"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2516,10 +2516,6 @@ msgctxt "sort order"
 msgid "Old"
 msgstr "Vecākie"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "Ieslēgts"
-
 #. placeholder {0}: comment.attachment_name
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "On image: {0}"
@@ -2546,7 +2542,6 @@ msgstr "Atvērt darbības"
 msgid "Open menu"
 msgstr "Atvērt izvēlni"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "Atvērt navigāciju"
@@ -2577,6 +2572,11 @@ msgstr "Iespējas nosaukums"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "Iespējas"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "Oranža"
 
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 #: src/features/forums/components/report-dialog.tsx
@@ -2649,6 +2649,11 @@ msgstr "Fotoattēli un video"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Pin"
 msgstr "Piespraust"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "Rozā"
 
 #: src/features/forums/components/thread/thread-content.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
@@ -2786,6 +2791,10 @@ msgid "Processing…"
 msgstr "Apstrādā…"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "Pamudinājums atiestatīts uz noklusējumu"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
 msgstr "Pamudinājums saglabāts"
 
@@ -2829,10 +2838,9 @@ msgstr "Atkārtoti reģistrējiet savas piekļuves atslēgas šajā serverī"
 msgid "Reason:"
 msgstr "Iemesls:"
 
-#. placeholder {0}: entry.reason
 #: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Reason: {0}"
-msgstr "Iemesls: {0}"
+msgid "Reason: {reason}"
+msgstr "Iemesls: {reason}"
 
 #: ../../../lib/web/src/components/search-entity-page.tsx
 msgid "Recommended"
@@ -2853,6 +2861,11 @@ msgstr "Ierakstīšana neizdevās. Lūdzu, mēģiniet vēlreiz."
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Recording produced no audio"
 msgstr "Ieraksts nesaturēja audio"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "Sarkana"
 
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
@@ -2900,6 +2913,7 @@ msgstr "Atgādinājums"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
@@ -2912,14 +2926,7 @@ msgstr "Atgādinājums"
 msgid "Remove"
 msgstr "Noņemt"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "Noņemt {0} filtru"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2967,6 +2974,10 @@ msgstr "Noņemt vienumu"
 msgid "Remove link"
 msgstr "Noņemt saiti"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "Noņemt dalībnieku"
+
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Remove post"
 msgstr "Noņemt ierakstu"
@@ -2978,6 +2989,7 @@ msgstr "Noņemt šo forumu no sānu joslas."
 #: src/features/forums/components/post-card.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Removed"
 msgstr "Noņemts"
@@ -3026,6 +3038,7 @@ msgstr "Atbildes jums"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -3034,7 +3047,6 @@ msgid "Reply"
 msgstr "Atbildēt"
 
 #. placeholder {0}: comment.name
-#. placeholder {0}: comment.name || comment.author
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 msgid "Reply to {0}"
@@ -3062,7 +3074,7 @@ msgstr "Ziņojums atrisināts"
 msgid "Report submitted"
 msgstr "Ziņojums iesniegts"
 
-#. placeholder {0}: report.reporter_name ?? report.reporter
+#. placeholder {0}: report.reporter_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Reported by {0}"
 msgstr "Ziņojis {0}"
@@ -3167,12 +3179,9 @@ msgid "RSS access revoked"
 msgstr "RSS piekļuve atsaukta"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "RSS plūsma"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "RSS URL nokopēts starpliktuvē"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Saturday"
@@ -3229,7 +3238,6 @@ msgstr "Vērtēšanas uzvedne"
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -3460,6 +3468,11 @@ msgstr "Notiek izrakstīšanās..."
 msgid "Single line of text only"
 msgstr "Tikai viena teksta rinda"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "Šīfera pelēka"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
@@ -3584,6 +3597,11 @@ msgstr "Tagi"
 #: src/features/forums/pages/saved-page.tsx
 msgid "Tap the bookmark on any post to save it here for later."
 msgstr "Pieskarieties jebkura ieraksta grāmatzīmei, lai saglabātu to šeit vēlākam laikam."
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr "Zilganzaļa"
 
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
@@ -3746,13 +3764,6 @@ msgstr "Uz"
 msgid "Toggle section"
 msgstr "Pārslēgt sadaļu"
 
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "Pārslēgt sānjoslu"
-
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
 msgstr "Pārslēgt skata opcijas"
@@ -3843,15 +3854,26 @@ msgstr "Amerikas Savienotās Valstis"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
 #: src/features/forums/components/forum-overview.tsx
 #: src/features/forums/pages/forums-list-page.tsx
+msgid "Unknown"
+msgstr "Nezināms"
+
 #: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+msgctxt "person"
 msgid "Unknown"
 msgstr "Nezināms"
 
@@ -3993,6 +4015,11 @@ msgstr "Skatīt attēlu, uz kuru attiecas šis komentārs"
 msgid "Violence"
 msgstr "Vardarbība"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr "Violeta"
+
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Voice recording is not supported in this browser"
 msgstr "Balss ierakstīšana šajā pārlūkā netiek atbalstīta"
@@ -4007,7 +4034,6 @@ msgid "Watch"
 msgstr "Skatīties"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "Skatīts"
 
@@ -4023,6 +4049,11 @@ msgstr "Nosūtījām verifikācijas kodu uz <0>{0}</0>. Ievadiet kodu zemāk, la
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "Trešdiena"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "Balta"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Window duration"

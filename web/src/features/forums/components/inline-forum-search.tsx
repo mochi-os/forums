@@ -19,7 +19,6 @@ import { forumsKeys } from '@/hooks/use-forums-queries'
 
 interface InlineForumSearchProps {
   subscribedIds: Set<string>
-  onRefresh?: () => void
 }
 
 // The directory sends its own hyphenated fingerprint, so the row keeps it
@@ -31,10 +30,7 @@ const withSubtitle = (forum: DirectoryEntry): ForumResult => ({
   subtitle: forum.fingerprint_hyphens,
 })
 
-export function InlineForumSearch({
-  subscribedIds,
-  onRefresh,
-}: InlineForumSearchProps) {
+export function InlineForumSearch({ subscribedIds }: InlineForumSearchProps) {
   const { t } = useLingui()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -90,7 +86,6 @@ export function InlineForumSearch({
       toast.success(t`Subscribed`)
     }
     void queryClient.invalidateQueries({ queryKey: forumsKeys.all })
-    onRefresh?.()
     void navigate({ to: '/$forum', params: { forum: forumPath(forum.id) } })
   }
 

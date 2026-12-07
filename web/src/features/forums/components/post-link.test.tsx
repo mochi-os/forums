@@ -31,6 +31,11 @@ describe('PostLink', () => {
       'src',
       'https://example.com/thumb.png'
     )
+    // The thumbnail is on a server the poster chose: no Referer to it.
+    expect(card.querySelector('img')).toHaveAttribute(
+      'referrerpolicy',
+      'no-referrer'
+    )
   })
 
   it('shows the host and the bare link where no card was read', () => {

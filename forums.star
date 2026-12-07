@@ -306,6 +306,20 @@ def database_upgrade(version):
         # The access notices forums not held here raised are counted here,
         # where the count lasts, rather than in the cache by the sender's peer.
         notices_schema_create()
+    if version == 23:
+        # The people a post or comment names as mentioned, by the ids its
+        # writer picked: a held post is told of them on approval by id. A row
+        # kept before reads as naming none, matched by name.
+        mentions_schema_create()
+
+# mentions_schema_create() adds the people a post or comment names as
+# mentioned: the ids its writer picked, as a JSON list, or '' where the
+# writer's client sent none and the text is matched by name (mention_reaches),
+# at creation and by the migration alike.
+def mentions_schema_create():
+    for table in ("posts", "comments"):
+        if not any([c["name"] == "mentions" for c in mochi.db.table(table)]):
+            mochi.db.execute("alter table " + table + " add column mentions text not null default ''")
 
 # notices_schema_create() lays the table of when each access notice of a
 # forum not held here was raised (access_granted_counted), kept for an hour.
@@ -444,6 +458,7 @@ def database_create():
     hidden_schema_create()
     claim_schema_create()
     notices_schema_create()
+    mentions_schema_create()
 
 
 
@@ -634,6 +649,30 @@ def member_names(forum_id, ids):
         names[r["id"]] = r["name"]
     return names
 
+# people_names(forum_id, ids) -> {id: name} for the people the moderation
+# lists name: as the forum's members table names them, else as this server or
+# the directory names the entity (someone who left, was removed, or was
+# restricted without joining), else, for a person on another network, as
+# their latest post or comment here names them. An id none of these names is
+# left out, and the client shows it as unknown: never the id itself.
+def people_names(forum_id, ids):
+    names = {}
+    for id, name in member_names(forum_id, ids).items():
+        if name:
+            names[id] = name
+    for id in ids:
+        if not id or type(id) != "string" or id in names:
+            continue
+        name = None
+        if mochi.text.valid(id, "entity"):
+            name = mochi.entity.name(id)
+        elif remote_ok(id):
+            row = mochi.db.row("select name, created from posts where forum=? and member=? union all select name, created from comments where forum=? and member=? order by created desc limit 1", forum_id, id, forum_id, id)
+            name = row["name"] if row else None
+        if name:
+            names[id] = name
+    return names
+
 
 # comment_descendants(forum_id, post_id, parent_id) returns every descendant
 # comment id of parent_id, in one query rather than one per level. The delete
@@ -669,7 +708,7 @@ def comments_purge(forum_id, post_id, ids, sender=""):
         if not mochi.db.exists("select 1 from comments where id=? and forum=? and post=?", id, forum_id, post_id):
             continue
         mochi.db.execute("delete from tags where object=?", id)
-        attachment_clear(id, kind="comment")
+        attachment_clear(id, kind="comment")  # attachment-ok: a comment of this forum's post (checked above), for a gated caller
         mochi.db.execute("delete from votes where forum=? and comment=?", forum_id, id)
         mochi.db.execute("delete from comments where id=? and forum=?", id, forum_id)
         deleted.append(id)
@@ -719,7 +758,7 @@ def attachments_purge(forum_id, object, kind, copies):
     if copies:
         replica_attachments_drop(forum_id, object, kind)
     else:
-        attachment_clear(object, kind=kind)
+        attachment_clear(object, kind=kind)  # attachment-ok: callers delete a post or comment they were allowed to
 
 # reason_clean(reason) -> a moderation reason as it is stored and sent: a
 # string, capped as cap_text caps one. Anything else, as a peer may send, is no
@@ -840,6 +879,11 @@ def post_wire(post):
     # it (group_confirm).
     if post.get("remote") and not post.get("claim"):
         data["remote"] = post["remote"]
+    # The people its writer picked as mentioned, which subscribers keep with
+    # their copy; none where the writer's client sent none.
+    mentions = mention_ids(post.get("mentions", ""))
+    if mentions != None:
+        data["mentions"] = mentions
     attachments = attachments_wire(post["id"])
     if attachments:
         data["attachments"] = attachments
@@ -865,6 +909,9 @@ def comment_wire(comment):
     }
     if comment.get("remote") and not comment.get("claim"):
         data["remote"] = comment["remote"]
+    mentions = mention_ids(comment.get("mentions", ""))
+    if mentions != None:
+        data["mentions"] = mentions
     attachments = attachments_wire(comment["id"], kind="comment")
     if attachments:
         data["attachments"] = attachments
@@ -922,9 +969,9 @@ def attachments_edit(object, entity, kind, order, save):
     final = resolve_attachment_order(order, current, uploads)
     for id in current:
         if id not in final:
-            attachment_delete(id)
+            attachment_delete(id)  # attachment-ok: the object's own rows, for an edit its caller allowed
     for i, id in enumerate(final):
-        attachment_move(id, i + 1)
+        attachment_move(id, i + 1)  # attachment-ok: the object's own rows and uploads, for an edit its caller allowed
 
 # attachments_submit(object, entity, kind, order, save, held=True) keeps an
 # edit's uploads here and answers the fields its edit/submit event carries for
@@ -958,9 +1005,9 @@ def attachments_submit(object, entity, kind, order, save, held=True):
     fields["delete"] = dropped
     if held:
         for id in dropped:
-            attachment_delete(id)
+            attachment_delete(id)  # attachment-ok: the object's own rows, for an edit its caller allowed
         for i, id in enumerate(final):
-            attachment_move(id, i + 1)
+            attachment_move(id, i + 1)  # attachment-ok: the object's own rows and uploads, for an edit its caller allowed
     return fields
 
 # attachments_apply(e, sender, object, forum_id, kind) applies a member's
@@ -980,9 +1027,9 @@ def attachments_apply(e, sender, object, forum_id, kind):
     order = [id for id in order if id in current]
     for id in current:
         if id not in order:
-            attachment_delete(id)
+            attachment_delete(id)  # attachment-ok: the object's own rows, for an edit whose sender its caller checked
     for i, id in enumerate(order):
-        attachment_move(id, i + 1)
+        attachment_move(id, i + 1)  # attachment-ok: as above
     return True
 
 # attachments_replace(e, object, kind) gives an object the attachment rows an
@@ -993,9 +1040,9 @@ def attachments_replace(e, object, kind):
     rows = e.content("attachments")
     if rows == None:
         return False
-    attachment_clear(object, kind=kind)
+    attachment_clear(object, kind=kind)  # attachment-ok: callers hold the sender to the forum, and the object to the forum
     if rows:
-        attachment_store(rows, e.header("from"), object, kind=kind)
+        attachment_store(rows, e.header("from"), object, kind=kind)  # attachment-ok: as above
     return True
 
 
@@ -1022,7 +1069,7 @@ def identifier_foreign(id, table, forum_id):
 def attachments_land(rows, table, id, forum_id):
     if not rows:
         return
-    attachment_store(rows, forum_id, id, kind="comment" if table == "comments" else "object")
+    attachment_store(rows, forum_id, id, kind="comment" if table == "comments" else "object")  # attachment-ok: callers take the forum's own event or dump, and refuse an id identifier_foreign names
 
 
 # Cap free-text moderation input (reasons, report details) so one field can't
@@ -1259,9 +1306,12 @@ def error_broadcast_gap(e):
 # long idle). Matches core's broadcast_log_age.
 idle_resync_age = 7 * 86400
 
+# The seconds after a pull of a forum in which request_resync starts no other.
+RESYNC_THROTTLE = 60
+
 # request_resync pulls a fresh schema dump from the owner when an incoming event
-# references data we lack; subscribers only, throttled to once per 60 seconds
-# per forum. name, when given, asks for the first part as a subscriber of that
+# references data we lack; subscribers only, throttled to once per
+# RESYNC_THROTTLE seconds per forum. name, when given, asks for the first part as a subscriber of that
 # name, which the owner registers before it reads it. budget is the seconds the
 # call may spend on parts after the first, PART_TIME when None (it is defined
 # after this). One that cannot
@@ -1283,9 +1333,10 @@ def request_resync(forum_id, name=None, budget=None, defer=True, force=False):
     # minute stands. What asked for this one - a gap, an event naming what is
     # not held - may need what they read before it, so it runs after them.
     pending = fill_pending(forum_id, "schedule_schema")
-    if not force and (pending or (row["synced"] and now - row["synced"] < 60)):
+    throttle = development("resync/throttle", RESYNC_THROTTLE)
+    if not force and (pending or (row["synced"] and now - row["synced"] < throttle)):
         if defer:
-            resync_defer(forum_id, 61 if pending else 61 - (now - row["synced"]))
+            resync_defer(forum_id, throttle + 1 if pending else throttle + 1 - (now - row["synced"]))
         return False
     mochi.db.execute("update forums set synced=? where id=?", now, forum_id)
     peer = mochi.remote.peer(row["server"])
@@ -1299,7 +1350,7 @@ def request_resync(forum_id, name=None, budget=None, defer=True, force=False):
         hold_end(forum_id, pull)
         return False
     hold_claim(forum_id, pull)
-    if not insert_forum_schema(forum_id, schema, peer, now, budget=PART_TIME if budget == None else budget, held=held, pull=pull):
+    if not insert_forum_schema(forum_id, schema, peer, now, budget=budget, held=held, pull=pull):
         return False
     schema_completed(forum_id)
     return True
@@ -1332,12 +1383,15 @@ def schedule_resync(e):
         return
     request_resync(forum_id)
 
-# fill_waits: the seconds before each pull of a subscription still filling
-# (schedule_fill): the first past the 60 in which request_resync lets no second
-# pull start, each after four times the last. Past the last, a view of the
-# forum starts them again (maybe_fill), so a subscription nobody looks at wakes
-# nothing.
-fill_waits = [61, 244, 976, 3904, 15616]
+# fill_wait(attempt) -> the seconds before each pull of a subscription still
+# filling (schedule_fill): the first past the throttle in which request_resync
+# lets no second pull start, each after four times the last (61, 244, 976,
+# 3904 and 15616). Past the last, a view of the forum starts them again
+# (maybe_fill), so a subscription nobody looks at wakes nothing.
+FILL_FACTORS = [1, 4, 16, 64, 256]
+
+def fill_wait(attempt):
+    return (development("resync/throttle", RESYNC_THROTTLE) + 1) * FILL_FACTORS[attempt]
 
 # fill_pending(forum_id, event) -> bool: whether a scheduled event of the forum
 # is pending.
@@ -1348,16 +1402,16 @@ def fill_pending(forum_id, event):
     return False
 
 # fill_schedule(forum_id, attempt, name, delay) schedules a subscription's
-# pull after fill_waits[attempt], or after delay when one is given, unless one
+# pull after fill_wait(attempt), or after delay when one is given, unless one
 # is pending or the waits have run out; the pull that follows waits the next
 # wait in turn. name, when given, asks as a subscriber.
 def fill_schedule(forum_id, attempt=0, name=None, delay=None):
-    if attempt >= len(fill_waits) or fill_pending(forum_id, "schedule_fill"):
+    if attempt >= len(FILL_FACTORS) or fill_pending(forum_id, "schedule_fill"):
         return
     data = {"forum": forum_id, "attempt": attempt if delay != None else attempt + 1}
     if name:
         data["name"] = name
-    mochi.schedule.after("schedule_fill", data, fill_waits[attempt] if delay == None else delay)
+    mochi.schedule.after("schedule_fill", data, fill_wait(attempt) if delay == None else delay)
 
 # schedule_fill(e): a subscription still filling pulls the schema, and asks
 # again later until it is whole. A pull already under way - a continuation, or
@@ -2150,7 +2204,7 @@ ACCESS_GRANTED_LIMIT = 10
 # told, and counted only once its forum has answered for it.
 def access_granted_room():
     held = mochi.db.row("select count(*) as count from notices where created>?", mochi.time.now() - 3600)
-    return not held or held["count"] < ACCESS_GRANTED_LIMIT
+    return not held or held["count"] < development("grants/limit", ACCESS_GRANTED_LIMIT)
 
 # access_granted_counted() -> whether another notice may be raised for a forum
 # not held here, counting it: at most ACCESS_GRANTED_LIMIT in any hour. The
@@ -2162,7 +2216,7 @@ def access_granted_counted():
     tx = mochi.db.transaction()
     tx.execute("delete from notices where created<=?", now - 3600)
     held = tx.row("select count(*) as count from notices")
-    if held and held["count"] >= ACCESS_GRANTED_LIMIT:
+    if held and held["count"] >= development("grants/limit", ACCESS_GRANTED_LIMIT):
         tx.commit()
         return False
     tx.execute("insert into notices (created) values (?)", now)
@@ -3582,8 +3636,10 @@ def action_create(a):
 # none), sensitive mark and language already validated: through their account
 # into a community, on a forum we own, or submitted to the owner of one we
 # subscribe to or do not hold. save(object) keeps the request's attachments
-# and answers their rows. Answers (result, None) or (None, failure).
-def post_create(forum_input, user_id, user_name, title, body, link, sensitive, language, save):
+# and answers their rows. mentions is the ids the writer picked as mentioned
+# (mention_ids), None from a client that sends none. Answers (result, None) or
+# (None, failure).
+def post_create(forum_input, user_id, user_name, title, body, link, sensitive, language, save, mentions=None):
     forum = get_forum(forum_input)
     id = mochi.uid()
     now = mochi.time.now()
@@ -3621,8 +3677,8 @@ def post_create(forum_input, user_id, user_name, title, body, link, sensitive, l
             status = status_initial(forum, user_id, "post", is_moderator)
 
             card = link_card(link)
-            mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, created, updated, url, thumbnail, embed, sensitive, language ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-                id, forum["id"], user_id, user_name, title, body, status, now, now, card[0], card[1], card[2], sensitive, language)
+            mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, created, updated, url, thumbnail, embed, sensitive, language, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
+                id, forum["id"], user_id, user_name, title, body, status, now, now, card[0], card[1], card[2], sensitive, language, mention_stored(mentions))
 
             mochi.db.execute("update forums set updated=? where id=?", now, forum["id"])
 
@@ -3637,7 +3693,7 @@ def post_create(forum_input, user_id, user_name, title, body, link, sensitive, l
                 broadcast_event(forum["id"], "post/create", post_wire(mochi.db.row("select * from posts where id=?", id)), user_id)
                 mochi.db.commit.fire("posts", "insert", id)
                 if body:
-                    notify_mentions(forum["id"], id, body, user_id, user_name)
+                    notify_mentions(forum["id"], id, body, user_id, user_name, "", mentions)
 
                 # Schedule AI tagging
                 if forum.get("ai_mode", ""):
@@ -3660,12 +3716,16 @@ def post_create(forum_input, user_id, user_name, title, body, link, sensitive, l
             submit_data = link_fields({"id": id, "title": title, "body": body, "sensitive": sensitive, "language": language}, card)
             if attachments:
                 submit_data["attachments"] = [{"id": att["id"], "name": att["name"], "size": att["size"], "content_type": att.get("type", ""), "caption": att.get("caption", ""), "rank": att.get("rank", 0), "created": att.get("created", now)} for att in attachments]
+            # The people picked as mentioned, for the owner to tell (an owner
+            # that predates them ignores the field and matches by name).
+            if mentions != None:
+                submit_data["mentions"] = mentions
 
             # Save locally BEFORE announcing: the owner pulls attachment bytes
             # the moment it accepts, and its fetch responder resolves the forum
             # through this row.
-            mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, created, updated, url, thumbnail, embed, sensitive, language ) values ( ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ? )",
-                id, forum["id"], user_id, user_name, title, body, now, now, card[0], card[1], card[2], sensitive, language)
+            mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, created, updated, url, thumbnail, embed, sensitive, language, mentions ) values ( ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ? )",
+                id, forum["id"], user_id, user_name, title, body, now, now, card[0], card[1], card[2], sensitive, language, mention_stored(mentions))
 
             remote, address = group_publish_post(forum, user_id, id, title, body, card[0])
             if remote:
@@ -3710,8 +3770,10 @@ def post_create(forum_input, user_id, user_name, title, body, link, sensitive, l
     # subscription lands.
     submit_data["sensitive"] = sensitive
     submit_data["language"] = language
-    mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, created, updated, url, thumbnail, embed, sensitive, language ) values ( ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ? )",
-        id, forum_input, user_id, user_name, title, body, now, now, card[0], card[1], card[2], sensitive, language)
+    if mentions != None:
+        submit_data["mentions"] = mentions
+    mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, created, updated, url, thumbnail, embed, sensitive, language, mentions ) values ( ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ? )",
+        id, forum_input, user_id, user_name, title, body, now, now, card[0], card[1], card[2], sensitive, language, mention_stored(mentions))
 
     mochi.message.send(
         {"from": user_id, "to": forum_input, "service": "forums", "event": "post/submit"},
@@ -3763,7 +3825,7 @@ def action_post_create(a):
     sensitive = sensitive or 0
     language = language or ""
 
-    result, failure = post_create(a.input("forum"), a.user.identity.id, a.user.identity.name, title, body, link, sensitive, language, lambda object: attachment_save(a, object, captions=captions))
+    result, failure = post_create(a.input("forum"), a.user.identity.id, a.user.identity.name, title, body, link, sensitive, language, lambda object: attachment_save(a, object, captions=captions), mention_ids(a.input("mentions")))
     if failure:
         fail(a, failure)
         return
@@ -4206,7 +4268,7 @@ def notify_activity(forum, me, post, comment=None):
     if item["member"] == me:
         return
     member = mochi.db.row("select name from members where forum=? and id=?", forum["id"], me)
-    if member and member["name"] and ("@[" + member["name"] + "]").lower() in item["body"].lower():
+    if member and mention_reaches(me, member["name"], item["body"], item.get("mentions")):
         return
 
     fp = forum_fingerprint(forum["id"])
@@ -4348,7 +4410,8 @@ def forum_subscribe(forum_id, user_id, user_name, server, peer):
         if not directory:
             return None, (404, "errors.forum_not_found_in_directory")
         forum_name = directory["name"]
-        server = directory.get("location", "")
+        # A test's directory row naming no location (development "fail/location").
+        server = "" if development("fail/location", False) else directory.get("location", "")
         if server:
             peer = mochi.remote.peer(server)
             if peer:
@@ -4373,8 +4436,9 @@ def forum_subscribe(forum_id, user_id, user_name, server, peer):
     # The schema, asked for as a subscriber: the owner registers us before it
     # reads the first part, so nothing changes between the two unseen. A pull
     # whose first part arrived is under way, and stamps synced so the owner's
-    # answer to the subscribe does not start another (event_update_event).
-    if peer:
+    # answer to the subscribe does not start another (event_update_event). A
+    # test has this pull go unanswered (development "fail/subscribe").
+    if peer and not development("fail/subscribe", False):
         schema = schema_fetch(forum_id, peer, SCHEMA_START, user_name)
     pulling = schema and not schema.get("error")
     if pulling:
@@ -4506,8 +4570,14 @@ def pull_cancel(forum_id):
 
 # Delete every row scoped to a forum (owner delete, or a member dropping the local
 # replica on unsubscribe). tags key on post/comment id, so resolve them before the
-# posts/comments they reference are removed.
-def purge_forum_rows(forum_id):
+# posts/comments they reference are removed. part is the part a pull imported
+# into a forum dropped while it landed, whose tags and attachments go by the ids
+# it names (purge_part): the drop's own purge may delete a post after the part
+# hung them on it, and a purge that looks for them through the posts then finds
+# none.
+def purge_forum_rows(forum_id, part=None):
+    if part != None:
+        purge_part(forum_id, part)
     mochi.db.execute("delete from holdings where forum=?", forum_id)
     mochi.db.execute("delete from notifications where forum=?", forum_id)
     mochi.db.execute("delete from permissions where forum=?", forum_id)
@@ -4521,11 +4591,35 @@ def purge_forum_rows(forum_id):
     # The library sweep only removes files with no row, so the rows must go
     # here or every image the forum carried stays on disk forever.
     for row in mochi.db.rows("select id from posts where forum=?", forum_id) or []:
-        attachment_clear(row["id"])
+        attachment_clear(row["id"])  # attachment-ok: callers purge a forum the user left or deleted, or one its owner withdrew
     for row in mochi.db.rows("select id from comments where forum=?", forum_id) or []:
-        attachment_clear(row["id"], kind="comment")
+        attachment_clear(row["id"], kind="comment")  # attachment-ok: as above
+    development_hold("purge", {"forum": forum_id, "pulled": part != None})
     mochi.db.execute("delete from comments where forum=?", forum_id)
     mochi.db.execute("delete from posts where forum=?", forum_id)
+
+# purge_part(forum_id, part) clears the tags and attachments a pull's part hung
+# on the ids it names: its posts, its comments and the objects of its tags. An id
+# a post or comment of another forum holds was never the part's to write to.
+def purge_part(forum_id, part):
+    if type(part) != "dict":
+        return
+    named = []
+    for table, kind in [("posts", "object"), ("comments", "comment")]:
+        for row in part.get(table) or []:
+            if type(row) == "dict":
+                named.append((row.get("id"), kind))
+    for row in part.get("tags") or []:
+        if type(row) == "dict":
+            named.append((row.get("object"), None))
+    for id, kind in named:
+        if type(id) != "string" or not mochi.text.valid(id, "id"):
+            continue
+        if mochi.db.exists("select 1 from posts where id=? and forum!=? union all select 1 from comments where id=? and forum!=?", id, forum_id, id, forum_id):
+            continue
+        mochi.db.execute("delete from tags where object=?", id)
+        if kind:
+            attachment_clear(id, kind=kind)  # attachment-ok: the part's own rows, of a forum dropped while it landed; another forum's ids are left
 
 # Delete a forum (owner only)
 def action_delete(a):
@@ -4714,7 +4808,7 @@ def action_post_view(a):
 
         # Request post data via P2P, the thread part by part. A thread that
         # stopped short is refused rather than shown short.
-        response, lists, complete = part_gather(forum_id, "post/view", {"forum": forum_id, "post": post_id}, peer, THREAD_SPECS, ["comments"], VIEW_TIME)
+        response, lists, complete = part_gather(forum_id, "post/view", {"forum": forum_id, "post": post_id}, peer, THREAD_SPECS, ["comments"], development("views/time", VIEW_TIME))
         if response.get("error"):
             remote_error(a, response, 403)
             return
@@ -4896,7 +4990,10 @@ def action_post_view(a):
 # order of existing ids and "new:N" uploads ([] drops them all); captions keyed
 # by attachment id or "new:N". save(object) keeps the request's uploads and
 # answers their rows. Answers (result, None) or (None, failure).
-def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, language, order, captions, save):
+# mentions is the ids the writer picked as mentioned in the edited text
+# (mention_ids): they replace the stored list; None, from a client that sends
+# none, leaves it.
+def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, language, order, captions, save, mentions=None):
     # An absent order (None) leaves the attachments alone; an empty one drops
     # them.
     forum = get_forum(forum_input)
@@ -4941,12 +5038,14 @@ def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, langu
             # annotated through this route.
             for att in attachment_list(post_id, forum["id"]):
                 if att["id"] in captions and captions[att["id"]] != att.get("caption", ""):
-                    attachment_update(att["id"], captions[att["id"]], att.get("description", ""))
+                    attachment_update(att["id"], captions[att["id"]], att.get("description", ""))  # attachment-ok: the post's own rows, for an edit allowed above
 
             sensitive = post.get("sensitive", 0) if sensitive == None else sensitive
             language = post.get("language", "") if language == None else language
             mochi.db.execute("update posts set title=?, body=?, sensitive=?, language=?, updated=?, edited=? where id=?",
                 title, body, sensitive, language, now, now, post_id)
+            if mentions != None:
+                mochi.db.execute("update posts set mentions=? where id=?", mention_stored(mentions), post_id)
             card = post_link_apply(post_id, link)
             mochi.db.execute("update forums set updated=? where id=?", now, forum["id"])
             group_publish_edit(forum, user_id, "post", {"remote": post.get("remote", ""), "title": title, "body": body, "url": card[0] if card else post.get("url", "")})
@@ -4959,9 +5058,12 @@ def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, langu
                 "sensitive": sensitive,
                 "language": language,
             }, card)
+            if mentions != None:
+                post_data["mentions"] = mentions
             post_data["attachments"] = attachment_list(post_id, forum["id"])
             broadcast_event(forum["id"], "post/edit", post_data, user_id)
             mochi.db.commit.fire("posts", "update", post_id)
+            mentions_edited(forum, post, post_id, "", user_id, body, mentions)
 
             # Re-tag with AI if enabled
             if forum.get("ai_mode", ""):
@@ -5002,6 +5104,8 @@ def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, langu
             submit_data.update(fields)
             if caption_edits:
                 submit_data["captions"] = caption_edits
+            if mentions != None:
+                submit_data["mentions"] = mentions
             mochi.message.send(
                 {"from": user_id, "to": forum["id"], "service": "forums", "event": "post/edit/submit"},
                 submit_data
@@ -5010,6 +5114,8 @@ def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, langu
             # Update locally for optimistic UI
             mochi.db.execute("update posts set title=?, body=?, updated=?, edited=? where id=?",
                 title, body, now, now, post_id)
+            if mentions != None:
+                mochi.db.execute("update posts set mentions=? where id=?", mention_stored(mentions), post_id)
             if sensitive != None:
                 mochi.db.execute("update posts set sensitive=? where id=?", sensitive, post_id)
             if language != None:
@@ -5019,7 +5125,7 @@ def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, langu
             for att_id in caption_edits:
                 row = attachment_get(att_id)
                 if row:
-                    attachment_update(att_id, caption_edits[att_id], row.get("description", ""))
+                    attachment_update(att_id, caption_edits[att_id], row.get("description", ""))  # attachment-ok: caption_edits holds only the post's own rows, for the author or a manager (checked above)
 
         return {"forum": forum_input, "post": post_id}, None
 
@@ -5042,6 +5148,8 @@ def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, langu
             caption_edits[key] = captions[key]
     if caption_edits:
         submit_data["captions"] = caption_edits
+    if mentions != None:
+        submit_data["mentions"] = mentions
     mochi.message.send(
         {"from": user_id, "to": forum_input, "service": "forums", "event": "post/edit/submit"},
         submit_data
@@ -5093,7 +5201,7 @@ def action_post_edit(a):
     order = (json.decode(order_json, None) or []) if order_json else None
 
     save = lambda object: attachment_save(a, object, captions=resolve_attachment_captions(order or [], captions))
-    result, failure = post_edit(a.input("forum"), a.input("post"), a.user.identity.id, title, body, link, sensitive, language, order, captions, save)
+    result, failure = post_edit(a.input("forum"), a.input("post"), a.user.identity.id, title, body, link, sensitive, language, order, captions, save, mention_ids(a.input("mentions")))
     if failure:
         fail(a, failure)
         return
@@ -5171,11 +5279,65 @@ def action_post_delete(a):
         return
     return {"data": result}
 
-# Create new comment
-def notify_mentions(forum_id, post_id, body, author_id, author_name, comment=""):
+# The most people a post or comment names as mentioned.
+MENTIONS_MAXIMUM = 50
+
+# mention_ids(value) -> the people a post or comment names as mentioned: the
+# client's `mentions`, a JSON array in a form field or a list in an event,
+# kept to entity ids, each once, at most MENTIONS_MAXIMUM. None when none was
+# sent, as from a client or server that predates it, whose text is then
+# matched by name (mention_named) for one release.
+def mention_ids(value):
+    if value == None or value == "":
+        return None
+    if type(value) == "string":
+        value = json.decode(value, None)
+    if type(value) not in ("list", "tuple"):
+        return None
+    ids = []
+    for id in value:
+        if len(ids) >= MENTIONS_MAXIMUM:
+            break
+        if type(id) == "string" and mochi.text.valid(id, "entity") and id not in ids:
+            ids.append(id)
+    return ids
+
+# mention_stored(ids) -> a row's mentions column for mention_ids' answer: the
+# JSON list, or '' where the writer's client sent none.
+def mention_stored(ids):
+    return json.encode(ids) if ids != None else ""
+
+# mention_token(name) -> the @[Name] token a composer writes for a person, a
+# backslash and a ] in the name each escaped with a backslash, as lib/web's
+# mentionToken writes it.
+def mention_token(name):
+    return "@[" + name.replace("\\", "\\\\").replace("]", "\\]") + "]"
+
+# mention_named(body, name) -> whether body mentions a person by name: the
+# escaped token, or the raw one a client from before escaping wrote.
+def mention_named(body, name):
+    if not name:
+        return False
+    text = (body or "").lower()
+    return mention_token(name).lower() in text or ("@[" + name + "]").lower() in text
+
+# mention_reaches(member, name, body, mentions) -> whether a post or comment
+# mentions the member: by id where its writer's ids came (a list, or a row's
+# stored column), else by the member's name in its text.
+def mention_reaches(member, name, body, mentions):
+    ids = mention_ids(mentions) if type(mentions) == "string" else mentions
+    if ids != None:
+        return member in ids
+    return mention_named(body, name)
+
+def notify_mentions(forum_id, post_id, body, author_id, author_name, comment="", mentions=None, before=None):
     """Notify only the @mentioned forum members via P2P. `comment` is the
-    mentioning comment, empty for the post itself."""
-    body_lower = body.lower()
+    mentioning comment, empty for the post itself. `mentions` is the ids the
+    writer picked (a list, or a row's stored column): when given, those
+    members alone are told, so two people of one name are told apart; when
+    None or '', those named in the text are. `before` is, for an edit, the
+    text and stored mentions column as they stood (mention_before): a member
+    the edit mentions is told only when it did not mention them before."""
     members = mochi.db.rows(
         "select id, name from members where forum=? and id!=?",
         forum_id, author_id)
@@ -5187,20 +5349,47 @@ def notify_mentions(forum_id, post_id, body, author_id, author_name, comment="")
     fp = forum_fingerprint(forum_id)
     url = "/forums/" + fp if fp else "/forums"
     for m in members:
-        name = m.get("name")
-        if name and ("@[" + name + "]").lower() in body_lower:
-            mochi.message.send(
-                {"from": forum_id, "to": m["id"], "service": "forums", "event": "mention/notify"},
-                {"post": post_id, "comment": comment, "title": post_title, "excerpt": excerpt, "author": author_name, "url": url}
-            )
+        if not mention_reaches(m["id"], m.get("name"), body, mentions):
+            continue
+        if before != None and mention_before(m["id"], m.get("name"), before, mentions):
+            continue
+        mochi.message.send(
+            {"from": forum_id, "to": m["id"], "service": "forums", "event": "mention/notify"},
+            {"post": post_id, "comment": comment, "title": post_title, "excerpt": excerpt, "author": author_name, "url": url}
+        )
+
+# mention_before(member, name, before, mentions) -> whether the text an edit
+# replaced already mentioned the member, so the edit does not tell them again.
+# before is {"body", "mentions"}: the old text and the row's stored column.
+# The stored ids decide where its writer's client sent some, else the old
+# text's names; an edit whose client sends no ids (mentions None) is matched
+# by name, so a name the old text held counts as mentioned before as well.
+def mention_before(member, name, before, mentions):
+    if mention_reaches(member, name, before.get("body", ""), before.get("mentions", "")):
+        return True
+    return mention_ids(mentions) == None and mention_named(before.get("body", ""), name)
+
+# mentions_edited(forum, row, post_id, comment_id, editor, body, mentions)
+# tells the members an edit of a post or comment (row, as it stood before the
+# edit) newly mentions, as notify_mentions tells those a new one mentions: by
+# the edit's ids where its client sent some, else by name. A post or comment
+# still held for approval tells no one; its approval tells everyone it then
+# mentions.
+def mentions_edited(forum, row, post_id, comment_id, editor, body, mentions):
+    if row.get("status") != "approved" or not body:
+        return
+    name = people_names(forum["id"], [editor]).get(editor) or (row.get("name", "") if editor == row.get("member") else "")
+    notify_mentions(forum["id"], post_id, body, editor, name, comment_id, mentions,
+        {"body": row.get("body", ""), "mentions": row.get("mentions", "")})
 
 # comment_create writes the user's comment, its body validated, on a post or
 # in reply to parent_id: through their account in a community, on a forum we
 # own, or submitted to the owner of one we subscribe to or do not hold.
 # attachment optionally names one of the post's attachments the comment is
 # about. save(object) keeps the request's attachments and answers their rows.
-# Answers (result, None) or (None, failure).
-def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, save, attachment=""):
+# mentions is the ids the writer picked as mentioned (mention_ids), None from a
+# client that sends none. Answers (result, None) or (None, failure).
+def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, save, attachment="", mentions=None):
     forum = get_forum(forum_input)
     anchor_input = attachment or ""
     id = mochi.uid()
@@ -5252,8 +5441,8 @@ def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, sa
 
             status = status_initial(forum, user_id, "comment", is_moderator)
 
-            mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, created, attachment ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-                id, forum["id"], post_id, parent_id or "", user_id, user_name, body, status, now, anchor)
+            mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, created, attachment, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
+                id, forum["id"], post_id, parent_id or "", user_id, user_name, body, status, now, anchor, mention_stored(mentions))
 
             # Save comment attachments locally
             save(id)
@@ -5270,7 +5459,7 @@ def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, sa
                 broadcast_event(forum["id"], "comment/create", comment_wire(mochi.db.row("select * from comments where id=?", id)), user_id)
                 mochi.db.commit.fire("comments", "insert", id)
                 if body:
-                    notify_mentions(forum["id"], post_id, body, user_id, user_name, id)
+                    notify_mentions(forum["id"], post_id, body, user_id, user_name, id, mentions)
         else:
             # We're a subscriber - check access with owner first
             access_response = mochi.remote.request(forum["id"], "forums", "access/check", {
@@ -5291,14 +5480,18 @@ def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, sa
             submit_data = {"id": id, "post": post_id, "parent": parent_id or "", "body": body, "attachment": anchor_input}
             if attachments:
                 submit_data["attachments"] = [{"id": att["id"], "name": att["name"], "size": att["size"], "content_type": att.get("type", ""), "rank": att.get("rank", 0), "created": att.get("created", now)} for att in attachments]
+            # The people picked as mentioned, for the owner to tell (an owner
+            # that predates them ignores the field and matches by name).
+            if mentions != None:
+                submit_data["mentions"] = mentions
 
             # Save locally BEFORE announcing (status pending until the owner
             # confirms): the owner pulls attachment bytes back the moment it
             # accepts the submit, and its fetch responder resolves the forum
             # through this row - announced first, the pull can race the insert
             # and find nothing to bind.
-            mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, created, attachment ) values ( ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ? )",
-                id, forum["id"], post_id, parent_id or "", user_id, user_name, body, now, comment_anchor(post_id, forum["id"], anchor_input))
+            mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, created, attachment, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ? )",
+                id, forum["id"], post_id, parent_id or "", user_id, user_name, body, now, comment_anchor(post_id, forum["id"], anchor_input), mention_stored(mentions))
 
             remote, address = group_publish_comment(forum, user_id, id, post_id, parent_id or "", body)
             if remote:
@@ -5338,14 +5531,16 @@ def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, sa
     submit_data = {"id": id, "post": post_id, "parent": parent_id or "", "body": body, "attachment": anchor_input}
     if attachments:
         submit_data["attachments"] = [{"id": att["id"], "name": att["name"], "size": att["size"], "content_type": att.get("type", ""), "rank": att.get("rank", 0), "created": att.get("created", now)} for att in attachments]
+    if mentions != None:
+        submit_data["mentions"] = mentions
 
     # Record the comment locally before announcing, for the same reason the
     # subscribed branch does: the owner's accept-time byte-pull resolves the
     # forum through this row. No forums row exists here, so the All-forums
     # list shows the comment badged as an unknown forum until the
     # subscription lands.
-    mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, created ) values ( ?, ?, ?, ?, ?, ?, ?, 'pending', ? )",
-        id, forum_input, post_id, parent_id or "", user_id, user_name, body, now)
+    mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, created, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ? )",
+        id, forum_input, post_id, parent_id or "", user_id, user_name, body, now, mention_stored(mentions))
 
     mochi.message.send(
         {"from": user_id, "to": forum_input, "service": "forums", "event": "comment/submit"},
@@ -5366,7 +5561,7 @@ def action_comment_create(a):
 
     # An optional anchor: the id of one of the post's attachments this
     # comment is about. Resolved against the post's rows.
-    result, failure = comment_create(a.input("forum"), a.input("post"), a.input("parent"), a.user.identity.id, a.user.identity.name, body, lambda object: attachment_save(a, object, kind="comment"), attachment=a.input("attachment") or "")
+    result, failure = comment_create(a.input("forum"), a.input("post"), a.input("parent"), a.user.identity.id, a.user.identity.name, body, lambda object: attachment_save(a, object, kind="comment"), attachment=a.input("attachment") or "", mentions=mention_ids(a.input("mentions")))
     if failure:
         fail(a, failure)
         return
@@ -5376,8 +5571,10 @@ def action_comment_create(a):
 # comment_edit applies the user's edit, its body validated, to a comment they
 # wrote or manage. order is None to leave the attachments, else their final
 # order of existing ids and "new:N" uploads ([] drops them all); save(object)
-# keeps the request's uploads. Answers (result, None) or (None, failure).
-def comment_edit(forum_input, post_id, comment_id, user_id, body, order, save):
+# keeps the request's uploads. mentions, the ids picked in the edited text
+# (mention_ids), replace the stored list; None leaves it. Answers (result,
+# None) or (None, failure).
+def comment_edit(forum_input, post_id, comment_id, user_id, body, order, save, mentions=None):
     # An absent order (None) leaves the attachments alone; an empty one drops
     # them.
     forum = get_forum(forum_input)
@@ -5414,6 +5611,8 @@ def comment_edit(forum_input, post_id, comment_id, user_id, body, order, save):
             attachments_edit(comment_id, forum["id"], "comment", order, save)
 
             mochi.db.execute("update comments set body=?, edited=? where id=?", body, now, comment_id)
+            if mentions != None:
+                mochi.db.execute("update comments set mentions=? where id=?", mention_stored(mentions), comment_id)
             mochi.db.execute("update posts set updated=? where id=?", now, comment["post"])
             mochi.db.execute("update forums set updated=? where id=?", now, forum["id"])
             group_publish_edit(forum, user_id, "comment", {"remote": comment.get("remote", ""), "body": body, "parent": comment.get("parent", ""), "post": comment["post"]})
@@ -5425,8 +5624,11 @@ def comment_edit(forum_input, post_id, comment_id, user_id, body, order, save):
                 "edited": now,
                 "attachments": attachments_wire(comment_id, kind="comment"),
             }
+            if mentions != None:
+                comment_data["mentions"] = mentions
             broadcast_event(forum["id"], "comment/edit", comment_data, user_id)
             mochi.db.commit.fire("comments", "update", comment_id)
+            mentions_edited(forum, comment, comment["post"], comment_id, user_id, body, mentions)
         else:
             # Subscriber - must be author or have manage access to edit
             is_author = user_id == comment["member"]
@@ -5441,6 +5643,8 @@ def comment_edit(forum_input, post_id, comment_id, user_id, body, order, save):
             # edit does.
             submit_data = {"id": comment_id, "body": body}
             submit_data.update(attachments_submit(comment_id, forum["id"], "comment", order, save))
+            if mentions != None:
+                submit_data["mentions"] = mentions
 
             # Send edit request to forum owner
             mochi.message.send(
@@ -5451,6 +5655,8 @@ def comment_edit(forum_input, post_id, comment_id, user_id, body, order, save):
             # Update locally for optimistic UI
             now = mochi.time.now()
             mochi.db.execute("update comments set body=?, edited=? where id=?", body, now, comment_id)
+            if mentions != None:
+                mochi.db.execute("update comments set mentions=? where id=?", mention_stored(mentions), comment_id)
 
         return {"forum": forum_input, "post": post_id, "comment": comment_id}, None
 
@@ -5460,6 +5666,8 @@ def comment_edit(forum_input, post_id, comment_id, user_id, body, order, save):
 
     submit_data = {"id": comment_id, "body": body}
     submit_data.update(attachments_submit(comment_id, "", "comment", order, save, held=False))
+    if mentions != None:
+        submit_data["mentions"] = mentions
     mochi.message.send(
         {"from": user_id, "to": forum_input, "service": "forums", "event": "comment/edit/submit"},
         submit_data
@@ -5481,7 +5689,7 @@ def action_comment_edit(a):
     order_json = a.input("order")
     order = (json.decode(order_json, None) or []) if order_json else None
 
-    result, failure = comment_edit(a.input("forum"), a.input("post"), a.input("comment"), a.user.identity.id, body, order, lambda object: attachment_save(a, object, kind="comment"))
+    result, failure = comment_edit(a.input("forum"), a.input("post"), a.input("comment"), a.user.identity.id, body, order, lambda object: attachment_save(a, object, kind="comment"), mention_ids(a.input("mentions")))
     if failure:
         fail(a, failure)
         return
@@ -5696,8 +5904,10 @@ def post_approval(forum, post, moderator):
     broadcast_event(forum["id"], "post/create", post_wire(mochi.db.row("select * from posts where id=?", post["id"])))
 
     mochi.db.commit.fire("posts", "insert", post["id"])
+    # The people its writer picked, kept with the row; by name where the
+    # writer's client sent none.
     if post["body"]:
-        notify_mentions(forum["id"], post["id"], post["body"], post["member"], post["name"])
+        notify_mentions(forum["id"], post["id"], post["body"], post["member"], post["name"], "", post.get("mentions", ""))
     owner = forum_owner(forum["id"])
     if moderator != owner:
         notify_activity(forum, owner, post)
@@ -5718,9 +5928,9 @@ def comment_approval(forum, comment, moderator):
 
     mochi.db.commit.fire("comments", "insert", comment["id"])
     if comment["body"]:
-        notify_mentions(forum["id"], comment["post"], comment["body"], comment["member"], comment["name"], comment["id"])
+        notify_mentions(forum["id"], comment["post"], comment["body"], comment["member"], comment["name"], comment["id"], comment.get("mentions", ""))
     owner = forum_owner(forum["id"])
-    post = mochi.db.row("select id, member, name, title, body from posts where id=? and forum=?", comment["post"], forum["id"])
+    post = mochi.db.row("select id, member, name, title, body, mentions from posts where id=? and forum=?", comment["post"], forum["id"])
     if moderator != owner and post:
         notify_activity(forum, owner, post, comment)
 
@@ -6173,16 +6383,10 @@ def moderation_restrictions_data(forum):
 
 # restrictions_named gives each restriction its user's and moderator's names.
 def restrictions_named(forum_id, restrictions):
-    names = member_names(forum_id, [r["user"] for r in restrictions] + [r["moderator"] for r in restrictions])
+    names = people_names(forum_id, [r["user"] for r in restrictions] + [r["moderator"] for r in restrictions])
     for r in restrictions:
         if r["user"] in names:
             r["name"] = names[r["user"]]
-        elif remote_ok(r["user"]):
-            # A person from another network is no member: they are named as
-            # their latest post or comment here names them.
-            row = mochi.db.row("select name, created from posts where forum=? and member=? union all select name, created from comments where forum=? and member=? order by created desc limit 1", forum_id, r["user"], forum_id, r["user"])
-            if row and row["name"]:
-                r["name"] = row["name"]
         if r["moderator"] in names:
             r["moderator_name"] = names[r["moderator"]]
     return restrictions
@@ -6201,7 +6405,7 @@ def moderation_restrictions(forum_input, user):
     # If we don't own the forum, proxy request to owner via P2P event, part by
     # part. A list that stopped short is refused rather than shown short.
     if not owned(forum["id"]):
-        response, lists, complete = part_gather(forum["id"], "restrictions", {}, None, RESTRICTION_SPECS, ["restrictions"], VIEW_TIME)
+        response, lists, complete = part_gather(forum["id"], "restrictions", {}, None, RESTRICTION_SPECS, ["restrictions"], development("views/time", VIEW_TIME))
         if response.get("error"):
             return None, remote_failure(response, 403)
         if lists == None:
@@ -6257,7 +6461,7 @@ def report_take(forum, reporter, kind, target, reason, details, name):
         return (400, "errors.you_have_already_reported_this_" + kind)
     now = mochi.time.now()
     filed = mochi.db.row("select count(*) as count from reports where forum=? and reporter=? and created>?", forum["id"], reporter, now - 3600)
-    if filed and filed["count"] >= REPORT_LIMIT:
+    if filed and filed["count"] >= development("reports/limit", REPORT_LIMIT):
         return (429, "errors.report_limit_exceeded")
     report = mochi.uid()
     mochi.db.execute("insert into reports (id, forum, reporter, type, target, author, reason, details, created) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -6413,13 +6617,14 @@ def moderation_reports_data(forum, status):
         name_ids.append(r["author"])
         if r.get("resolver"):
             name_ids.append(r["resolver"])
-    names = member_names(forum["id"], name_ids)
+    names = people_names(forum["id"], name_ids)
 
+    # A name, or nothing for the client to show as unknown: never the id.
     for r in reports:
-        r["reporter_name"] = names.get(r["reporter"]) or (mochi.entity.name(r["reporter"]) or r["reporter"])
-        r["author_name"] = names.get(r["author"]) or (mochi.entity.name(r["author"]) or r["author"])
+        r["reporter_name"] = names.get(r["reporter"], "")
+        r["author_name"] = names.get(r["author"], "")
         if r.get("resolver"):
-            r["resolver_name"] = names.get(r["resolver"]) or (mochi.entity.name(r["resolver"]) or r["resolver"])
+            r["resolver_name"] = names.get(r["resolver"], "")
         if r["type"] == "post":
             post = mochi.db.row("select title, body from posts where id=?", r["target"])
             if post:
@@ -6618,7 +6823,7 @@ def action_moderation_queue(a):
     # If we don't own the forum, proxy request to owner via P2P event, part by
     # part. A queue that stopped short is refused rather than shown short.
     if not owned(forum["id"]):
-        response, lists, complete = part_gather(forum["id"], "moderation/queue", {}, None, QUEUE_SPECS, QUEUE_ORDER, VIEW_TIME)
+        response, lists, complete = part_gather(forum["id"], "moderation/queue", {}, None, QUEUE_SPECS, QUEUE_ORDER, development("views/time", VIEW_TIME))
         if response.get("error"):
             remote_error(a, response, 403)
             return
@@ -6752,11 +6957,19 @@ def action_moderation_settings_save(a):
 # already parsed and clamped by the caller. Names are resolved in one query; for
 # a restriction the subject is the target, and author_name is the field the
 # moderation UI reads for both kinds of entry. Shared by the HTTP owner path and
-# the delegated-moderator P2P path.
-def moderation_log_data(forum, limit):
+# the delegated-moderator P2P path. A page is the newest `limit` entries older
+# than `before` (log_cursor), with `more` saying whether older ones follow and
+# `next` the cursor that asks for them, so the whole log can be read a page at
+# a time.
+def moderation_log_data(forum, limit, before=None):
+    page, args = "", []
+    if before:
+        page, args = " and (created<? or (created=? and id<?))", [before["created"], before["created"], before["id"]]
     logs = mochi.db.rows(
-        "select * from moderation where forum=? order by created desc limit ?",
-        forum["id"], limit)
+        "select * from moderation where forum=?" + page + " order by created desc, id desc limit ?",
+        forum["id"], *(args + [limit + 1])) or []
+    more = len(logs) > limit
+    logs = logs[:limit]
 
     name_ids = []
     for entry in logs:
@@ -6765,7 +6978,7 @@ def moderation_log_data(forum, limit):
             name_ids.append(entry["author"])
         elif entry["type"] == "user":
             name_ids.append(entry["target"])
-    names = member_names(forum["id"], name_ids)
+    names = people_names(forum["id"], name_ids)
     for entry in logs:
         if entry["moderator"] in names:
             entry["moderator_name"] = names[entry["moderator"]]
@@ -6776,13 +6989,28 @@ def moderation_log_data(forum, limit):
             if entry["target"] in names:
                 entry["author_name"] = names[entry["target"]]
 
-    return {"entries": logs}
+    answer = {"entries": logs, "more": more}
+    if more and logs:
+        answer["next"] = str(logs[-1]["created"]) + ":" + logs[-1]["id"]
+    return answer
+
+# log_cursor(value) -> where a page of the moderation log starts: the
+# {created, id} of the last entry the page before showed, from its "next"
+# ("created:id"); None for the first page, False for a value of another shape.
+def log_cursor(value):
+    if value == None or value == "":
+        return None
+    created, _, id = str(value).partition(":")
+    if not mochi.text.valid(created, "integer") or created.startswith("-") or not mochi.text.valid(id, "id"):
+        return False
+    return {"created": int(created), "id": id}
 
 
 # moderation_log lists a forum's moderation log for a moderator, from its
 # owner where the forum is not ours. limit is the count asked for as a string,
-# or None for 50; at most 200.
-def moderation_log(forum_input, user, limit):
+# or None for 50; at most 200. before is the cursor of the page before
+# ("created:id", the previous page's next), or None for the newest page.
+def moderation_log(forum_input, user, limit, before=None):
     forum = get_forum(forum_input)
     if not forum:
         return None, (404, "errors.forum_not_found")
@@ -6790,9 +7018,16 @@ def moderation_log(forum_input, user, limit):
     if not check_access_remote_user(user, forum["id"], "moderate"):
         return None, (403, "errors.not_allowed_to_moderate")
 
+    cursor = log_cursor(before)
+    if cursor == False:
+        return None, (400, "errors.invalid_data")
+
     # If we don't own the forum, proxy request to owner via P2P event
     if not owned(forum["id"]):
-        response = mochi.remote.request(forum["id"], "forums", "moderation/log", {"limit": limit or "50"})
+        request = {"limit": limit or "50"}
+        if cursor:
+            request["before"] = before
+        response = mochi.remote.request(forum["id"], "forums", "moderation/log", request)
         if response and response.get("error"):
             return None, remote_failure(response, 403)
         return remote_clean(response, forum["id"]), None
@@ -6801,13 +7036,13 @@ def moderation_log(forum_input, user, limit):
     if limit and mochi.text.valid(limit, "natural"):
         count = min(int(limit), 200)
 
-    return moderation_log_data(forum, count), None
+    return moderation_log_data(forum, count, cursor), None
 
 def action_moderation_log(a):
     if not a.user:
         a.error.label(401, "errors.not_logged_in")
         return
-    result, failure = moderation_log(a.input("forum"), a.user.identity.id, a.input("limit"))
+    result, failure = moderation_log(a.input("forum"), a.user.identity.id, a.input("limit"), a.input("before"))
     if failure:
         fail(a, failure)
         return
@@ -7533,8 +7768,10 @@ def event_comment_create_event(e):
     # insert or ignore (not replace): don't overwrite a colliding id from another
     # forum. An owner from before subscribers pulled their history pushes it,
     # with when a comment was edited.
-    mochi.db.execute("insert or ignore into comments ( id, forum, post, parent, member, name, body, up, down, created, edited, attachment ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-        id, forum["id"], post, parent, member, name, body, up, down, created, count_content(e, "edited"), anchor)
+    # The people its writer picked as mentioned, kept with the copy.
+    mentions = mention_ids(e.content("mentions"))
+    mochi.db.execute("insert or ignore into comments ( id, forum, post, parent, member, name, body, up, down, created, edited, attachment, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
+        id, forum["id"], post, parent, member, name, body, up, down, created, count_content(e, "edited"), anchor, mention_stored(mentions))
     # One row answers for each record: a record another row of the forum
     # holds is left off this one rather than refused by the unique index.
     if remote_ok(e.content("remote")) and not remote_held(forum["id"], str(e.content("remote")), id):
@@ -7552,8 +7789,8 @@ def event_comment_create_event(e):
 
     # Catch-up "sync" comments are history, as in event_post_create_event.
     if not e.content("sync") and mochi.db.exists("select id from comments where id=? and forum=?", id, forum["id"]):
-        row = mochi.db.row("select id, member, name, title, body from posts where id=? and forum=?", post, forum["id"])
-        notify_activity(forum, e.header("to"), row, {"id": id, "parent": parent, "member": member, "name": name, "body": body})
+        row = mochi.db.row("select id, member, name, title, body, mentions from posts where id=? and forum=?", post, forum["id"])
+        notify_activity(forum, e.header("to"), row, {"id": id, "parent": parent, "member": member, "name": name, "body": body, "mentions": mentions})
 
 # Received a comment submission from member (we are forum owner)
 def event_comment_submit_event(e):
@@ -7648,9 +7885,13 @@ def event_comment_submit_event(e):
     # does not hold is dropped, never stored.
     anchor = comment_anchor(post_id, forum["id"], e.content("attachment"))
 
+    # The people the submitter picked as mentioned, kept with the row so a
+    # held comment is told of them on approval.
+    mentions = mention_ids(e.content("mentions"))
+
     remote, claim = group_claim(forum, "comment", id, sender_id, address, remote)
-    mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, hidden, created, attachment, remote, claim ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-        id, forum["id"], post_id, parent, sender_id, sender_name, body, status, status_hidden(status), now, anchor, remote, claim)
+    mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, hidden, created, attachment, remote, claim, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
+        id, forum["id"], post_id, parent, sender_id, sender_name, body, status, status_hidden(status), now, anchor, remote, claim, mention_stored(mentions))
     if status == "approved":
         mochi.db.commit.fire("comments", "insert", id)
 
@@ -7676,8 +7917,8 @@ def event_comment_submit_event(e):
         broadcast_event(forum["id"], "comment/create", comment_wire(mochi.db.row("select * from comments where id=?", id)))
         group_announce_item(forum, "comment", id)
         if body:
-            notify_mentions(forum["id"], post_id, body, sender_id, sender_name, id)
-        notify_activity(forum, forum_owner(forum["id"]), post, {"id": id, "parent": parent, "member": sender_id, "name": sender_name, "body": body})
+            notify_mentions(forum["id"], post_id, body, sender_id, sender_name, id, mentions)
+        notify_activity(forum, forum_owner(forum["id"]), post, {"id": id, "parent": parent, "member": sender_id, "name": sender_name, "body": body, "mentions": mentions})
     elif status == "pending":
         notify_moderators(forum["id"], "pending/comment", {"author": sender_name, "post": post.get("title") or ""}, sender_id, source_id=id)
 
@@ -7723,8 +7964,12 @@ def event_comment_edit_submit_event(e):
     # The edit's uploads and order, as a post's edit takes them.
     attachments_apply(e, sender_id, comment_id, forum["id"], "comment")
 
-    # Update the comment
+    # Update the comment. The people picked in the edited text replace the
+    # stored list; an edit from a client that sends none leaves it.
+    mentions = mention_ids(e.content("mentions"))
     mochi.db.execute("update comments set body=?, edited=? where id=?", body, now, comment_id)
+    if mentions != None:
+        mochi.db.execute("update comments set mentions=? where id=?", mention_stored(mentions), comment_id)
     mochi.db.execute("update posts set updated=? where id=?", now, comment["post"])
     mochi.db.execute("update forums set updated=? where id=?", now, forum["id"])
 
@@ -7736,8 +7981,11 @@ def event_comment_edit_submit_event(e):
         "edited": now,
         "attachments": attachments_wire(comment_id, kind="comment"),
     }
+    if mentions != None:
+        comment_data["mentions"] = mentions
     broadcast_event(forum["id"], "comment/edit", comment_data)
     mochi.db.commit.fire("comments", "update", comment_id)
+    mentions_edited(forum, comment, comment["post"], comment_id, sender_id, body, mentions)
 
 # Received a comment delete request from member (we are forum owner)
 def event_comment_delete_submit_event(e):
@@ -7804,6 +8052,9 @@ def event_comment_edit_event(e):
 
     now = mochi.time.now()
     mochi.db.execute("update comments set body=?, edited=? where id=?", body, edited_clean(edited), id)
+    mentions = mention_ids(e.content("mentions"))
+    if mentions != None:
+        mochi.db.execute("update comments set mentions=? where id=?", mention_stored(mentions), id)
     mochi.db.execute("update posts set updated=? where id=?", now, old_comment["post"])
     mochi.db.execute("update forums set updated=? where id=?", now, old_comment["forum"])
 
@@ -7938,8 +8189,10 @@ def event_post_create_event(e):
     # id that belongs to a different forum must not be overwritten/moved into this one.
     # An owner from before subscribers pulled their history pushes it to a new
     # subscriber, with when a post was edited.
-    mochi.db.execute("insert or ignore into posts ( id, forum, member, name, title, body, up, down, comments, created, updated, edited, url, thumbnail, embed, sensitive, language ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-        id, forum["id"], member, name, title, body, up, down, comments_count, created, created, count_content(e, "edited"), card[0], card[1], card[2], sensitive, language)
+    # The people its writer picked as mentioned, kept with the copy.
+    mentions = mention_ids(e.content("mentions"))
+    mochi.db.execute("insert or ignore into posts ( id, forum, member, name, title, body, up, down, comments, created, updated, edited, url, thumbnail, embed, sensitive, language, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
+        id, forum["id"], member, name, title, body, up, down, comments_count, created, created, count_content(e, "edited"), card[0], card[1], card[2], sensitive, language, mention_stored(mentions))
     # One row answers for each record (event_comment_create_event).
     if remote_ok(e.content("remote")) and not remote_held(forum["id"], str(e.content("remote")), id):
         mochi.db.execute("update posts set remote=? where id=? and forum=?", str(e.content("remote")), id, forum["id"])
@@ -7959,7 +8212,7 @@ def event_post_create_event(e):
     # id another forum holds was ignored above, so only a row this forum now
     # holds counts.
     if not e.content("sync") and mochi.db.exists("select id from posts where id=? and forum=?", id, forum["id"]):
-        notify_activity(forum, e.header("to"), {"id": id, "member": member, "name": name, "title": title, "body": body})
+        notify_activity(forum, e.header("to"), {"id": id, "member": member, "name": name, "title": title, "body": body, "mentions": mentions})
 
 # Received a rejection from forum owner — our submitted post was refused.
 # Remove the optimistic pending row and signal the web tab to show a toast.
@@ -8157,7 +8410,7 @@ def event_post_submit_event(e):
 
     remote, claim = group_claim(forum, "post", id, sender_id, address, remote)
     sensitive, language = marks_content(e)
-    post_land(forum, sender_id, sender_name, id, title, body, status, e.content("tags"), card=link_content(e), remote=remote, sensitive=sensitive, language=language, claim=claim)
+    post_land(forum, sender_id, sender_name, id, title, body, status, e.content("tags"), card=link_content(e), remote=remote, sensitive=sensitive, language=language, claim=claim, mentions=mention_ids(e.content("mentions")))
 
 # Land a post on the forum we own: write the row at `status`, apply the
 # submitter's tags, and fan out or queue for moderation. Shared by a member's
@@ -8171,14 +8424,17 @@ def event_post_submit_event(e):
 # their own copy. `remote` is the post's record on the fediverse, which no
 # other row of the forum may hold, and `claim` the account a member's submit
 # says published it, until the group's inbox shows it did (group_claim).
-def post_land(forum, member, name, id, title, body, status, tags, exclude=None, card=("", "", ""), remote="", sensitive=0, language="", claim=""):
+# `mentions` is the ids the writer picked as mentioned (mention_ids), kept
+# with the row so a held post is told of them on approval; None where the
+# writer's client sent none.
+def post_land(forum, member, name, id, title, body, status, tags, exclude=None, card=("", "", ""), remote="", sensitive=0, language="", claim="", mentions=None):
     now = mochi.time.now()
     # One row per record in the forum (remote_held): a record another row
     # holds is not this post's.
     if remote and remote_held(forum["id"], remote, id):
         remote, claim = "", ""
-    mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, hidden, created, updated, url, thumbnail, embed, remote, claim, sensitive, language ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-        id, forum["id"], member, name, title, body, status, status_hidden(status), now, now, card[0], card[1], card[2], remote, claim, sensitive, language)
+    mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, hidden, created, updated, url, thumbnail, embed, remote, claim, sensitive, language, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
+        id, forum["id"], member, name, title, body, status, status_hidden(status), now, now, card[0], card[1], card[2], remote, claim, sensitive, language, mention_stored(mentions))
     if status == "approved":
         mochi.db.commit.fire("posts", "insert", id)
 
@@ -8200,8 +8456,8 @@ def post_land(forum, member, name, id, title, body, status, tags, exclude=None, 
     if status == "approved":
         broadcast_event(forum["id"], "post/create", post_wire(mochi.db.row("select * from posts where id=?", id)), exclude)
         if body:
-            notify_mentions(forum["id"], id, body, member, name)
-        notify_activity(forum, forum_owner(forum["id"]), {"id": id, "member": member, "name": name, "title": title, "body": body})
+            notify_mentions(forum["id"], id, body, member, name, "", mentions)
+        notify_activity(forum, forum_owner(forum["id"]), {"id": id, "member": member, "name": name, "title": title, "body": body, "mentions": mentions})
         group_announce_item(forum, "post", id)
 
         # Schedule AI tagging
@@ -8271,11 +8527,15 @@ def event_post_edit_submit_event(e):
             if att["id"] in caption_edits:
                 caption = attachment_text(caption_edits[att["id"]], attachment_text_maximum)
                 if caption != att.get("caption", ""):
-                    attachment_update(att["id"], caption, att.get("description", ""))
+                    attachment_update(att["id"], caption, att.get("description", ""))  # attachment-ok: the post's own rows, for a sender the handler checked
 
-    # Update the post
+    # Update the post. The people picked in the edited text replace the
+    # stored list; an edit from a client that sends none leaves it.
     sensitive, language = marks_content(e, post)
+    mentions = mention_ids(e.content("mentions"))
     mochi.db.execute("update posts set title=?, body=?, sensitive=?, language=?, updated=?, edited=? where id=?", title, body, sensitive, language, now, now, post_id)
+    if mentions != None:
+        mochi.db.execute("update posts set mentions=? where id=?", mention_stored(mentions), post_id)
     card = None
     if e.content("url") != None:
         card = link_content(e)
@@ -8291,9 +8551,12 @@ def event_post_edit_submit_event(e):
         "sensitive": sensitive,
         "language": language,
     }, card)
+    if mentions != None:
+        post_data["mentions"] = mentions
     post_data["attachments"] = attachment_list(post_id, forum["id"])
     broadcast_event(forum["id"], "post/edit", post_data)
     mochi.db.commit.fire("posts", "update", post_id)
+    mentions_edited(forum, post, post_id, "", sender_id, body, mentions)
 
     # Re-tag with AI if enabled
     if forum.get("ai_mode", ""):
@@ -8374,6 +8637,9 @@ def event_post_edit_event(e):
     sensitive, language = marks_content(e, old_post)
     mochi.db.execute("update posts set title=?, body=?, sensitive=?, language=?, updated=?, edited=? where id=?",
         title, body, sensitive, language, now, edited_clean(edited), id)
+    mentions = mention_ids(e.content("mentions"))
+    if mentions != None:
+        mochi.db.execute("update posts set mentions=? where id=?", mention_stored(mentions), id)
     if e.content("url") != None:
         card = link_content(e)
         mochi.db.execute("update posts set url=?, thumbnail=?, embed=? where id=?", card[0], card[1], card[2], id)
@@ -8575,7 +8841,9 @@ def event_subscribe_event(e):
     if not check_event_access(member_id, forum["id"], "view"):
         return
 
-    if member_register(forum, member_id, name):
+    # A test's owner registers nobody by their subscribe, so only the schema
+    # request can (development "fail/register").
+    if not development("fail/register", False) and member_register(forum, member_id, name):
         member_announce(forum, member_id)
 
     # The subscriber pulls the forum's history itself, in parts, from the
@@ -9268,6 +9536,140 @@ PART_GATHERED = 104857600
 # again before the pull waits for the next resync.
 PART_RETRIES = 3
 
+# development(name, default) -> value: what a test sets for name on a
+# development server (mochi.development.value), so a flow can page a small
+# forum, throttle or cap without rewriting this file: "parts/rows",
+# "parts/time" and "parts/gathered" (PART_*), "views/time" (VIEW_TIME),
+# "schema/limit" (SCHEMA_LIMIT), "grants/limit" (ACCESS_GRANTED_LIMIT),
+# "reports/limit", "reports/server" and "reports/items" (REPORT_*),
+# "parts/key" (PART_KEY, the longest key a part pages), "parts/delay" (the
+# seconds before a continuation), "resync/throttle" (RESYNC_THROTTLE). default
+# everywhere else, and on a core from before it.
+#
+# A test also sets the points where it makes a peer hostile or broken, or a
+# race land the same way every time, each inert unless set: "fail/schema" (the
+# owner refuses every part of its schema), "fail/register" (its subscribe
+# registers nobody), "fail/subscribe" (a subscribe's own pull goes
+# unanswered), "fail/location" (the directory names no location for a
+# forum), "fail/pull" (a pull raises once its first part is in),
+# "fail/continue" (a pull that stops short leaves no continuation),
+# "parts/short" (a part sends one row fewer than it sized, as a row removed
+# between its two reads leaves it), "answers/whole" (the owner answers a
+# thread whole, as one before parts), and development_answer and
+# development_hold below.
+def development(name, default):
+    return mochi.development.value(name, default) if hasattr(mochi, "development") else default
+
+# development_answer(name, reply) -> reply, or, where a test sets the
+# development value answers/<name>, what a hostile or broken peer would send
+# in its place, for a test of the side that reads it. The value is a JSON
+# object: "is", the whole answer; "set", fields given these values; "unset",
+# fields removed; "add", rows put at the end of the lists so named; "head",
+# rows put at their start; "each", fields set on every row of them; "repeat",
+# copies of a list's first row with these fields changed, put at its end. A
+# name with dots in it ("post.attachments") reaches into the answer. Answered
+# here: "schema/first" and "schema/later" (the parts of event_schema), "posts"
+# (event_view), "view" (event_post_view) and "queue" (event_moderation_queue).
+def development_answer(name, reply):
+    text = development("answers/" + name, "")
+    if not text:
+        return reply
+    change = json.decode(text, None)
+    if type(change) != "dict":
+        return reply
+    if "is" in change:
+        return change["is"]
+    answer = dict(reply) if type(reply) == "dict" else {}
+    for path, value in (change.get("set") or {}).items():
+        development_place(answer, path, value)
+    for path in change.get("unset") or []:
+        development_place(answer, path, None, True)
+    for path, rows in (change.get("add") or {}).items():
+        development_place(answer, path, list(development_found(answer, path) or []) + rows)
+    for path, rows in (change.get("head") or {}).items():
+        development_place(answer, path, rows + list(development_found(answer, path) or []))
+    for path, fields in (change.get("each") or {}).items():
+        development_place(answer, path, [development_merged(row, fields) for row in development_found(answer, path) or []])
+    for path, copies in (change.get("repeat") or {}).items():
+        rows = list(development_found(answer, path) or [])
+        if rows:
+            development_place(answer, path, rows + [development_merged(rows[0], fields) for fields in copies])
+    return answer
+
+# development_found(answer, path) -> what the dotted path names in answer.
+def development_found(answer, path):
+    node = answer
+    for name in path.split("."):
+        if type(node) != "dict":
+            return None
+        node = node.get(name)
+    return node
+
+# development_place(answer, path, value, remove) gives the dotted path in
+# answer the value, or removes it, copying each dictionary on the way so the
+# reply it was copied from is left as it was.
+def development_place(answer, path, value, remove=False):
+    names = path.split(".")
+    node = answer
+    for name in names[:-1]:
+        child = dict(node.get(name)) if type(node.get(name)) == "dict" else {}
+        node[name] = child
+        node = child
+    if remove:
+        node.pop(names[-1], None)
+    else:
+        node[names[-1]] = value
+
+# development_merged(row, fields) -> a copy of row with fields set, or row as
+# it is where it is no dictionary.
+def development_merged(row, fields):
+    if type(row) != "dict":
+        return row
+    merged = dict(row)
+    merged.update(fields)
+    return merged
+
+# development_hold(point, values): where a test sets the development value
+# hold/<point>, a hold at that point so a race lands the same way every time.
+# The value is a JSON object: "match", values the caller must have (values,
+# the point's own, by name) to be held; "when", a query that must also answer
+# a row; "run", a statement run once it is held; "fail", raise there (with
+# that message, where it is one); "until", a query that answers a row once it
+# may go on; "seconds", the most it waits. "arguments" name the values the
+# when and until queries take, in order; the statement takes none. Held here:
+# "import" (a pull's part, received and not yet imported: forum, part,
+# counted from 1) and "purge" (a forum's purge, its attachments cleared and its
+# posts and comments not yet deleted: forum, pulled, whether a pull's purge of
+# a part it imported).
+def development_hold(point, values):
+    text = development("hold/" + point, "")
+    if not text:
+        return
+    hold = json.decode(text, None)
+    if type(hold) != "dict":
+        return
+    for name, value in (hold.get("match") or {}).items():
+        if values.get(name) != value:
+            return
+    arguments = [values.get(name) for name in hold.get("arguments") or []]
+    if hold.get("when") and not mochi.db.exists(hold["when"], *arguments):
+        return
+    if hold.get("run"):
+        mochi.db.execute(hold["run"])
+    if hold.get("fail"):
+        development_raise(hold["fail"] if type(hold["fail"]) == "string" else "held at " + point)
+    held = mochi.time.now() + hold.get("seconds", 0)
+    for _ in range(10000000):
+        if mochi.time.now() >= held or (hold.get("until") and mochi.db.exists(hold["until"], *arguments)):
+            break
+        # A look at the database: each pass takes wall time, not steps.
+        mochi.db.exists("select 1 where 0")
+
+# development_raise(why) ends the call in an error, where a test has it fail:
+# this file's fail answers a refusal, so the builtin one is out of reach.
+def development_raise(why):
+    {}[why]
+
 # The newest 100 approved posts, which the schema carries.
 SCHEMA_LIMIT = 100
 
@@ -9287,7 +9689,7 @@ SCHEMA_FLOOR = SCHEMA_WHOLE + " and created>=?"
 def schema_window(forum_id, asked=None):
     if asked != None:
         return schema_named(asked)
-    row = mochi.db.row("select created from posts where forum=? and status='approved' order by created desc limit 1 offset ?", forum_id, SCHEMA_LIMIT - 1)
+    row = mochi.db.row("select created from posts where forum=? and status='approved' order by created desc limit 1 offset ?", forum_id, development("schema/limit", SCHEMA_LIMIT) - 1)
     if row:
         return {"floor": int(row["created"])}
     return {"whole": True}
@@ -9315,8 +9717,8 @@ SCHEMA_REMOTE = "case when claim='' then remote else '' end as remote"
 def schema_specs(window):
     clause = SCHEMA_WHOLE if window.get("whole") else SCHEMA_FLOOR
     return {
-        "posts": {"columns": "id, member, name, title, body, up, down, comments, created, updated, edited, " + SCHEMA_REMOTE + ", url, thumbnail, embed, sensitive, language", "source": "posts where forum=? and status='approved' and id in (" + clause + ")", "keys": ["id"], "size": "length(cast(title as blob)) + length(cast(body as blob)) + length(cast(url as blob)) + length(cast(embed as blob))"},
-        "comments": {"columns": "id, post, parent, member, name, body, up, down, created, edited, attachment, " + SCHEMA_REMOTE, "source": "comments where forum=? and status='approved' and post in (" + clause + ")", "keys": ["id"], "size": "length(cast(body as blob))"},
+        "posts": {"columns": "id, member, name, title, body, up, down, comments, created, updated, edited, " + SCHEMA_REMOTE + ", url, thumbnail, embed, sensitive, language, mentions", "source": "posts where forum=? and status='approved' and id in (" + clause + ")", "keys": ["id"], "size": "length(cast(title as blob)) + length(cast(body as blob)) + length(cast(url as blob)) + length(cast(embed as blob))"},
+        "comments": {"columns": "id, post, parent, member, name, body, up, down, created, edited, attachment, " + SCHEMA_REMOTE + ", mentions", "source": "comments where forum=? and status='approved' and post in (" + clause + ")", "keys": ["id"], "size": "length(cast(body as blob))"},
         "tags": {"columns": "id, object, label, qid, relevance, source", "source": "tags where object in (" + clause + ")", "keys": ["id"], "size": "length(cast(label as blob))"},
     }
 
@@ -9408,7 +9810,7 @@ def part_list(spec, scope, after, budget):
         return [], list(after)
     beyond, beyond_args = ("1=1", []) if not after else part_compare(spec["keys"], after)
     fits = " and ".join(["length(cast(" + k + " as blob))<=?" for k in spec["keys"]])
-    fits_args = [PART_KEY] * len(spec["keys"])
+    fits_args = [development("parts/key", PART_KEY)] * len(spec["keys"])
     order = ", ".join(spec["keys"])
     group = (" group by " + spec["group"]) if spec.get("group") else ""
     sizes = mochi.db.rows("select " + order + ", 64 + " + spec["size"] + " as size from " + spec["source"] + " and " + beyond + " and " + fits + group + " order by " + order + " limit ?", *(scope + beyond_args + fits_args + [budget["rows"] + 1])) or []
@@ -9416,7 +9818,7 @@ def part_list(spec, scope, after, budget):
     rows = []
     if count:
         upto, upto_args = part_compare(spec["keys"], [sizes[count - 1][k] for k in spec["keys"]], True)
-        rows = list(mochi.db.rows("select " + spec["columns"] + " from " + spec["source"] + " and " + beyond + " and " + upto + " and " + fits + group + " order by " + order + " limit ?", *(scope + beyond_args + upto_args + fits_args + [count])) or [])
+        rows = list(mochi.db.rows("select " + spec["columns"] + " from " + spec["source"] + " and " + beyond + " and " + upto + " and " + fits + group + " order by " + order + " limit ?", *(scope + beyond_args + upto_args + fits_args + [max(count - 1, 1) if development("parts/short", False) else count])) or [])
     if count >= len(sizes) and len(rows) >= count:
         return rows, None
     if rows:
@@ -9427,7 +9829,7 @@ def part_list(spec, scope, after, budget):
 
 # part_budget() -> what one part may still hold.
 def part_budget():
-    return {"rows": PART_ROWS, "bytes": PART_BYTES, "taken": 0}
+    return {"rows": development("parts/rows", PART_ROWS), "bytes": PART_BYTES, "taken": 0}
 
 # part_take(specs, order, scopes, cursor, budget) -> (lists, next): one bounded
 # part from cursor on, the lists taken in order, and the cursor of the part
@@ -9472,7 +9874,7 @@ def part_bounded(reply, order):
         if value != None and type(value) not in ["list", "tuple"]:
             return False
         rows += len(value or [])
-    return rows <= PART_ROWS
+    return rows <= development("parts/rows", PART_ROWS)
 
 # part_gather(forum_id, event, content, peer, specs, order, budget) -> (reply,
 # lists, complete): asks the forum's owner for event part by part and gathers
@@ -9503,7 +9905,7 @@ def part_gather(forum_id, event, content, peer, specs, order, budget):
         if reply.get("part") == None or not part_bounded(reply, order):
             return first, gathered, False
         held += len(str(reply))
-        if held > PART_GATHERED:
+        if held > development("parts/gathered", PART_GATHERED):
             return first, gathered, False
         for name in order:
             gathered[name].extend(reply.get(name) or [])
@@ -9536,7 +9938,8 @@ def event_schema(e):
     # are those of the posts carried, which are all a member can apply.
     part = e.content("part")
     if part != None:
-        if not part_cursor(part, SCHEMA_SPECS):
+        # A test's owner refuses every part (development "fail/schema").
+        if development("fail/schema", False) or not part_cursor(part, SCHEMA_SPECS):
             e.stream.write({"error": "errors.invalid_data"})
             return
         # A subscriber asking for the first part names itself (register), and
@@ -9570,7 +9973,7 @@ def event_schema(e):
         reply.update(lists)
         if next:
             reply["next"] = next
-        e.stream.write(reply)
+        e.stream.write(development_answer("schema/later" if part["after"] else "schema/first", reply))
         if joined:
             member_announce(joined, e.header("from"))
         return
@@ -9580,7 +9983,7 @@ def event_schema(e):
     # content must never enter a member's replica. Moderators fetch pending
     # content via the moderation queue.
     posts = mochi.db.rows(
-        "select id, member, name, title, body, up, down, comments, created, updated, edited, remote, url, thumbnail, embed, sensitive, language from posts where forum=? and status='approved' order by created desc limit 100",
+        "select id, member, name, title, body, up, down, comments, created, updated, edited, remote, url, thumbnail, embed, sensitive, language, mentions from posts where forum=? and status='approved' order by created desc limit 100",
         forum_id
     ) or []
 
@@ -9589,7 +9992,7 @@ def event_schema(e):
     comments = []
     for pid in post_ids:
         rows = mochi.db.rows(
-            "select id, post, parent, member, name, body, up, down, created, edited, attachment, remote from comments where forum=? and post=? and status='approved' order by created",
+            "select id, post, parent, member, name, body, up, down, created, edited, attachment, remote, mentions from comments where forum=? and post=? and status='approved' order by created",
             forum_id, pid
         ) or []
         for r in rows:
@@ -9643,9 +10046,11 @@ def schema_fetch(forum_id, peer, part, name=None, window=None):
 # which a continuation passes and the call that began it takes from the first
 # part; a pull prunes only while every part names it, so an owner that predates
 # windows, or a part read within another, leaves the replica as it is.
-def insert_forum_schema(forum_id, schema, peer=None, started=None, parts=0, budget=PART_TIME, held=None, pull="", window=None):
+def insert_forum_schema(forum_id, schema, peer=None, started=None, parts=0, budget=None, held=None, pull="", window=None):
     if started == None:
         started = mochi.time.now()
+    if budget == None:
+        budget = development("parts/time", PART_TIME)
     named = hold_named()
     if window == None and type(schema) == "dict":
         window = schema_named(schema.get("window"))
@@ -9667,12 +10072,13 @@ def insert_forum_schema(forum_id, schema, peer=None, started=None, parts=0, budg
         if pull and (window == None or schema_named(schema.get("window")) != window):
             hold_end(forum_id, pull)
             pull = ""
+        development_hold("import", {"forum": forum_id, "part": parts})
         hold_name(named, schema)
         schema_import(forum_id, schema)
         # Checked after every import, so also before every fetch the loop makes:
         # schedule_schema checks before the fetch a continuation makes.
         if not schema_held(forum_id):
-            purge_forum_rows(forum_id)
+            purge_forum_rows(forum_id, schema)
             return False
         next = schema.get("next")
         if next == None:
@@ -9682,6 +10088,10 @@ def insert_forum_schema(forum_id, schema, peer=None, started=None, parts=0, budg
         if not part_cursor(next, SCHEMA_SPECS):
             hold_end(forum_id, pull)
             return False
+        # A test's pull dies here, as the time limit of the call it runs in
+        # would end it (development "fail/pull").
+        if development("fail/pull", False):
+            development_raise("the pull ends after its first part")
         if mochi.time.now() - started >= budget:
             hold_keep(forum_id, named, held, pull)
             schema_resume(forum_id, "stopped", next, parts, pull=pull, window=window)
@@ -9718,7 +10128,10 @@ def schema_resume(forum_id, outcome, cursor, parts, attempt=0, pull="", window=N
         data["window"] = window
     if outcome == "stopped":
         data["attempt"] = 0
-        mochi.schedule.after("schedule_schema", data, 0)
+        # A test holds the continuation back ("parts/delay"), or leaves none
+        # ("fail/continue").
+        if not development("fail/continue", False):
+            mochi.schedule.after("schedule_schema", data, development("parts/delay", 0))
     elif outcome == "unanswered" and attempt < PART_RETRIES:
         data["attempt"] = attempt + 1
         mochi.schedule.after("schedule_schema", data, 60 * (attempt + 1) * (attempt + 1))
@@ -10004,13 +10417,14 @@ def schema_import(forum_id, schema):
             continue
         card = link_clean(p.get("url"), p.get("thumbnail"), p.get("embed"))
         mochi.db.execute(
-            "insert into posts (id, forum, member, name, title, body, up, down, comments, created, updated, edited, remote, url, thumbnail, embed, sensitive, language) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do update set title=excluded.title, body=excluded.body, up=excluded.up, down=excluded.down, comments=excluded.comments, edited=excluded.edited, url=excluded.url, thumbnail=excluded.thumbnail, embed=excluded.embed, sensitive=excluded.sensitive, language=excluded.language where posts.forum=excluded.forum",
+            "insert into posts (id, forum, member, name, title, body, up, down, comments, created, updated, edited, remote, url, thumbnail, embed, sensitive, language, mentions) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do update set title=excluded.title, body=excluded.body, up=excluded.up, down=excluded.down, comments=excluded.comments, edited=excluded.edited, url=excluded.url, thumbnail=excluded.thumbnail, embed=excluded.embed, sensitive=excluded.sensitive, language=excluded.language, mentions=excluded.mentions where posts.forum=excluded.forum",
             p.get("id", ""), forum_id, p.get("member", ""), name,
             p.get("title", ""), p.get("body", ""), number(p.get("up", 0)), number(p.get("down", 0)),
             number(p.get("comments", 0)), number(p.get("created", 0)), number(p.get("updated", 0)), number(p.get("edited", 0)),
             schema_remote(forum_id, p.get("remote", ""), p["id"]),
             card[0], card[1], card[2],
-            1 if p.get("sensitive") in (1, True, "1") else 0, language_tag(p.get("language", ""))
+            1 if p.get("sensitive") in (1, True, "1") else 0, language_tag(p.get("language", "")),
+            mention_stored(mention_ids(p.get("mentions")))
         )
         # The dump is approved-only, so a row we hold as pending or removed is a
         # stale status whose event never reached us; insert or ignore alone
@@ -10042,12 +10456,13 @@ def schema_import(forum_id, schema):
             continue
         # As with posts: the owner's words and counts, on a row of this forum.
         mochi.db.execute(
-            "insert into comments (id, forum, post, parent, member, name, body, up, down, created, edited, attachment, remote) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do update set body=excluded.body, up=excluded.up, down=excluded.down, edited=excluded.edited where comments.forum=excluded.forum",
+            "insert into comments (id, forum, post, parent, member, name, body, up, down, created, edited, attachment, remote, mentions) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do update set body=excluded.body, up=excluded.up, down=excluded.down, edited=excluded.edited, mentions=excluded.mentions where comments.forum=excluded.forum",
             c.get("id", ""), forum_id, c.get("post", ""), parent,
             c.get("member", ""), name, c.get("body", ""),
             number(c.get("up", 0)), number(c.get("down", 0)), number(c.get("created", 0)), number(c.get("edited", 0)),
             comment_anchor(c.get("post", ""), forum_id, c.get("attachment", "")),
-            schema_remote(forum_id, c.get("remote", ""), c["id"])
+            schema_remote(forum_id, c.get("remote", ""), c["id"]),
+            mention_stored(mention_ids(c.get("mentions")))
         )
         # Same staleness correction as the posts loop above.
         mochi.db.execute("update comments set status='approved' where id=? and forum=? and status!='approved'",
@@ -10143,7 +10558,7 @@ def event_view(e):
     banner = forum.get("banner", "")
     banner_html = mochi.text.markdown(banner) if banner else ""
 
-    e.stream.write({
+    e.stream.write(development_answer("posts", {
         "name": forum_name,
         "fingerprint": fingerprint,
         "banner": banner,
@@ -10151,7 +10566,7 @@ def event_view(e):
         "posts": formatted_posts,
         "can_post": can_post,
         "can_moderate": can_moderate,
-    })
+    }))
 
 # Handle access check request from subscribers
 def event_access_check(e):
@@ -10273,8 +10688,9 @@ def event_post_view(e):
     post_data["user_vote"] = post_vote["vote"] if post_vote else ""
 
     # One part of the thread: its comments flat, each with the requester's
-    # vote, for the requester to gather and assemble into the tree.
-    part = e.content("part")
+    # vote, for the requester to gather and assemble into the tree. A test's
+    # owner answers whole, as one before parts (development "answers/whole").
+    part = None if development("answers/whole", False) else e.content("part")
     if part != None:
         if not part_cursor(part, THREAD_SPECS):
             e.stream.write({"error": "errors.invalid_data"})
@@ -10304,7 +10720,7 @@ def event_post_view(e):
         }
         if next:
             reply["next"] = next
-        e.stream.write(reply)
+        e.stream.write(development_answer("view", reply))
         return
 
     # Fetch every visible comment for the post in one query, then assemble the
@@ -10339,7 +10755,7 @@ def event_post_view(e):
 
     comments = get_comments("", 0)
 
-    e.stream.write({
+    e.stream.write(development_answer("view", {
         "forum": strip_forum_config(forum, False),
         "post": post_data,
         "comments": comments,
@@ -10347,7 +10763,7 @@ def event_post_view(e):
         "can_vote": can_vote,
         "can_comment": can_comment,
         "can_moderate": can_moderate,
-    })
+    }))
 
 # MODERATION EVENT HANDLERS (for delegated moderators)
 
@@ -10386,7 +10802,7 @@ def event_moderation_queue(e):
         reply.update(lists)
         if next:
             reply["next"] = next
-        e.stream.write(reply)
+        e.stream.write(development_answer("queue", reply))
         return
 
     e.stream.write(moderation_queue_data(forum))
@@ -10431,7 +10847,12 @@ def event_moderation_log(e):
     if limit_str and mochi.text.valid(str(limit_str), "natural"):
         limit = min(int(limit_str), 200)
 
-    e.stream.write(moderation_log_data(forum, limit))
+    cursor = log_cursor(e.content("before"))
+    if cursor == False:
+        e.stream.write({"error": "errors.invalid_data"})
+        return
+
+    e.stream.write(moderation_log_data(forum, limit, cursor))
 
 # Handle restrictions list request from delegated moderators
 def event_restrictions(e):
@@ -13080,13 +13501,13 @@ def group_received_flag(forum, actor, activity):
     stranger = not group_member_of(forum["id"], actor)
     servers = "%://" + host_of(actor) + "/%"
     name = None
-    for object in listed(activity.get("object"))[:REPORT_ITEMS]:
+    for object in listed(activity.get("object"))[:development("reports/items", REPORT_ITEMS)]:
         kind, item = group_item_of(forum, object_id(object))
         if not kind:
             continue
         if stranger:
             filed = mochi.db.row("select count(*) as count from reports where forum=? and reporter like ? and created>?", forum["id"], servers, mochi.time.now() - 3600)
-            if filed and filed["count"] >= REPORT_SERVER_LIMIT:
+            if filed and filed["count"] >= development("reports/server", REPORT_SERVER_LIMIT):
                 return
         if name == None:
             name = group_person(actor)
@@ -13555,7 +13976,7 @@ def community_uploads(acc, save):
             failure = upload_refusal(acc, att, uploaded)
             if not failure:
                 images.append((uploaded["url"], att.get("caption", "") or att["name"]))
-        attachment_delete(att["id"])
+        attachment_delete(att["id"])  # attachment-ok: the local copies save just stored under a fresh object, removed once uploaded
     if failure:
         return None, failure
     return images, None

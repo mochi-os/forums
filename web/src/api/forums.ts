@@ -324,7 +324,7 @@ const forumsApi = {
 
   // Comments
   createComment: async (
-    payload: CreateCommentRequest & { files?: File[] },
+    payload: CreateCommentRequest & { files?: File[]; mentions?: string[] },
     onProgress?: (event: TransferProgress) => void
   ) => {
     const formData = new FormData()
@@ -333,6 +333,10 @@ const forumsApi = {
     formData.append('body', payload.body)
     if (payload.parent) formData.append('parent', payload.parent)
     if (payload.attachment) formData.append('attachment', payload.attachment)
+    // The people picked in the composer, by id: the server tells them, not
+    // whoever shares their name. An empty list is sent too: it names no one.
+    if (payload.mentions)
+      formData.append('mentions', JSON.stringify(payload.mentions))
     if (payload.files) {
       for (const file of payload.files) {
         formData.append('files', file)
@@ -362,9 +366,14 @@ const forumsApi = {
 
   // Body only: action_comment_edit forwards {id, body} to the forum owner and
   // ignores anything else, so an order or file part would be silently dropped.
-  editComment: async (payload: EditCommentRequest) => {
+  editComment: async (
+    payload: EditCommentRequest & { mentions?: string[] }
+  ) => {
     const formData = new FormData()
     formData.append('body', payload.body)
+    // Sent only when the edit names its people: they replace those stored.
+    if (payload.mentions)
+      formData.append('mentions', JSON.stringify(payload.mentions))
     return client.post<EditCommentResponse>(
       endpoints.forums.comment.edit(
         payload.forum,
@@ -478,12 +487,14 @@ const forumsApi = {
     return result.data?.members ?? []
   },
 
-  listGroups: async () => {
-    const groups = await client.get<
-      Array<{ id: string; name: string; description?: string }>
-    >(endpoints.groups.list)
-    return { data: { groups } }
-  },
+  // The body as the server answers it ({data: {groups}}): client.get returns
+  // the body unchanged, so wrapping it again hid the list one level down.
+  listGroups: () =>
+    client.get<{
+      data: {
+        groups: Array<{ id: string; name: string; description?: string }>
+      }
+    }>(endpoints.groups.list),
 
   // Moderation
   getModerationSettings: async (params: GetModerationSettingsParams) =>

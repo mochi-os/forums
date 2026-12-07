@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
+import type { Attachment } from './posts'
 
-// Comment Types - Based on forums.yaml specification
-
+// A comment as the server sends it, the one shape for every answer that
+// carries comments: a thread's tree, the moderation queue's pending ones.
 export interface Comment {
   id: string
   forum: string
@@ -16,14 +17,25 @@ export interface Comment {
   up: number
   down: number
   created: number
+  edited?: number
+  user_vote?: 'up' | 'down' | ''
+  // A thread's replies; the moderation queue's comments come flat, with none.
   children: Comment[]
+  attachments?: Attachment[]
   // Anchor: the id of one of the post's attachments this comment is about,
   // and its display name (caption or file name). Empty when unanchored.
   attachment?: string
   attachment_name?: string
   attachment_caption?: string
+  // The ids its writer picked as mentioned, as the JSON the server keeps;
+  // empty where the writer's client sent none.
+  mentions?: string
   can_vote: boolean
   can_comment: boolean
+  // Moderation fields
+  status?: 'approved' | 'pending' | 'removed'
+  remover?: string
+  reason?: string
 }
 
 export interface CreateCommentRequest {

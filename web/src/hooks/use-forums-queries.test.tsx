@@ -5,9 +5,24 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import forumsApi from '@/api/forums'
 import { useForumMembership } from './use-forums-queries'
+
+const state = vi.hoisted(() => ({ signedIn: true, domain: false }))
+
+vi.mock('@mochi/web', async (original) => ({
+  ...(await original<typeof import('@mochi/web')>()),
+  useAuthStore: (select: (s: { isAuthenticated: boolean }) => unknown) =>
+    select({ isAuthenticated: state.signedIn }),
+  isDomainEntityRouting: () => state.domain,
+}))
+
+beforeEach(() => {
+  state.signedIn = true
+  state.domain = false
+  vi.mocked(forumsApi.getForumsInfo).mockClear()
+})
 
 vi.mock('@/api/forums', () => ({
   default: {
@@ -42,5 +57,23 @@ describe('useForumMembership', () => {
 
     expect(forumsApi.getForumsInfo).toHaveBeenCalled()
     expect(forumsApi.listForums).not.toHaveBeenCalled()
+  })
+
+  // The class information action is not public: an anonymous visitor on the
+  // app's path is never asked it, where on a forum's domain it is the forum's
+  // own public action.
+  it('does not ask the information of an anonymous visitor on the app path', async () => {
+    state.signedIn = false
+    const anonymous = renderHook(() => useForumMembership('f1'), { wrapper })
+    await waitFor(() => expect(anonymous.result.current.isLoading).toBe(false))
+    expect(anonymous.result.current.isSubscribed).toBe(false)
+    expect(forumsApi.getForumsInfo).not.toHaveBeenCalled()
+  })
+
+  it('asks it of an anonymous visitor on a forum domain', async () => {
+    state.signedIn = false
+    state.domain = true
+    renderHook(() => useForumMembership('f1'), { wrapper })
+    await waitFor(() => expect(forumsApi.getForumsInfo).toHaveBeenCalled())
   })
 })

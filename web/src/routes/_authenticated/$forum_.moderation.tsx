@@ -3,7 +3,8 @@
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { useCallback, useEffect, useState } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { parseForumParams } from '@/config/routes'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -42,20 +43,22 @@ import {
   Ban,
 } from 'lucide-react'
 import forumsApi from '@/api/forums'
+import type { Comment } from '@/api/types/comments'
 import type {
   Report,
   ModerationLogEntry,
   Restriction,
 } from '@/api/types/moderation'
-import type { Post, ViewPostComment } from '@/api/types/posts'
-import { toError } from '@/lib/errors'
+import type { Post } from '@/api/types/posts'
+import { forumsKeys } from '@/hooks/use-forums-queries'
 import { moderationAssets } from '@/features/forums/author-assets'
+import { CommentAttachments } from '@/features/forums/components/comment-attachments'
 import { PostAttachments } from '@/features/forums/components/thread/post-attachments'
 import {
   moderationActionLabel,
+  moderationLogReason,
   moderationTargetName,
   runBulk,
-  truncateMiddle,
 } from '@/features/forums/moderation'
 
 type TabId = 'queue' | 'reports' | 'log' | 'restrictions'
@@ -162,13 +165,13 @@ interface QueueTabProps {
   forumId: string
 }
 
-function QueueTab({ forumId }: QueueTabProps) {
+export function QueueTab({ forumId }: QueueTabProps) {
   const { t } = useLingui()
   const { formatTimestamp } = useFormat()
   const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<Error | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [pendingPosts, setPendingPosts] = useState<Post[]>([])
-  const [pendingComments, setPendingComments] = useState<ViewPostComment[]>([])
+  const [pendingComments, setPendingComments] = useState<Comment[]>([])
   const [actionInProgress, setActionInProgress] = useState<string | null>(null)
   const [selectedPosts, setSelectedPosts] = useState<Set<string>>(new Set())
   const [selectedComments, setSelectedComments] = useState<Set<string>>(
@@ -185,11 +188,11 @@ function QueueTab({ forumId }: QueueTabProps) {
       setSelectedPosts(new Set())
       setSelectedComments(new Set())
     } catch (error) {
-      setLoadError(toError(error, t`Failed to load moderation queue`))
+      setLoadError(error)
     } finally {
       setIsLoading(false)
     }
-  }, [forumId, t])
+  }, [forumId])
 
   useEffect(() => {
     void loadQueue()
@@ -510,7 +513,15 @@ function QueueTab({ forumId }: QueueTabProps) {
                 </div>
                 <div className='min-w-0 flex-1'>
                   <div className='flex items-start justify-between gap-4'>
-                    <p className='line-clamp-3 text-sm'>{comment.body}</p>
+                    {/* The comment opens its thread, where it is read in
+                        context. */}
+                    <Link
+                      to='/$forum/$post'
+                      params={{ forum: forumId, post: comment.post }}
+                      className='line-clamp-3 text-sm hover:underline'
+                    >
+                      {comment.body}
+                    </Link>
                     <span className='text-muted-foreground text-xs whitespace-nowrap'>
                       {comment.name} · {formatTimestamp(comment.created)}
                     </span>
@@ -522,6 +533,12 @@ function QueueTab({ forumId }: QueueTabProps) {
                       <Trans>On image: {comment.attachment_name}</Trans>
                     </p>
                   )}
+                  {/* The files it carries, which pre-moderation exists to
+                      see before anyone else does. */}
+                  <CommentAttachments
+                    attachments={comment.attachments}
+                    forumId={forumId}
+                  />
                 </div>
               </div>
             ))}
@@ -625,7 +642,7 @@ function ReportsTab({ forumId }: ReportsTabProps) {
   const statusLabels = useStatusLabels()
   const targetLabels = useTargetLabels()
   const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<Error | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [reports, setReports] = useState<Report[]>([])
   const [statusFilter, setStatusFilter] = useState<
     'pending' | 'resolved' | 'all'
@@ -642,11 +659,11 @@ function ReportsTab({ forumId }: ReportsTabProps) {
       })
       setReports(response.data?.reports ?? [])
     } catch (error) {
-      setLoadError(toError(error, t`Failed to load reports`))
+      setLoadError(error)
     } finally {
       setIsLoading(false)
     }
-  }, [forumId, statusFilter, t])
+  }, [forumId, statusFilter])
 
   useEffect(() => {
     void loadReports()
@@ -733,6 +750,7 @@ function ReportsTab({ forumId }: ReportsTabProps) {
             variant={statusFilter === status ? 'default' : 'outline'}
             onClick={() => setStatusFilter(status)}
           >
+            {/* button-icon-ok: a filter toggle; solid marks the one chosen */}
             {status === 'pending' ? (
               <Trans>Pending</Trans>
             ) : status === 'resolved' ? (
@@ -783,7 +801,11 @@ function ReportsTab({ forumId }: ReportsTabProps) {
                         {targetLabels[report.type] ?? report.type}
                       </span>
                       <span className='text-muted-foreground text-xs'>
-                        <Trans>by {report.author_name ?? t`Unknown`}</Trans>
+                        <Trans>
+                          by{' '}
+                          {report.author_name ||
+                            t({ message: 'Unknown', context: 'person' })}
+                        </Trans>
                       </span>
                     </div>
                     {/* Reported content */}
@@ -819,7 +841,9 @@ function ReportsTab({ forumId }: ReportsTabProps) {
                     )}
                     <p className='text-muted-foreground mt-2 text-xs'>
                       <Trans>
-                        Reported by {report.reporter_name ?? report.reporter}
+                        Reported by{' '}
+                        {report.reporter_name ||
+                          t({ message: 'Unknown', context: 'person' })}
                       </Trans>
                     </p>
                   </div>
@@ -917,54 +941,52 @@ function useReasonLabels(): Record<string, string> {
   }
 }
 
-// One page of the log, and the server's hard ceiling. The log action returns
-// the most recent `limit` rows (capped at 200 server-side); "Load more" raises
-// the limit and refetches so entries past the first page become reachable.
-const LOG_PAGE_SIZE = 50
-const LOG_LIMIT_MAXIMUM = 200
+// The decision a resolved report records as its reason, named as the
+// queue's buttons name it (Remove, Dismiss).
+function useDecisionLabels(): Record<string, string> {
+  const { t } = useLingui()
+  return {
+    removed: t`Removed`,
+    ignored: t({ message: 'Dismissed', context: 'report outcome' }),
+  }
+}
 
-function LogTab({ forumId }: LogTabProps) {
+// One page of the log. Each page carries on from the last entry of the page
+// before (the server's `next`), so the whole log is readable however long.
+const LOG_PAGE_SIZE = 50
+
+export function LogTab({ forumId }: LogTabProps) {
   const { t } = useLingui()
   const { formatTimestamp } = useFormat()
   const actionLabels = useActionLabels()
-  const [isLoading, setIsLoading] = useState(true)
-  const [isLoadingMore, setIsLoadingMore] = useState(false)
-  const [loadError, setLoadError] = useState<Error | null>(null)
-  const [entries, setEntries] = useState<ModerationLogEntry[]>([])
-  const [limit, setLimit] = useState(LOG_PAGE_SIZE)
-  const [hasMore, setHasMore] = useState(false)
-
-  const loadLog = useCallback(
-    async (nextLimit: number, mode: 'initial' | 'more') => {
-      if (mode === 'more') setIsLoadingMore(true)
-      else setIsLoading(true)
-      setLoadError(null)
-      try {
-        const response = await forumsApi.getModerationLog({
-          forum: forumId,
-          limit: nextLimit,
-        })
-        const rows = response.data?.entries ?? []
-        setEntries(rows)
-        // A full page back means there may be more; stop at the server ceiling.
-        setHasMore(rows.length >= nextLimit && nextLimit < LOG_LIMIT_MAXIMUM)
-        setLimit(nextLimit)
-      } catch (error) {
-        setLoadError(toError(error, t`Failed to load moderation log`))
-      } finally {
-        setIsLoading(false)
-        setIsLoadingMore(false)
-      }
-    },
-    [forumId, t]
-  )
-
-  useEffect(() => {
-    void loadLog(LOG_PAGE_SIZE, 'initial')
-  }, [loadLog])
+  const reasonLabels = useReasonLabels()
+  const decisionLabels = useDecisionLabels()
+  const unknown = t({ message: 'Unknown', context: 'person' })
+  const {
+    data,
+    isLoading,
+    error: loadError,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage: isLoadingMore,
+  } = useInfiniteQuery({
+    queryKey: [...forumsKeys.all, 'moderation-log', forumId],
+    queryFn: ({ pageParam }) =>
+      forumsApi.getModerationLog({
+        forum: forumId,
+        limit: LOG_PAGE_SIZE,
+        before: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => (last.data?.more ? last.data.next : undefined),
+  })
+  const entries: ModerationLogEntry[] =
+    data?.pages.flatMap((page) => page.data?.entries ?? []) ?? []
+  const hasMore = !!hasNextPage
 
   const handleLoadMore = () => {
-    void loadLog(Math.min(limit + LOG_PAGE_SIZE, LOG_LIMIT_MAXIMUM), 'more')
+    void fetchNextPage()
   }
 
   if (isLoading) {
@@ -993,7 +1015,7 @@ function LogTab({ forumId }: LogTabProps) {
         minimal
         mode='inline'
         reset={() => {
-          void loadLog(LOG_PAGE_SIZE, 'initial')
+          void refetch()
         }}
       />
     )
@@ -1015,7 +1037,12 @@ function LogTab({ forumId }: LogTabProps) {
     <Card>
       <CardContent className='divide-y pt-4'>
         {entries.map((entry) => {
-          const targetName = moderationTargetName(entry)
+          const targetName = moderationTargetName(entry, unknown)
+          const reason = moderationLogReason(
+            entry,
+            reasonLabels,
+            decisionLabels
+          )
           return (
             <div key={entry.id} className='py-3 first:pt-0 last:pb-0'>
               <div className='flex items-start gap-2 text-sm'>
@@ -1034,16 +1061,14 @@ function LogTab({ forumId }: LogTabProps) {
                       {formatTimestamp(entry.created)}
                     </span>{' '}
                     {moderationActionLabel(entry.action, actionLabels)}{' '}
-                    <span className='font-medium' title={targetName}>
-                      {truncateMiddle(targetName)}
-                    </span>{' '}
+                    <span className='font-medium'>{targetName}</span>{' '}
                     <span className='text-muted-foreground'>
-                      · {entry.moderator_name ?? entry.moderator}
+                      · {entry.moderator_name || unknown}
                     </span>
                   </p>
-                  {entry.reason && (
+                  {reason && (
                     <p className='text-muted-foreground mt-0.5 text-xs'>
-                      <Trans>Reason: {entry.reason}</Trans>
+                      <Trans>Reason: {reason}</Trans>
                     </p>
                   )}
                 </div>
@@ -1070,7 +1095,7 @@ function RestrictionsTab({ forumId }: RestrictionsTabProps) {
   const { formatDate } = useFormat()
   const restrictionLabels = useRestrictionLabels()
   const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<Error | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [restrictions, setRestrictions] = useState<Restriction[]>([])
   const [actionInProgress, setActionInProgress] = useState<string | null>(null)
 
@@ -1081,11 +1106,11 @@ function RestrictionsTab({ forumId }: RestrictionsTabProps) {
       const response = await forumsApi.getRestrictions({ forum: forumId })
       setRestrictions(response.data?.restrictions ?? [])
     } catch (error) {
-      setLoadError(toError(error, t`Failed to load restrictions`))
+      setLoadError(error)
     } finally {
       setIsLoading(false)
     }
-  }, [forumId, t])
+  }, [forumId])
 
   useEffect(() => {
     void loadRestrictions()
@@ -1169,7 +1194,8 @@ function RestrictionsTab({ forumId }: RestrictionsTabProps) {
               <div className='min-w-0 flex-1'>
                 <div className='flex items-center gap-2'>
                   <span className='font-medium'>
-                    {restriction.name ?? restriction.user}
+                    {restriction.name ||
+                      t({ message: 'Unknown', context: 'person' })}
                   </span>
                   <span
                     className={cn(
@@ -1191,7 +1217,9 @@ function RestrictionsTab({ forumId }: RestrictionsTabProps) {
                 )}
                 <p className='text-muted-foreground mt-1 text-xs'>
                   <Trans>
-                    By {restriction.moderator_name ?? restriction.moderator}
+                    By{' '}
+                    {restriction.moderator_name ||
+                      t({ message: 'Unknown', context: 'person' })}
                   </Trans>
                   {restriction.expires
                     ? t` · Expires ${formatDate(new Date(restriction.expires * 1000))}`

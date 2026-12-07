@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { parseForumParams } from '@/config/routes'
@@ -62,7 +62,8 @@ import {
   UserMinus,
 } from 'lucide-react'
 import forumsApi from '@/api/forums'
-import { toError, getErrorStatus } from '@/lib/errors'
+import type { Forum, InfoEntityResponse } from '@/api/types/forums'
+import { getErrorStatus } from '@/lib/errors'
 import { forumPath } from '@/lib/forum-path'
 import {
   forumsKeys,
@@ -96,17 +97,26 @@ export const Route = createFileRoute('/_authenticated/$forum_/settings')({
   component: ForumSettingsPage,
 })
 
-interface ForumData {
-  id: string
-  name: string
+// The forum as the information answer sends it, with the fingerprint and the
+// caller's manage permission beside it: built from the answer's whole forum,
+// so a field added to the answer (its address, its sensitive mark) cannot be
+// lost here.
+type ForumData = Forum & {
   fingerprint: string
   can_manage: boolean
   ai_mode: string
   ai_account: string
-  // The community's id on the fediverse, where the forum is published as one.
-  address?: string
-  // Whether every post of the forum is sensitive.
-  sensitive?: number
+}
+
+// The page's forum, from the information answer (read by the page's test).
+export function settingsForum(answer: InfoEntityResponse['data']): ForumData {
+  return {
+    ...answer.forum,
+    fingerprint: answer.fingerprint,
+    can_manage: answer.permissions.manage,
+    ai_mode: answer.forum.ai_mode ?? '',
+    ai_account: answer.forum.ai_account ?? '',
+  }
 }
 
 interface Tab {
@@ -178,24 +188,14 @@ function ForumSettingsPage() {
   })
 
   const selectedForum: ForumData | null = useMemo(
-    () =>
-      forumInfoData?.data
-        ? {
-            id: forumInfoData.data.forum.id,
-            name: forumInfoData.data.forum.name,
-            fingerprint: forumInfoData.data.fingerprint,
-            can_manage: forumInfoData.data.permissions.manage,
-            ai_mode: forumInfoData.data.forum.ai_mode ?? '',
-            ai_account: forumInfoData.data.forum.ai_account ?? '',
-          }
-        : null,
+    () => (forumInfoData?.data ? settingsForum(forumInfoData.data) : null),
     [forumInfoData]
   )
 
   const forumInfoStatus = getErrorStatus(forumInfoErrorRaw)
   const forumLookupError =
     forumInfoErrorRaw && forumInfoStatus !== 403 && forumInfoStatus !== 404
-      ? toError(forumInfoErrorRaw, t`Failed to load forum settings`)
+      ? forumInfoErrorRaw
       : null
   const forumNotFound =
     !selectedForum &&
@@ -918,25 +918,19 @@ function AccessTab({ forumId }: AccessTabProps) {
         owner: item.owner,
       }))
   }, [accessData])
-  const rulesError = rulesErrorRaw
-    ? toError(rulesErrorRaw, t`Failed to load access rules`)
-    : null
+  const rulesError = rulesErrorRaw ?? null
   const userSearchError =
     userSearchQuery.length >= 1 && userSearchErrorRaw
-      ? toError(userSearchErrorRaw, t`Failed to search users`)
+      ? userSearchErrorRaw
       : null
-  const groupsError = groupsErrorRaw
-    ? toError(groupsErrorRaw, t`Failed to load groups`)
-    : null
+  const groupsError = groupsErrorRaw ?? null
   const canManageRules = !rulesError && !isLoadingRules && !!accessData
   const userSearchResults = coerceObjectArray<{ id: string; name: string }>(
     userSearchData?.data?.results
   )
-  const groups = coerceObjectArray<{
-    id: string
-    name: string
-    description?: string
-  }>(groupsData?.data?.groups)
+  // Read as the list it is typed as: a wrong shape fails visibly rather than
+  // becoming one nameless row.
+  const groups = groupsData?.data?.groups ?? []
 
   const handleAdd = async (
     subject: string,
@@ -1109,7 +1103,8 @@ export function MembersSection({
             ? (member) =>
                 setPending({
                   id: member.id,
-                  name: member.name || member.id,
+                  name:
+                    member.name || t({ message: 'Unknown', context: 'person' }),
                   kind: 'remove',
                 })
             : undefined
@@ -1119,14 +1114,15 @@ export function MembersSection({
             ? (member) =>
                 setPending({
                   id: member.id,
-                  name: member.name || member.id,
+                  name:
+                    member.name || t({ message: 'Unknown', context: 'person' }),
                   kind: 'block',
                 })
             : undefined
         }
         disabled={busy}
         isLoading={isLoading}
-        error={error ? toError(error, t`Failed to load members`) : null}
+        error={error ?? null}
         onRetry={() => {
           void refetch()
         }}
@@ -1174,7 +1170,7 @@ interface ModerationTabProps {
 export function ModerationTab({ forumId }: ModerationTabProps) {
   const { t } = useLingui()
   const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<Error | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [settings, setSettings] = useState({
     moderation_posts: false,
     moderation_comments: false,
@@ -1184,6 +1180,10 @@ export function ModerationTab({ forumId }: ModerationTabProps) {
     comment_limit: 0,
     limit_window: 3600,
   })
+  // The settings as the server last stored them: what a refused save rolls
+  // back to. Not `settings`, which a number field's keystrokes have already
+  // changed to the value being refused.
+  const saved = useRef(settings)
 
   const loadSettings = useCallback(async () => {
     setIsLoading(true)
@@ -1191,30 +1191,32 @@ export function ModerationTab({ forumId }: ModerationTabProps) {
     try {
       const response = await forumsApi.getModerationSettings({ forum: forumId })
       if (response.data?.settings) {
+        saved.current = response.data.settings
         setSettings(response.data.settings)
       }
     } catch (error) {
-      setLoadError(toError(error, t`Failed to load moderation settings`))
+      setLoadError(error)
     } finally {
       setIsLoading(false)
     }
-  }, [forumId, t])
+  }, [forumId])
 
   useEffect(() => {
     void loadSettings()
   }, [loadSettings])
 
   const saveSettings = useCallback(
-    async (newSettings: typeof settings, previous: typeof settings) => {
+    async (newSettings: typeof settings) => {
       try {
         await forumsApi.saveModerationSettings({
           forum: forumId,
           ...newSettings,
         })
+        saved.current = newSettings
       } catch (error) {
-        // The server rejected the change: roll the optimistic value back so the
-        // UI reflects what is actually stored, not the value that failed.
-        setSettings(previous)
+        // The server rejected the change: roll back to what is stored so the
+        // UI reflects it, not the value that failed.
+        setSettings(saved.current)
         toast.error(
           getErrorMessage(error, t`Failed to save moderation settings`)
         )
@@ -1231,12 +1233,11 @@ export function ModerationTab({ forumId }: ModerationTabProps) {
       key === 'limit_window'
         ? (clampLimitWindow(value as number) as (typeof settings)[K])
         : value
-    const previous = settings
-    const next = { ...previous, [key]: nextValue }
+    const next = { ...settings, [key]: nextValue }
     // Apply optimistically, then fire the network save OUTSIDE the state
     // updater: the updater must stay a pure function React can call twice.
     setSettings(next)
-    void saveSettings(next, previous)
+    void saveSettings(next)
   }
 
   if (isLoading) {

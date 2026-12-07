@@ -108,7 +108,6 @@ export function ForumOverview({
                 onInterestDown={onInterestDown}
                 onInterestRemove={onInterestRemove}
                 isLoggedIn={isLoggedIn}
-                variant='card'
                 avatars={avatars}
               />
             ))}
@@ -180,7 +179,6 @@ export function ForumOverview({
           {forum.can_post && (
             <CreatePostDialog
               forumId={forum.id}
-              forumName={forum.name}
               destination={forum.destination}
               onCreate={onCreatePost}
               isPending={isCreatingPost}

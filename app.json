@@ -7,6 +7,7 @@
 	"version": "9.3",
 	"label": "app.name",
 	"classes": ["forum"],
+	"domains": ["forum"],
 	"paths": [
 		"forums"
 	],
@@ -76,7 +77,7 @@
 	"require": {"version": {"minimum": "2.0.19"}},
 
 	"database": {
-		"schema": 22,
+		"schema": 23,
 		"file": "forums.db",
 		"create": {"function": "database_create"},
 		"upgrade": {"function": "database_upgrade"}
@@ -127,7 +128,7 @@
 		":forum/-/banner/set": {"function": "action_banner_set"},
 		":forum/-/sensitive/set": {"function": "action_sensitive_set"},
 		":forum/-/:post": {"function": "action_post_view", "public": true, "read": true},
-		":forum/-/:post/tags": {"function": "action_tags_list", "public": true},
+		":forum/-/:post/tags": {"function": "action_tags_list", "public": true, "read": true},
 		":forum/-/:post/tags/add": {"function": "action_tags_add"},
 		":forum/-/:post/tags/remove": {"function": "action_tags_remove"},
 		":forum/-/:post/create": {"function": "action_comment_create"},

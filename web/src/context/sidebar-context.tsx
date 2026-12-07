@@ -9,12 +9,17 @@ import {
   useCallback,
   type ReactNode,
 } from 'react'
+import type { Forum } from '@/api/types/forums'
+
+// The forum a new post is written in: given whole, so the dialog opens for a
+// forum previewed as for one held here (post_create handles both).
+export type PostDialogForum = Pick<Forum, 'id' | 'name' | 'destination'>
 
 type SidebarContextValue = {
   // New post dialog
   postDialogOpen: boolean
-  postDialogForum: string | null
-  openPostDialog: (forum: string) => void
+  postDialogForum: PostDialogForum | null
+  openPostDialog: (forum: PostDialogForum) => void
   closePostDialog: () => void
 
   // New forum dialog
@@ -27,10 +32,11 @@ const SidebarContext = createContext<SidebarContextValue | null>(null)
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const [postDialogOpen, setPostDialogOpen] = useState(false)
-  const [postDialogForum, setPostDialogForum] = useState<string | null>(null)
+  const [postDialogForum, setPostDialogForum] =
+    useState<PostDialogForum | null>(null)
   const [forumDialogOpen, setForumDialogOpen] = useState(false)
 
-  const openPostDialog = useCallback((targetForum: string) => {
+  const openPostDialog = useCallback((targetForum: PostDialogForum) => {
     setPostDialogForum(targetForum)
     setPostDialogOpen(true)
   }, [])

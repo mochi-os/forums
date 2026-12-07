@@ -35,7 +35,7 @@ vi.mock('@tanstack/react-router', async (original) => ({
 // Ids the shape core gives them: a forum's fingerprint, a row's id from a
 // short name, a Mochi identity.
 const FORUM = 'forum0001'
-const PERSON = '1sfEACmTnQhBVgquGhaCs8Jw4SXKF9XY2apnUwJ63duq2QSxh5'
+const PERSON = '1TestEntityAbcdefghijkmnopqrstuvwxyz23456789ABCDEF'
 const row = (name: string) => name.padEnd(32, '0')
 // The asset address of a forum row: its forum, then the rows on the way.
 const at = (...names: string[]) =>

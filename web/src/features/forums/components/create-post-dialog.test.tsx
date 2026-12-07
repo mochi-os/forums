@@ -30,7 +30,6 @@ function renderDialog(
       <I18nProvider i18n={i18n}>
         <CreatePostDialog
           forumId='f1'
-          forumName='Forum'
           destination={destination}
           onCreate={onCreate}
           open

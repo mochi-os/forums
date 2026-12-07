@@ -4,14 +4,25 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const { post } = vi.hoisted(() => ({ post: vi.fn() }))
+const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }))
 
 vi.mock('@mochi/web', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@mochi/web')>()),
-  createAppClient: () => ({ get: vi.fn(), post, delete: vi.fn() }),
+  createAppClient: () => ({ get, post, delete: vi.fn() }),
 }))
 
 import forumsApi from './forums'
+
+// The client hands back the body the server answered, {data: {groups}}: the
+// list reaches the Access dialog as a list, not as one object wrapped again.
+describe('forumsApi.listGroups', () => {
+  it("answers the server's groups unchanged", async () => {
+    const groups = [{ id: 'g1', name: 'Friends' }]
+    get.mockResolvedValue({ data: { groups } })
+    const answer = await forumsApi.listGroups()
+    expect(answer.data.groups).toEqual(groups)
+  })
+})
 
 // Adding, importing and joining communities wait on the account's server,
 // which the server bounds and always answers: the client sets no limit of its

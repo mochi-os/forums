@@ -51,7 +51,6 @@ type CreatePostFormValues = PostFormValues
 
 type CreatePostDialogProps = {
   forumId: string
-  forumName: string
   /** Where the post goes, for a community on another network. */
   destination?: ForumDestination
   onCreate: (data: {
@@ -70,8 +69,6 @@ type CreatePostDialogProps = {
   isError?: boolean
   /** Byte progress of the submit upload, when the caller tracks it */
   progress?: Upload | null
-  triggerVariant?: 'button' | 'icon'
-  onSuccess?: () => void
   open?: boolean
   onOpenChange?: (open: boolean) => void
   hideTrigger?: boolean
@@ -79,15 +76,12 @@ type CreatePostDialogProps = {
 
 export function CreatePostDialog({
   forumId,
-  forumName: _forumName,
   destination,
   onCreate,
   isPending = false,
   isSuccess = false,
   isError = false,
   progress,
-  triggerVariant = 'button',
-  onSuccess,
   open,
   onOpenChange,
   hideTrigger,
@@ -104,7 +98,11 @@ export function CreatePostDialog({
   const [wasSuccessHandled, setWasSuccessHandled] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const postSchema = usePostSchema()
+  // How many files the post carries, as the schema reads it when it
+  // validates: a post with files, or a link, needs no body.
+  const fileCount = useRef(0)
+  const countFiles = useCallback(() => fileCount.current, [])
+  const postSchema = usePostSchema(countFiles)
 
   const form = useForm<CreatePostFormValues>({
     resolver: zodResolver(postSchema),
@@ -116,6 +114,14 @@ export function CreatePostDialog({
       language: '',
     },
   })
+
+  // The files changed outside the form's fields: check the body again, so a
+  // file added makes an empty body acceptable at once.
+  useEffect(() => {
+    if (fileCount.current === attachments.length) return
+    fileCount.current = attachments.length
+    void form.trigger('body')
+  }, [attachments.length, form])
 
   const onSubmit = (values: CreatePostFormValues) => {
     onCreate({
@@ -141,13 +147,12 @@ export function CreatePostDialog({
       form.reset()
       setAttachments([])
       setCaptions({})
-      onSuccess?.()
     }
     // Reset the handled flag when isSuccess becomes false (mutation reset)
     if (!isSuccess && wasSuccessHandled) {
       setWasSuccessHandled(false)
     }
-  }, [isSuccess, isOpen, wasSuccessHandled, onSuccess, form, setIsOpen])
+  }, [isSuccess, isOpen, wasSuccessHandled, form, setIsOpen])
 
   // One staging path for the picker and for a drop, so the two cannot come to
   // disagree about what counts as a file already staged.
@@ -215,17 +220,10 @@ export function CreatePostDialog({
     >
       {!hideTrigger && (
         <ResponsiveDialogTrigger asChild>
-          {triggerVariant === 'icon' ? (
-            <Button variant='outline' size='sm'>
-              <FileEdit className='size-4' />
-              <Trans>New post</Trans>
-            </Button>
-          ) : (
-            <Button size='sm' className='text-sm'>
-              <FileEdit className='size-4' />
-              <Trans>New post</Trans>
-            </Button>
-          )}
+          <Button size='sm' className='text-sm'>
+            <FileEdit className='size-4' />
+            <Trans>New post</Trans>
+          </Button>
         </ResponsiveDialogTrigger>
       )}
       <ResponsiveDialogContent className='flex max-h-[90vh] flex-col sm:max-w-[720px]'>

@@ -5,8 +5,6 @@
 // API Request/Response Types
 import type { Post } from './posts'
 
-// Forum Types - Based on forums.yaml specification
-
 // Access levels in hierarchical order (higher grants all lower)
 // Only owners have full management permissions (no separate "manage" level)
 type AccessLevel = 'view' | 'vote' | 'comment' | 'post' | 'moderate' | 'none'
@@ -21,7 +19,6 @@ export interface Forum {
   can_manage?: boolean // True if current user can manage this forum
   can_post?: boolean // True if current user can create posts
   can_moderate?: boolean // True if current user can moderate this forum
-  server?: string // Server URL for remote forums (when accessing as delegated moderator)
   ai_mode?: string
   ai_account?: string
   banner?: string
@@ -136,7 +133,6 @@ export interface ForumPermissions {
   view: boolean
   post: boolean
   manage: boolean
-  moderate: boolean
 }
 
 // Info endpoint response (entity context)

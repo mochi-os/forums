@@ -83,4 +83,27 @@ describe('ModerationTab optimistic settings', () => {
     )
     expect(windowInput.value).toBe('60')
   })
+
+  // A number field holds each keystroke as it is typed, so a refused save
+  // rolls back to what the server last stored, not to the refused value.
+  it('rolls a refused number field back to the stored value', async () => {
+    vi.mocked(forumsApi.getModerationSettings).mockResolvedValue({
+      data: { forum: {}, settings: { ...baseSettings, post_limit: 5 } },
+    } as never)
+    vi.mocked(forumsApi.saveModerationSettings).mockRejectedValue(
+      new Error('Invalid post limit')
+    )
+    const user = userEvent.setup()
+    renderTab()
+
+    const limit = (await screen.findByDisplayValue('5')) as HTMLInputElement
+    await user.clear(limit)
+    await user.type(limit, '9')
+    await user.tab()
+
+    await waitFor(() =>
+      expect(forumsApi.saveModerationSettings).toHaveBeenCalled()
+    )
+    await waitFor(() => expect(limit.value).toBe('5'))
+  })
 })

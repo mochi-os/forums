@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-// Post Types - Based on forums.yaml specification
+import type { Comment } from './comments'
 import type { Forum, Member } from './forums'
 
 export interface Tag {
@@ -50,9 +50,8 @@ export interface Post {
   title: string
   body: string
   body_markdown?: string
-  // API may return either a count (number) or an array of comment objects
-  comments: number | unknown[]
-  comment_list?: unknown[] // API returns comment objects here
+  // How many comments the post has.
+  comments: number
   up: number
   down: number
   created: number
@@ -116,12 +115,8 @@ export function postEmbed(post: Pick<Post, 'embed'>): PostEmbed {
 }
 
 // Helper to safely get comment count
-export function getCommentCount(
-  comments: number | unknown[] | undefined
-): number {
-  if (typeof comments === 'number') return comments
-  if (Array.isArray(comments)) return comments.length
-  return 0
+export function getCommentCount(comments: number | undefined): number {
+  return typeof comments === 'number' ? comments : 0
 }
 
 // Slim point-in-time snapshot stored for the "Saved" (read-later) feature.
@@ -175,39 +170,11 @@ export interface ViewPostParams {
   server?: string
 }
 
-// Comment type used in ViewPostResponse
-export interface ViewPostComment {
-  id: string
-  forum: string
-  post: string
-  parent: string
-  member: string
-  name: string
-  body: string
-  up: number
-  down: number
-  created: number
-  edited?: number
-  user_vote?: 'up' | 'down' | ''
-  children: ViewPostComment[]
-  // Anchor: the id of one of the post's attachments this comment is about,
-  // and its display name (caption or file name). Empty when unanchored.
-  attachment?: string
-  attachment_name?: string
-  attachment_caption?: string
-  can_vote: boolean
-  can_comment: boolean
-  // Moderation fields
-  status?: 'approved' | 'pending' | 'removed'
-  remover?: string
-  reason?: string
-}
-
 export interface ViewPostResponse {
   data: {
     forum: Forum
     post: Post
-    comments: ViewPostComment[]
+    comments: Comment[]
     member: Member
     can_vote: boolean
     can_comment: boolean

@@ -11,7 +11,6 @@ interface PostAttachmentsProps {
   attachments: Attachment[]
   forumId: string
   server?: string
-  mediaCap?: number
   /** The lightbox comments slot: the count and the thread panel per attachment id. */
   commentCount?: (attachmentId: string) => number
   renderComments?: (attachmentId: string) => ReactNode
@@ -23,7 +22,6 @@ export function PostAttachments({
   attachments,
   forumId,
   server,
-  mediaCap = 8,
   commentCount,
   renderComments,
   openerRef,
@@ -48,7 +46,7 @@ export function PostAttachments({
       getMediumUrl={(att) =>
         attachmentUrl(forumId, att.id, 'medium', server) ?? ''
       }
-      mediaCap={mediaCap}
+      mediaCap={8}
       showCaptions
       commentCount={commentCount}
       renderComments={renderComments}

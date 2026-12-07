@@ -22,20 +22,18 @@ import {
   textUnchanged,
   useUploadProgress,
   type MutationFnResult,
+  useAuthStore,
+  isDomainEntityRouting,
 } from '@mochi/web'
 import forumsApi from '@/api/forums'
-import type { EditCommentResponse } from '@/api/types/comments'
+import type { Comment, EditCommentResponse } from '@/api/types/comments'
 import type {
   Forum,
   NotificationKind,
   NotificationSettingsResponse,
   Post,
 } from '@/api/types/forums'
-import type {
-  EditPostResponse,
-  ViewPostComment,
-  ViewPostResponse,
-} from '@/api/types/posts'
+import type { EditPostResponse, ViewPostResponse } from '@/api/types/posts'
 import {
   isForumPostEditUnchanged,
   type ForumPostEditOriginal,
@@ -62,11 +60,15 @@ export const forumsKeys = {
 // Queries
 // ============================================================================
 
-export function useForumsList(sort?: string) {
+// The posts of every forum held, in sort; asked for only once enabled, so a
+// page that derives its sort from the information query asks once, in that
+// sort, rather than in the server's default and then again.
+export function useForumsList(sort: string, enabled = true) {
   return useQuery({
     queryKey: [...forumsKeys.list(), sort],
     queryFn: () => forumsApi.listForums(sort),
     refetchOnWindowFocus: false,
+    enabled,
   })
 }
 
@@ -94,8 +96,20 @@ export function forumsInfoQueryOptions() {
   }
 }
 
+// forumsInfoAsked() -> whether the information query can answer here: for a
+// signed-in reader, or on a forum's own domain, where -/information is the
+// forum's public entity action. On the app's path it is a class action an
+// anonymous visitor is always refused.
+export function forumsInfoAsked(signedIn: boolean): boolean {
+  return signedIn || isDomainEntityRouting()
+}
+
 export function useForumsInfo() {
-  return useQuery(forumsInfoQueryOptions())
+  const signedIn = useAuthStore((state) => state.isAuthenticated)
+  return useQuery({
+    ...forumsInfoQueryOptions(),
+    enabled: forumsInfoAsked(signedIn),
+  })
 }
 
 // Whether this user holds the forum, and the default sort, from the
@@ -412,10 +426,10 @@ const onPost = (forumId: string, postId: string): FieldsPlace<Post>[] => [
 ]
 
 function editComments(
-  comments: ViewPostComment[],
+  comments: Comment[],
   id: string,
-  change: (comment: ViewPostComment) => ViewPostComment
-): ViewPostComment[] {
+  change: (comment: Comment) => Comment
+): Comment[] {
   let changed = false
   const next = comments.map((comment) => {
     const updated = comment.id === id ? change(comment) : comment
@@ -430,10 +444,7 @@ function editComments(
 }
 
 // A comment anywhere in the post's thread.
-const onComment = (
-  forumId: string,
-  postId: string
-): FieldsPlace<ViewPostComment>[] => [
+const onComment = (forumId: string, postId: string): FieldsPlace<Comment>[] => [
   {
     filters: { queryKey: forumsKeys.post(forumId, postId) },
     edit: (old: ViewPostResponse, id, change) => {
@@ -494,7 +505,7 @@ export function useVoteComment(forumId: string, postId: string) {
     places: onComment(forumId, postId),
     id: ({ commentId }: { commentId: string; vote: Vote }) => commentId,
     fields: VOTE_FIELDS,
-    apply: (comment: ViewPostComment, { vote }) => applyVote(comment, vote),
+    apply: (comment: Comment, { vote }) => applyVote(comment, vote),
   })
   return useMutation({
     mutationFn: ({ commentId, vote }: { commentId: string; vote: Vote }) =>
@@ -522,11 +533,13 @@ export function useCreateComment(forumId: string, postId: string) {
       parent,
       files,
       attachment,
+      mentions,
     }: {
       body: string
       parent?: string
       files?: File[]
       attachment?: string
+      mentions?: string[]
     }) => {
       const payload = {
         forum: forumId,
@@ -535,6 +548,7 @@ export function useCreateComment(forumId: string, postId: string) {
         parent,
         files,
         attachment,
+        mentions,
       }
       return files?.length
         ? upload((onProgress) => forumsApi.createComment(payload, onProgress), {
@@ -648,9 +662,10 @@ export function useEditComment(forumId: string, postId: string) {
       commentId: string
       body: string
       originalBody: string
+      mentions?: string[]
     }
   >({
-    mutationFn: async ({ commentId, body, originalBody }) => {
+    mutationFn: async ({ commentId, body, originalBody, mentions }) => {
       if (textUnchanged(body, originalBody)) {
         return MUTATION_SKIPPED
       }
@@ -659,6 +674,7 @@ export function useEditComment(forumId: string, postId: string) {
         post: postId,
         comment: commentId,
         body,
+        mentions,
       })
     },
     onSuccess: (result) => {
@@ -708,12 +724,6 @@ export function selectPosts(
   return (data?.data?.posts || []).filter(
     (p): p is Post => 'title' in p && !!p.title
   )
-}
-
-export function selectDefaultSort(
-  data: Awaited<ReturnType<typeof forumsApi.listForums>> | undefined
-): string {
-  return data?.data?.settings?.sort ?? ''
 }
 
 // ============================================================================

@@ -9,6 +9,8 @@ import {
   type SidebarData,
   type NavItem,
   naturalCompare,
+  isDomainEntityRouting,
+  useAuthStore,
 } from '@mochi/web'
 import { Bookmark, Hash, Plus, RefreshCw, Search } from 'lucide-react'
 import type { Forum } from '@/api/types/forums'
@@ -39,23 +41,21 @@ function ForumsLayoutInner() {
   } = useForumsInfo()
   const forums = useMemo(() => data?.data?.forums ?? [], [data?.data?.forums])
 
-  // Hydrate the saved-posts mirror so bookmarks reflect server state
+  // Hydrate the saved-posts mirror so bookmarks reflect server state: for a
+  // signed-in reader on the app's own path, the only place -/saved/list
+  // answers (a class action: not an anonymous visitor's, and a forum's domain
+  // routes -/x to the forum's own actions, which have no saved list).
+  const signedIn = useAuthStore((state) => state.isAuthenticated)
   useEffect(() => {
-    void loadSaved()
-  }, [])
+    if (signedIn && !isDomainEntityRouting()) void loadSaved()
+  }, [signedIn])
 
-  // Find forums for dialog
-  const dialogForum = useMemo(() => {
-    if (!postDialogForum) return null
-    return (
-      forums.find(
-        (f) => f.id === postDialogForum || f.fingerprint === postDialogForum
-      ) ?? null
-    )
-  }, [forums, postDialogForum])
+  // The forum the dialog writes in, as the page opening it gave it: a forum
+  // previewed here is not in the held list.
+  const dialogForum = postDialogForum
 
   // Create post mutation
-  const createPostMutation = useCreatePost(postDialogForum)
+  const createPostMutation = useCreatePost(postDialogForum?.id ?? null)
 
   const handleCreatePost = useCallback(
     (data: {
@@ -161,7 +161,6 @@ function ForumsLayoutInner() {
       {dialogForum && (
         <CreatePostDialog
           forumId={dialogForum.id}
-          forumName={dialogForum.name}
           destination={dialogForum.destination}
           onCreate={handleCreatePost}
           isPending={createPostMutation.isPending}
