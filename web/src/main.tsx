@@ -9,7 +9,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 import {
   ThemeProvider,
   createQueryClient,
-  getRouterBasepath,
+  getAppBasepath,
   I18nProvider,
   startRoutePrefetch,
   RouteError,
@@ -182,13 +182,18 @@ const catalogs: Catalogs = {
 
 const queryClient = createQueryClient()
 
+// getAppBasepath leaves the fingerprint out of the basepath, as the routes
+// carry it as $forum: a signed-out visitor's /forums/<fingerprint>, which core
+// marks with the forum's fingerprint, opened the class-level index instead,
+// and its information is refused to anyone not signed in. On a domain route
+// it is the route's own path, where the index shows the routed forum.
 // A route without its own errorComponent gets no boundary at all, so a page
 // error climbed to __root and replaced the sidebar along with it. The default
 // gives every route its own boundary, so the error stays in the content pane.
 const router = createRouter({
   routeTree,
   context: { queryClient },
-  basepath: getRouterBasepath(),
+  basepath: getAppBasepath(),
   defaultPreload: false,
   defaultErrorComponent: RouteError,
 })
