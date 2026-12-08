@@ -89,12 +89,16 @@ describe('EditPostDialog previews', () => {
       makePost({
         attachments: [
           image('a?b', 'cat.png'),
-          image('../delete?x=', 'evil.png'),
+          image('../x', 'climb.png'),
+          image('..', 'evil.png'),
         ],
       })
     )
     expect(screen.getByAltText('cat.png').getAttribute('src')).toBe(
       '/f1/-/attachments/a%3Fb/thumbnail'
+    )
+    expect(screen.getByAltText('climb.png').getAttribute('src')).toBe(
+      '/f1/-/attachments/..%2Fx/thumbnail'
     )
     expect(screen.queryByAltText('evil.png')).toBeNull()
     expect(screen.getByText('evil.png')).toBeInTheDocument()

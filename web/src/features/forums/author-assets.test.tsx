@@ -147,17 +147,31 @@ describe('moderationAssets', () => {
     )
   })
 
-  it('asks no route for a person named by a web address on another network', () => {
-    // THE POINT: an address in the path matches no action, so each row of a
-    // restrictions list or log cost two failed requests.
-    expect(moderationAssets(FORUM, 'https://lemmy.world/u/ann')).toBeNull()
+  it('serves a person named by a web address on another network', () => {
+    // Core splits the escaped path before decoding each segment, so the
+    // actor's address stays one segment and the route proxies their avatar.
+    expect(moderationAssets(FORUM, 'https://lemmy.world/u/ann')).toEqual({
+      avatar: `/${FORUM}/-/moderation/https%3A%2F%2Flemmy.world%2Fu%2Fann/asset/avatar`,
+      style: `/${FORUM}/-/moderation/https%3A%2F%2Flemmy.world%2Fu%2Fann/asset/style`,
+    })
   })
 
   it.each([
-    ['a person who names an action', FORUM, 'access/set?target=x&x='],
-    ['a person who climbs', FORUM, '../../-/blocks/add?target=x'],
+    ['names an action', 'access/set?target=x&x='],
+    ['climbs', '../../-/blocks/add?target=x'],
+  ])('keeps a person who %s inside one segment', (_name, person) => {
+    const avatar = moderationAssets(FORUM, person)?.avatar ?? ''
+    const url = new URL(avatar, 'https://mochi.example')
+    expect(url.search).toBe('')
+    expect(url.pathname).toBe(
+      `/${FORUM}/-/moderation/${encodeURIComponent(person)}/asset/avatar`
+    )
+  })
+
+  it.each([
     ['a forum that climbs', '..', PERSON],
     ['a forum that is no address', 'delete?x=', PERSON],
+    ['a person who is a dot segment', FORUM, '..'],
   ])('asks no route for %s', (_name, forum, person) => {
     expect(moderationAssets(forum, person)).toBeNull()
   })
@@ -229,10 +243,22 @@ describe('ThreadComment image chip', () => {
     )
   })
 
-  it('is left out for an attachment id that cannot be one path segment', () => {
+  it('keeps a climb in the attachment id inside its segment', () => {
     wrap(
       <ThreadComment
         comment={{ ...comment('c1', 'ann'), attachment: '../delete?x=' }}
+        onVote={vi.fn()}
+      />
+    )
+    expect(chip()?.querySelector('img')?.getAttribute('src')).toBe(
+      `/${FORUM}/-/attachments/..%2Fdelete%3Fx%3D/thumbnail`
+    )
+  })
+
+  it('is left out for an attachment id that cannot be one path segment', () => {
+    wrap(
+      <ThreadComment
+        comment={{ ...comment('c1', 'ann'), attachment: '..' }}
         onVote={vi.fn()}
       />
     )

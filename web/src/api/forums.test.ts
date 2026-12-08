@@ -68,7 +68,7 @@ describe('forumsApi refused ids', () => {
       forumsApi.removeComment({
         forum: 'f1',
         post: 'p1',
-        comment: '../delete',
+        comment: '',
         reason: '',
       })
     ).rejects.toThrow(/path: refused/)
