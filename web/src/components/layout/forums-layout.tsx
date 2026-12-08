@@ -18,7 +18,10 @@ import { loadSaved } from '@/lib/saved'
 import { SidebarProvider, useSidebarContext } from '@/context/sidebar-context'
 import { useForumsInfo, useCreatePost } from '@/hooks/use-forums-queries'
 import { CreateForumDialog } from '@/features/forums/components/create-forum-dialog'
-import { CreatePostDialog } from '@/features/forums/components/create-post-dialog'
+import {
+  CreatePostDialog,
+  usePreloadPostForm,
+} from '@/features/forums/components/create-post-dialog'
 
 function ForumsLayoutInner() {
   const { t } = useLingui()
@@ -52,6 +55,8 @@ function ForumsLayoutInner() {
   // The forum the dialog writes in, as the page opening it gave it: a forum
   // previewed here is not in the held list.
   const dialogForum = postDialogForum
+  // The dialog mounts only as it opens, so its form is asked for here.
+  usePreloadPostForm()
 
   // Create post mutation
   const createPostMutation = useCreatePost(postDialogForum?.id ?? null)

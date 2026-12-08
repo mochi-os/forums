@@ -43,21 +43,36 @@ import { CommunityDestination } from './community-destination'
 import type * as FormModule from './create-post-form-packages'
 
 // The form's packages (react-hook-form, zod and the select in PostMarks, about
-// 96 KB) load when the dialog first opens, when its button is pointed at or
-// focused, or once the page has settled. Not with every page: the forums
-// layout and the forum overview both mount this dialog closed.
+// 96 KB) load when the dialog first opens, when a button that opens it is
+// pointed at or focused, or once the page has settled. Not with every page:
+// the forums layout mounts this dialog only as it opens, and the forum
+// overview mounts it closed.
 type FormPackages = typeof FormModule
 const formPackages = lazyPart<FormPackages>(
   () => import('./create-post-form-packages')
 )
 
-// Pointing at or focusing the dialog's own button fetches ahead where
+// Pointing at or focusing a button that opens the dialog fetches ahead where
 // route-prefetch would fetch a page's code ahead, and nowhere else.
-function preloadOnIntent() {
+export function preloadPostForm() {
   if (prefetchAllowed()) formPackages.preload()
 }
 
+/** Asks for the form's packages once the page has settled, for a page that
+ * opens the dialog without mounting it first. */
+export function usePreloadPostForm() {
+  usePreloadWhenIdle(formPackages)
+}
+
 type CreatePostFormValues = PostFormValues
+
+const EMPTY_DRAFT: CreatePostFormValues = {
+  title: '',
+  body: '',
+  url: '',
+  sensitive: false,
+  language: '',
+}
 
 type CreatePostDialogProps = {
   forumId: string
@@ -102,6 +117,17 @@ export function CreatePostDialog({
 
   usePreloadWhenIdle(formPackages)
 
+  // The draft lives here, above the dialog: ResponsiveDialog swaps its root
+  // between a dialog and a drawer as the width crosses its breakpoint (a phone
+  // turned on its side), which remounts the form, and the draft must survive
+  // that. The fields are kept in a ref the form writes as it changes and
+  // starts from when it mounts; the files and captions are state it renders.
+  const draft = useRef<CreatePostFormValues>(EMPTY_DRAFT)
+  const [attachments, setAttachments] = useState<File[]>([])
+  // Keyed by pendingFileKey so a reorder or removal never re-attaches a
+  // caption to the wrong file.
+  const [captions, setCaptions] = useState<Record<string, string>>({})
+
   // The dialog cannot work without its form. It closes and says why, and the
   // next press asks for the packages again.
   const failed = useCallback(() => {
@@ -127,8 +153,8 @@ export function CreatePostDialog({
   }
 
   // One dialog from the first press: its title shows at once, and the form
-  // takes the spinner's place when its packages arrive. The form lives inside
-  // the content, which closing unmounts, so each open starts empty.
+  // takes the spinner's place when its packages arrive. Every way of closing
+  // clears the draft, so each open starts empty.
   return (
     <ResponsiveDialog
       open={isOpen}
@@ -140,8 +166,8 @@ export function CreatePostDialog({
           <Button
             size='sm'
             className='text-sm'
-            onPointerEnter={preloadOnIntent}
-            onFocus={preloadOnIntent}
+            onPointerEnter={preloadPostForm}
+            onFocus={preloadPostForm}
           >
             <FileEdit className='size-4' />
             <Trans>New post</Trans>
@@ -170,6 +196,11 @@ export function CreatePostDialog({
             isOpen={isOpen}
             setIsOpen={setIsOpen}
             setRequestClose={setRequestClose}
+            draft={draft}
+            attachments={attachments}
+            setAttachments={setAttachments}
+            captions={captions}
+            setCaptions={setCaptions}
           />
         ) : (
           <div className='flex justify-center py-8' aria-busy>
@@ -193,6 +224,12 @@ type CreatePostFormProps = Pick<
   setIsOpen: (open: boolean) => void
   /** Hands the dialog the draft guard, so every way out goes through it. */
   setRequestClose: (requestClose: (() => void) | null) => void
+  /** The draft's fields, held by the dialog across a remount of the form */
+  draft: React.RefObject<CreatePostFormValues>
+  attachments: File[]
+  setAttachments: React.Dispatch<React.SetStateAction<File[]>>
+  captions: Record<string, string>
+  setCaptions: React.Dispatch<React.SetStateAction<Record<string, string>>>
 }
 
 // The form inside the dialog, once its packages are here
@@ -207,6 +244,11 @@ function CreatePostForm({
   isOpen,
   setIsOpen,
   setRequestClose,
+  draft,
+  attachments,
+  setAttachments,
+  captions,
+  setCaptions,
 }: CreatePostFormProps) {
   const {
     useForm,
@@ -221,32 +263,40 @@ function CreatePostForm({
     PostMarks,
   } = packages
   const { t } = useLingui()
-  const [attachments, setAttachments] = useState<File[]>([])
-  // Keyed by pendingFileKey so a reorder or removal never re-attaches a
-  // caption to the wrong file.
-  const [captions, setCaptions] = useState<Record<string, string>>({})
 
-  // The form mounts with each open, so a success already showing when it
-  // mounts belongs to an earlier post and is not handled again.
+  // The form mounts with each open, and again when the dialog turns into a
+  // drawer, so a success already showing when it mounts was handled by an
+  // earlier mount and is not handled again.
   const [wasSuccessHandled, setWasSuccessHandled] = useState(isSuccess)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // How many files the post carries, as the schema reads it when it
   // validates: a post with files, or a link, needs no body.
-  const fileCount = useRef(0)
+  const fileCount = useRef(attachments.length)
   const countFiles = useCallback(() => fileCount.current, [])
   const postSchema = usePostSchema(countFiles)
 
   const form = useForm<CreatePostFormValues>({
     resolver: zodResolver(postSchema),
-    defaultValues: {
-      title: '',
-      body: '',
-      url: '',
-      sensitive: false,
-      language: '',
-    },
+    defaultValues: draft.current,
   })
+
+  // Every change to the fields goes to the dialog's copy of the draft.
+  useEffect(() => {
+    const subscription = form.watch((values) => {
+      draft.current = { ...EMPTY_DRAFT, ...values }
+    })
+    return () => subscription.unsubscribe()
+  }, [form, draft])
+
+  // Empties the form and the dialog's copy of the draft alike: a bare reset
+  // would go back to the draft the form mounted with.
+  const clear = useCallback(() => {
+    draft.current = EMPTY_DRAFT
+    form.reset(EMPTY_DRAFT)
+    setAttachments([])
+    setCaptions({})
+  }, [draft, form, setAttachments, setCaptions])
 
   // The files changed outside the form's fields: check the body again, so a
   // file added makes an empty body acceptable at once.
@@ -277,15 +327,13 @@ function CreatePostForm({
     if (isSuccess && isOpen && !wasSuccessHandled) {
       setWasSuccessHandled(true)
       setIsOpen(false)
-      form.reset()
-      setAttachments([])
-      setCaptions({})
+      clear()
     }
     // Reset the handled flag when isSuccess becomes false (mutation reset)
     if (!isSuccess && wasSuccessHandled) {
       setWasSuccessHandled(false)
     }
-  }, [isSuccess, isOpen, wasSuccessHandled, form, setIsOpen])
+  }, [isSuccess, isOpen, wasSuccessHandled, clear, setIsOpen])
 
   // One staging path for the picker and for a drop, so the two cannot come to
   // disagree about what counts as a file already staged.
@@ -317,10 +365,8 @@ function CreatePostForm({
 
   const closeAndReset = useCallback(() => {
     setIsOpen(false)
-    form.reset()
-    setAttachments([])
-    setCaptions({})
-  }, [form, setIsOpen])
+    clear()
+  }, [clear, setIsOpen])
 
   // Guarding the root's onOpenChange covers every way out of the dialog at
   // once - Escape, the close button, Cancel, and a drag down on the mobile

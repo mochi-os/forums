@@ -26,6 +26,7 @@ vi.mock('@/features/forums/components/create-forum-dialog', () => ({
 }))
 vi.mock('@/features/forums/components/create-post-dialog', () => ({
   CreatePostDialog: () => null,
+  usePreloadPostForm: () => {},
 }))
 vi.mock('@mochi/web', async (original) => ({
   ...(await original<typeof import('@mochi/web')>()),

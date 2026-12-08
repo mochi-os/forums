@@ -32,6 +32,7 @@ import type { Forum, ForumPermissions } from '@/api/types/forums'
 import { communityHandle } from '@/lib/community'
 import { forumPath } from '@/lib/forum-path'
 import { useSidebarContext } from '@/context/sidebar-context'
+import { preloadPostForm } from '@/features/forums/components/create-post-dialog'
 import {
   useForumWebsocket,
   type ForumGoneReason,
@@ -312,7 +313,11 @@ export function EntityForumPage({
               })}
             />
             {canPost && (
-              <Button onClick={() => openPostDialog(forum)}>
+              <Button
+                onClick={() => openPostDialog(forum)}
+                onPointerEnter={preloadPostForm}
+                onFocus={preloadPostForm}
+              >
                 <SquarePen className='me-2 size-4' />
                 <Trans>New post</Trans>
               </Button>

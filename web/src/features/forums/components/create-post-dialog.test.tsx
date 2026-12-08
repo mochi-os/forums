@@ -5,9 +5,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { CreatePostDialog } from './create-post-dialog'
 
 // Radix's select reads pointer capture and scrolls its item into view, which
@@ -99,6 +99,62 @@ describe('CreatePostDialog form loading', () => {
     await screen.findByLabelText('Title')
 
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
+  })
+})
+
+// ResponsiveDialog is a dialog at 768px and over and a drawer below, and the
+// swap remounts what it holds: turning a phone on its side must not lose what
+// was typed.
+describe('CreatePostDialog draft', () => {
+  // The attachment grid animates with the Web Animations API, which jsdom
+  // has not got; a throw from it lands outside the test and fails the run.
+  const animate = Element.prototype.animate
+  beforeAll(() => {
+    Element.prototype.animate = vi.fn(() => ({
+      cancel: vi.fn(),
+      finish: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      finished: Promise.resolve(),
+    })) as unknown as Element['animate']
+  })
+  afterAll(() => {
+    Element.prototype.animate = animate
+  })
+
+  function resize(width: number) {
+    act(() => {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: width,
+      })
+      window.dispatchEvent(new Event('resize'))
+    })
+  }
+
+  it('keeps what was typed when the dialog turns into a drawer', async () => {
+    const user = userEvent.setup()
+    const width = window.innerWidth
+    renderDialog()
+    try {
+      const title = await screen.findByLabelText('Title')
+      await user.type(title, 'A title')
+      await user.type(screen.getByLabelText('Content'), 'A body')
+      const input =
+        document.querySelector<HTMLInputElement>('input[type="file"]')!
+      await user.upload(
+        input,
+        new File(['notes'], 'notes.txt', { type: 'text/plain' })
+      )
+      expect(await screen.findByText('notes.txt')).toBeInTheDocument()
+      resize(500)
+      expect(screen.getByLabelText('Title')).not.toBe(title)
+      expect(screen.getByLabelText('Title')).toHaveValue('A title')
+      expect(screen.getByLabelText('Content')).toHaveValue('A body')
+      expect(screen.getByText('notes.txt')).toBeInTheDocument()
+    } finally {
+      resize(width)
+    }
   })
 })
 
