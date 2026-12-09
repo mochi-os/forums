@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { createAppClient, type TransferProgress } from '@mochi/web'
+import { createAppClient, STALL, type TransferProgress } from '@mochi/web'
 import endpoints from '@/api/endpoints'
 import type {
   CreateCommentRequest,
@@ -271,7 +271,7 @@ const forumsApi = {
     return client.post<CreatePostResponse>(
       endpoints.forums.postCreate,
       formData,
-      { timeout: 0, onUploadProgress: onProgress }
+      { timeout: 0, idle: STALL, onUploadProgress: onProgress }
     )
   },
 
@@ -312,7 +312,7 @@ const forumsApi = {
     return client.post<EditPostResponse>(
       endpoints.forums.post.edit(payload.forum, payload.post),
       formData,
-      { timeout: 0, onUploadProgress: onProgress }
+      { timeout: 0, idle: STALL, onUploadProgress: onProgress }
     )
   },
 
@@ -348,6 +348,7 @@ const forumsApi = {
       {
         headers: { 'Content-Type': undefined },
         timeout: 0,
+        idle: STALL,
         onUploadProgress: onProgress,
       }
     )

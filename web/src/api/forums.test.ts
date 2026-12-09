@@ -11,6 +11,7 @@ vi.mock('@mochi/web', async (importOriginal) => ({
   createAppClient: () => ({ get, post, delete: vi.fn() }),
 }))
 
+import { STALL } from '@mochi/web'
 import forumsApi from './forums'
 
 // The client hands back the body the server answered, {data: {groups}}: the
@@ -73,5 +74,30 @@ describe('forumsApi refused ids', () => {
       })
     ).rejects.toThrow(/path: refused/)
     expect(post).not.toHaveBeenCalled()
+  })
+})
+
+// A post or comment holds its dialog or composer until it settles, so a
+// connection lost without word must not keep it waiting: each gives up once
+// nothing has been heard of it for STALL.
+describe('forumsApi uploads give up on a connection gone silent', () => {
+  beforeEach(() => {
+    post.mockReset()
+    post.mockResolvedValue({ data: {} })
+  })
+
+  it('createPost', async () => {
+    await forumsApi.createPost({ forum: 'f', title: 't', body: 'b' })
+    expect(post.mock.calls[0][2]).toMatchObject({ idle: STALL })
+  })
+
+  it('editPost', async () => {
+    await forumsApi.editPost({ forum: 'f', post: 'p', title: 't', body: 'b' })
+    expect(post.mock.calls[0][2]).toMatchObject({ idle: STALL })
+  })
+
+  it('createComment', async () => {
+    await forumsApi.createComment({ forum: 'f', post: 'p', body: 'b' })
+    expect(post.mock.calls[0][2]).toMatchObject({ idle: STALL })
   })
 })
