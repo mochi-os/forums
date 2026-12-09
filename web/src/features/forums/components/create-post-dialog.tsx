@@ -33,6 +33,7 @@ import {
   lazyPart,
   prefetchAllowed,
   toast,
+  useFocusOnArrival,
   useLazyPart,
   usePreloadWhenIdle,
 } from '@mochi/web'
@@ -135,6 +136,10 @@ export function CreatePostDialog({
     toast.error(connectionErrorMessage())
   }, [setIsOpen])
   const packages = useLazyPart(formPackages, isOpen, failed)
+  // The dialog focused its close button while the packages were on their
+  // way; the form takes the focus as it arrives.
+  const content = useRef<HTMLDivElement>(null)
+  useFocusOnArrival(content, packages)
 
   // The form guards closing while it holds a draft. Before it has loaded
   // there is nothing to lose, so the dialog closes at once.
@@ -174,7 +179,10 @@ export function CreatePostDialog({
           </Button>
         </ResponsiveDialogTrigger>
       )}
-      <ResponsiveDialogContent className='flex max-h-[90vh] flex-col sm:max-w-[720px]'>
+      <ResponsiveDialogContent
+        ref={content}
+        className='flex max-h-[90vh] flex-col sm:max-w-[720px]'
+      >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
             <Trans>New post</Trans>
