@@ -268,10 +268,18 @@ const forumsApi = {
         formData.append('captions', JSON.stringify(payload.captions))
       }
     }
+    if (payload.id) formData.append('id', payload.id)
+    // Safe to send again under its id, so its answer is waited for no longer
+    // than a connection gone silent deserves.
     return client.post<CreatePostResponse>(
       endpoints.forums.postCreate,
       formData,
-      { timeout: 0, idle: STALL, onUploadProgress: onProgress }
+      {
+        timeout: 0,
+        idle: STALL,
+        answer: payload.id ? STALL : undefined,
+        onUploadProgress: onProgress,
+      }
     )
   },
 
@@ -309,10 +317,19 @@ const forumsApi = {
     if (payload.captions && Object.keys(payload.captions).length > 0) {
       formData.append('captions', JSON.stringify(payload.captions))
     }
+    // An edit that adds no files sets the post as it says, so sending it
+    // again does nothing twice: its answer is waited for no longer than a
+    // connection gone silent deserves. One that adds files would add them
+    // again.
     return client.post<EditPostResponse>(
       endpoints.forums.post.edit(payload.forum, payload.post),
       formData,
-      { timeout: 0, idle: STALL, onUploadProgress: onProgress }
+      {
+        timeout: 0,
+        idle: STALL,
+        answer: payload.attachments?.length ? undefined : STALL,
+        onUploadProgress: onProgress,
+      }
     )
   },
 
@@ -342,6 +359,7 @@ const forumsApi = {
         formData.append('files', file)
       }
     }
+    if (payload.id) formData.append('id', payload.id)
     return client.post<CreateCommentResponse>(
       endpoints.forums.comment.create(payload.forum, payload.post),
       formData,
@@ -349,6 +367,8 @@ const forumsApi = {
         headers: { 'Content-Type': undefined },
         timeout: 0,
         idle: STALL,
+        // Safe to send again under its id (see createPost).
+        answer: payload.id ? STALL : undefined,
         onUploadProgress: onProgress,
       }
     )

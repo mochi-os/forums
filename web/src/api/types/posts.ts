@@ -155,6 +155,8 @@ export interface CreatePostRequest {
   language?: string
   attachments?: File[]
   captions?: string[] // aligned with attachments' order
+  // The id the post is sent under: the same post sent again finds it
+  id?: string
 }
 
 export interface CreatePostResponse {

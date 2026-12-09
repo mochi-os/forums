@@ -45,6 +45,8 @@ export interface CreateCommentRequest {
   parent?: string
   // Anchor the comment to one of the post's attachments
   attachment?: string
+  // The id the comment is sent under: the same comment sent again finds it
+  id?: string
 }
 
 export interface CreateCommentResponse {

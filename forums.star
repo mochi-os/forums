@@ -1062,6 +1062,47 @@ def identifier_foreign(id, table, forum_id):
         return True
     return mochi.db.exists("select 1 from " + table + " where id=? and forum!=?", id, forum_id)
 
+# identifier(given) -> the id a post or comment the user writes takes: the one
+# their client chose, so a create sent again after its answer was lost finds
+# what the first made, when it is in the shape this server mints; else a new
+# one.
+def identifier(given):
+    if given and mochi.text.valid(given, "id"):
+        return given
+    return mochi.uid()
+
+# CREATING is how long, in seconds, a create under the id its writer's
+# client chose holds the id against a resend: longer than a create can run
+# (core's Starlark time limit, 300 seconds unless an operator sets another),
+# so a marker lapses only once its create has ended.
+CREATING = 330
+
+# creating(id) -> whether a create under id is under way here. A resend whose
+# first is still working is told to wait rather than answered before the
+# first knows its outcome, or doing its work twice.
+def creating(id):
+    age = mochi.cache.age("creating/" + id)
+    return age != None and age < CREATING
+
+# kept(id, kind) -> the files a create under id that died after saving them
+# kept, which a resend takes as its own: a set is saved whole or not at all,
+# and a resend under the id sends the same files. Saving them again would
+# give the item each twice, and clearing them could take the files of a twin
+# sent alongside.
+def kept(id, kind="object"):
+    return attachment_list(id, kind=kind)
+
+# post_repeat(id, forum, member) -> whether id names a post this member already
+# wrote in this forum: a create sent again after its answer was lost.
+def post_repeat(id, forum, member):
+    return mochi.db.exists("select 1 from posts where id=? and forum=? and member=?", id, forum, member)
+
+# comment_repeat(id, forum, post, member) -> whether id names a comment this
+# member already wrote on this post: a create sent again after its answer was
+# lost.
+def comment_repeat(id, forum, post, member):
+    return mochi.db.exists("select 1 from comments where id=? and forum=? and post=? and member=?", id, forum, post, member)
+
 # attachments_land(rows, table, id, forum_id) files the attachment rows a
 # forum's event or dump carries for its post (table "posts") or comment
 # ("comments"), with the forum as their provenance. Every caller has refused
@@ -3637,17 +3678,44 @@ def action_create(a):
 # into a community, on a forum we own, or submitted to the owner of one we
 # subscribe to or do not hold. save(object) keeps the request's attachments
 # and answers their rows. mentions is the ids the writer picked as mentioned
-# (mention_ids), None from a client that sends none. Answers (result, None) or
-# (None, failure).
-def post_create(forum_input, user_id, user_name, title, body, link, sensitive, language, save, mentions=None):
+# (mention_ids), None from a client that sends none. given is the id the
+# user's client chose for the post (identifier), None for one to be minted.
+# Answers (result, None) or (None, failure).
+def post_create(forum_input, user_id, user_name, title, body, link, sensitive, language, save, mentions=None, given=None):
     forum = get_forum(forum_input)
-    id = mochi.uid()
+    id = identifier(given)
+    chosen = id == given
+
+    # A post sent again under the id its writer's client chose: while the
+    # first is still under way it is told to wait; once that one has made the
+    # post, it is answered as the first was, and nothing is done twice. Any
+    # other holder of the id refuses it. Every path saves the post's files
+    # before its row, so a create that failed saving them leaves no row to be
+    # answered with, and a resend makes the post afresh.
+    if chosen and creating(id):
+        return None, (409, "errors.still_sending")
+    if identifier_held(id):
+        place = forum["id"] if forum else forum_input
+        if chosen and post_repeat(id, place, user_id):
+            return {"id": id, "forum": place}, None
+        return None, (409, "errors.duplicate_id")
+    if not chosen:
+        return post_make(forum, forum_input, id, user_id, user_name, title, body, link, sensitive, language, save, mentions)
+    mochi.cache.write("creating/" + id, "1")
+    result, failure = post_make(forum, forum_input, id, user_id, user_name, title, body, link, sensitive, language, save, mentions)
+    mochi.cache.delete("creating/" + id)
+    return result, failure
+
+# post_make writes the post post_create has cleared to be made, under id;
+# forum is the forums row forum_input names, None where this server holds
+# none. Answers (result, None) or (None, failure).
+def post_make(forum, forum_input, id, user_id, user_name, title, body, link, sensitive, language, save, mentions):
     now = mochi.time.now()
 
     # A community on another network takes the post through the user's
     # account there.
     if forum and is_community(forum):
-        return community_post_create(forum, user_id, user_name, title, body, link, sensitive, language, save)
+        return community_post_create(forum, user_id, user_name, title, body, link, sensitive, language, save, id)
 
     # Check if forum exists locally
     if forum:
@@ -3676,14 +3744,16 @@ def post_create(forum_input, user_id, user_name, title, body, link, sensitive, l
 
             status = status_initial(forum, user_id, "post", is_moderator)
 
+            # The files before the row: a save that fails leaves no post for
+            # a resend to be answered with.
+            if not kept(id):
+                save(id)
+
             card = link_card(link)
             mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, created, updated, url, thumbnail, embed, sensitive, language, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
                 id, forum["id"], user_id, user_name, title, body, status, now, now, card[0], card[1], card[2], sensitive, language, mention_stored(mentions))
 
             mochi.db.execute("update forums set updated=? where id=?", now, forum["id"])
-
-            # Save any uploaded attachments locally
-            save(id)
 
             # Only broadcast if approved
             if status == "approved":
@@ -3709,8 +3779,8 @@ def post_create(forum_input, user_id, user_name, title, body, link, sensitive, l
                     return None, remote_failure(access_response, 403)
                 return None, (403, "errors.not_allowed_to_post")
 
-            # Save attachments locally
-            attachments = save(id)
+            # Save attachments locally, before the row (as for the owner's).
+            attachments = kept(id) or save(id)
 
             card = link_card(link)
             submit_data = link_fields({"id": id, "title": title, "body": body, "sensitive": sensitive, "language": language}, card)
@@ -3754,8 +3824,8 @@ def post_create(forum_input, user_id, user_name, title, body, link, sensitive, l
             return None, remote_failure(access_response, 403)
         return None, (403, "errors.not_allowed_to_post")
 
-    # Save attachments locally
-    attachments = save(id)
+    # Save attachments locally, before the row (as for the owner's).
+    attachments = kept(id) or save(id)
 
     # Send post to remote forum owner with attachment metadata
     card = link_card(link)
@@ -3825,7 +3895,12 @@ def action_post_create(a):
     sensitive = sensitive or 0
     language = language or ""
 
-    result, failure = post_create(a.input("forum"), a.user.identity.id, a.user.identity.name, title, body, link, sensitive, language, lambda object: attachment_save(a, object, captions=captions), mention_ids(a.input("mentions")))
+    # A file that cannot be saved is refused before anything is begun.
+    if not attachment_fits(a):
+        a.error.label(413, "errors.upload_too_large")
+        return
+
+    result, failure = post_create(a.input("forum"), a.user.identity.id, a.user.identity.name, title, body, link, sensitive, language, lambda object: attachment_save(a, object, captions=captions), mention_ids(a.input("mentions")), given=a.input("id"))
     if failure:
         fail(a, failure)
         return
@@ -5388,15 +5463,41 @@ def mentions_edited(forum, row, post_id, comment_id, editor, body, mentions):
 # attachment optionally names one of the post's attachments the comment is
 # about. save(object) keeps the request's attachments and answers their rows.
 # mentions is the ids the writer picked as mentioned (mention_ids), None from a
-# client that sends none. Answers (result, None) or (None, failure).
-def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, save, attachment="", mentions=None):
+# client that sends none. given is the id the user's client chose for the
+# comment (identifier), None for one to be minted. Answers (result, None) or
+# (None, failure).
+def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, save, attachment="", mentions=None, given=None):
     forum = get_forum(forum_input)
+    id = identifier(given)
+    chosen = id == given
+
+    # The comment sent again under the id its writer's client chose, as in
+    # post_create: told to wait while the first is under way, answered as the
+    # first was once it has made the comment, or refused where anything else
+    # holds the id.
+    if chosen and creating(id):
+        return None, (409, "errors.still_sending")
+    if identifier_held(id):
+        place = forum["id"] if forum else forum_input
+        if chosen and comment_repeat(id, place, post_id, user_id):
+            return {"id": id, "forum": place, "post": post_id}, None
+        return None, (409, "errors.duplicate_id")
+    if not chosen:
+        return comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name, body, save, attachment, mentions)
+    mochi.cache.write("creating/" + id, "1")
+    result, failure = comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name, body, save, attachment, mentions)
+    mochi.cache.delete("creating/" + id)
+    return result, failure
+
+# comment_make writes the comment comment_create has cleared to be made, under
+# id; forum is the forums row forum_input names, None where this server holds
+# none. Answers (result, None) or (None, failure).
+def comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name, body, save, attachment, mentions):
     anchor_input = attachment or ""
-    id = mochi.uid()
     now = mochi.time.now()
 
     if forum and is_community(forum):
-        return community_comment_create(forum, post_id, parent_id, user_id, user_name, body, save)
+        return community_comment_create(forum, post_id, parent_id, user_id, user_name, body, save, id)
 
     # Check if forum exists locally
     if forum:
@@ -5441,11 +5542,12 @@ def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, sa
 
             status = status_initial(forum, user_id, "comment", is_moderator)
 
+            # The files before the row, as for a post (post_make).
+            if not kept(id, "comment"):
+                save(id)
+
             mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, created, attachment, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
                 id, forum["id"], post_id, parent_id or "", user_id, user_name, body, status, now, anchor, mention_stored(mentions))
-
-            # Save comment attachments locally
-            save(id)
 
             mochi.db.execute("update posts set updated=? where id=?", now, post_id)
             recount_post_comments(post_id)
@@ -5471,8 +5573,8 @@ def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, sa
                     return None, remote_failure(access_response, 403)
                 return None, (403, "errors.not_allowed_to_comment")
 
-            # Save comment attachments locally
-            attachments = save(id)
+            # Save comment attachments locally, before the row (as for a post).
+            attachments = kept(id, "comment") or save(id)
 
             # Send comment to forum owner with attachment metadata. The
             # anchor goes as the raw claim for the OWNER to judge against
@@ -5523,8 +5625,8 @@ def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, sa
             return None, remote_failure(access_response, 403)
         return None, (403, "errors.not_allowed_to_comment")
 
-    # Save comment attachments locally
-    attachments = save(id)
+    # Save comment attachments locally, before the row (as for a post).
+    attachments = kept(id, "comment") or save(id)
 
     # Send comment to remote forum owner with attachment metadata; the anchor
     # is the raw claim, judged by the owner who holds the post's rows.
@@ -5559,9 +5661,14 @@ def action_comment_create(a):
         a.error.label(400, "errors.invalid_body")
         return
 
+    # A file that cannot be saved is refused before anything is begun.
+    if not attachment_fits(a):
+        a.error.label(413, "errors.upload_too_large")
+        return
+
     # An optional anchor: the id of one of the post's attachments this
     # comment is about. Resolved against the post's rows.
-    result, failure = comment_create(a.input("forum"), a.input("post"), a.input("parent"), a.user.identity.id, a.user.identity.name, body, lambda object: attachment_save(a, object, kind="comment"), attachment=a.input("attachment") or "", mentions=mention_ids(a.input("mentions")))
+    result, failure = comment_create(a.input("forum"), a.input("post"), a.input("parent"), a.user.identity.id, a.user.identity.name, body, lambda object: attachment_save(a, object, kind="comment"), attachment=a.input("attachment") or "", mentions=mention_ids(a.input("mentions")), given=a.input("id"))
     if failure:
         fail(a, failure)
         return
@@ -7847,7 +7954,12 @@ def event_comment_submit_event(e):
             send_status(forum["id"], sender_id, "comment", id, status_seen(existing))
             return
     if existing and existing["member"] == sender_id:
-        return  # Duplicate: already accepted, so nothing to reject
+        # A re-delivered submit of the author's own comment, as for a post: a
+        # reject would make their copy delete itself while this side still
+        # holds the comment, and the status is what their pending row waits
+        # for.
+        send_status(forum["id"], sender_id, "comment", id, status_seen(existing))
+        return
     # Any other holder of the id, a post or a comment in any forum, refuses it:
     # posts and comments share one id space, and the sender does not choose
     # a row to hang its comment on.
@@ -12034,10 +12146,12 @@ def community_vote_store(forum, post_id, comment_id, user_id, my_vote):
         mochi.db.execute("replace into votes ( forum, post, comment, voter, vote ) values ( ?, ?, ?, ?, ? )",
             forum["id"], post_id, comment_id, user_id, "up" if int(my_vote) > 0 else "down")
 
-def community_post_store(forum, acc, view, user_id):
+def community_post_store(forum, acc, view, user_id, id=None):
     """A post view as a row of the community's forum, new or refreshed by the
     post's id on the server; a row's author stays as first stored, so the
-    user's own posts keep their identity. Answers the row's id, or None."""
+    user's own posts keep their identity. A new row takes id where given (the
+    user's own post, kept under the id its create was asked for with), else
+    a new one. Answers the row's id, or None."""
     post = view.get("post") if type(view) == "dict" else None
     if type(post) != "dict" or not lemmy_number(post.get("id")):
         return None
@@ -12067,22 +12181,33 @@ def community_post_store(forum, acc, view, user_id):
         member, name = community_author(acc, user_id, view.get("creator"))
         if not mochi.text.valid(member, "author"):
             return None
-        post_id = mochi.uid()
-        mochi.db.execute("insert into posts ( id, forum, member, name, title, body, url, thumbnail, embed, remote, up, down, comments, created, updated, locked, pinned ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-            post_id, forum["id"], member, name, title, body, url, thumbnail, embed, remote, up, down, comments, created, updated, locked, pinned)
-        mochi.db.commit.fire("posts", "insert", post_id)
-        if created > (forum.get("updated") or 0):
-            mochi.db.execute("update forums set updated=? where id=?", created, forum["id"])
+        candidate = id or mochi.uid()
+        # Or ignored: a create sent again while the first was still with the
+        # server took that one's answer (core shares a keyed create under way),
+        # and stores the same post under the same id as the first does; a
+        # poll of the community may have stored it meanwhile under its own.
+        # The post is whichever row holds it now.
+        mochi.db.execute("insert or ignore into posts ( id, forum, member, name, title, body, url, thumbnail, embed, remote, up, down, comments, created, updated, locked, pinned ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
+            candidate, forum["id"], member, name, title, body, url, thumbnail, embed, remote, up, down, comments, created, updated, locked, pinned)
+        stored = mochi.db.row("select id from posts where forum=? and remote=?", forum["id"], remote)
+        if not stored:
+            return None
+        post_id = stored["id"]
+        if post_id == candidate:
+            mochi.db.commit.fire("posts", "insert", post_id)
+            if created > (forum.get("updated") or 0):
+                mochi.db.execute("update forums set updated=? where id=?", created, forum["id"])
     community_vote_store(forum, post_id, "", user_id, view.get("my_vote"))
     return post_id
 
-def community_comment_store(forum, acc, post, view, user_id, gone=None):
+def community_comment_store(forum, acc, post, view, user_id, gone=None, id=None):
     """A comment view as a row of the post, new or refreshed by its id on the
     server. Its parent is the comment before it on the path the server
     gives, so parents are stored first. A comment the server shows deleted or
     removed goes with its replies, as a comment deleted in a forum here does;
     gone, the server's ids of those a listing shows so, keeps a reply under
-    one from coming back. Answers the row's id, or None."""
+    one from coming back. A new row takes id where given, as in
+    community_post_store. Answers the row's id, or None."""
     comment = view.get("comment") if type(view) == "dict" else None
     if type(comment) != "dict" or not lemmy_number(comment.get("id")):
         return None
@@ -12110,10 +12235,17 @@ def community_comment_store(forum, acc, post, view, user_id, gone=None):
         member, name = community_author(acc, user_id, view.get("creator"))
         if not mochi.text.valid(member, "author"):
             return None
-        comment_id = mochi.uid()
-        mochi.db.execute("insert into comments ( id, forum, post, parent, member, name, body, up, down, created, edited, remote ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-            comment_id, forum["id"], post["id"], parent, member, name, body, up, down, created, edited, remote)
-        mochi.db.commit.fire("comments", "insert", comment_id)
+        candidate = id or mochi.uid()
+        # Or ignored, as in community_post_store: the comment is whichever row
+        # holds it now.
+        mochi.db.execute("insert or ignore into comments ( id, forum, post, parent, member, name, body, up, down, created, edited, remote ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
+            candidate, forum["id"], post["id"], parent, member, name, body, up, down, created, edited, remote)
+        stored = mochi.db.row("select id from comments where forum=? and remote=?", forum["id"], remote)
+        if not stored:
+            return None
+        comment_id = stored["id"]
+        if comment_id == candidate:
+            mochi.db.commit.fire("comments", "insert", comment_id)
     community_vote_store(forum, post["id"], comment_id, user_id, view.get("my_vote"))
     return comment_id
 
@@ -12222,14 +12354,17 @@ def action_communities_add(a):
     ensure_communities_poll()
     a.json({"added": added, "communities": total, "posts": posts})
 
-def community_post_create(forum, user_id, user_name, title, body, link, sensitive, language, save):
-    """A post into a community through the account. The first image becomes
-    the post's link where it has none, and the other images go into the body
-    as markdown, each uploaded to the server's image store (decision 24); a
-    file that does not go refuses the post (community_uploads). Answers
-    (result, None) or (None, failure)."""
+def community_post_create(forum, user_id, user_name, title, body, link, sensitive, language, save, id):
+    """A post into a community through the account, kept here under id. The
+    first image becomes the post's link where it has none, and the other
+    images go into the body as markdown, each uploaded to the server's image
+    store (decision 24); a file that does not go refuses the post
+    (community_uploads). The server is asked under id as the key, so a post
+    asked for again once the first has its answer is answered with that
+    answer, not made twice (mochi.account.object.create). Answers (result,
+    None) or (None, failure)."""
     if is_joined(forum):
-        return joined_post_create(forum, user_id, user_name, title, body, link, sensitive, language, save)
+        return joined_post_create(forum, user_id, user_name, title, body, link, sensitive, language, save, id)
     acc = community_account(forum)
     if not acc or not acc.get("enabled", 1):
         return None, (403, "errors.account_not_linked")
@@ -12242,11 +12377,11 @@ def community_post_create(forum, user_id, user_name, title, body, link, sensitiv
         object["url"] = url
     if body.strip():
         object["body"] = body
-    result = mochi.account.object.create(acc["id"], object, key=mochi.uid())
+    result = mochi.account.object.create(acc["id"], object, key=id)
     view = result.get("data") if result and type(result.get("data")) == "dict" else None
     if not view:
         return None, (502, "errors.community_unavailable")
-    post_id = community_post_store(forum, acc, view, user_id)
+    post_id = community_post_store(forum, acc, view, user_id, id)
     if not post_id:
         return None, (502, "errors.community_unavailable")
     mochi.db.execute("update posts set member=?, name=? where id=?", user_id, user_name, post_id)
@@ -12295,9 +12430,11 @@ def community_post_delete(forum, post, user_id):
     post_purge(forum["id"], post["id"], user_id)
     return {"forum": forum["id"]}, None
 
-def community_comment_create(forum, post_id, parent_id, user_id, user_name, body, save):
+def community_comment_create(forum, post_id, parent_id, user_id, user_name, body, save, id):
+    """A comment in a community through the account, kept here under id and
+    asked of the server under it as the key, as community_post_create does."""
     if is_joined(forum):
-        return joined_comment_create(forum, post_id, parent_id, user_id, user_name, body, save)
+        return joined_comment_create(forum, post_id, parent_id, user_id, user_name, body, save, id)
     acc = community_account(forum)
     if not acc or not acc.get("enabled", 1):
         return None, (403, "errors.account_not_linked")
@@ -12319,11 +12456,11 @@ def community_comment_create(forum, post_id, parent_id, user_id, user_name, body
         return None, failure
     if images:
         object["content"] = (body or "") + "\n\n" + "\n\n".join(["![" + alt.replace("]", "") + "](" + u + ")" for u, alt in images])
-    result = mochi.account.object.create(acc["id"], object, key=mochi.uid())
+    result = mochi.account.object.create(acc["id"], object, key=id)
     view = result.get("data") if result and type(result.get("data")) == "dict" else None
     if not view:
         return None, (502, "errors.community_unavailable")
-    comment_id = community_comment_store(forum, acc, post, view, user_id)
+    comment_id = community_comment_store(forum, acc, post, view, user_id, id=id)
     if not comment_id:
         return None, (502, "errors.community_unavailable")
     mochi.db.execute("update comments set member=?, name=? where id=?", user_id, user_name, comment_id)
@@ -14019,9 +14156,14 @@ def community_images(body, link, images):
         body = (body or "") + "\n\n" + "\n\n".join(["![" + alt.replace("]", "") + "](" + u + ")" for u, alt in images])
     return (body, link)
 
-def joined_post_create(forum, user_id, user_name, title, body, link, sensitive, language, save):
+def joined_post_create(forum, user_id, user_name, title, body, link, sensitive, language, save, id):
     """A post into a joined community: published from the account as a Page
-    addressed to the group, and kept here as the user's own."""
+    addressed to the group, and kept here under id as the user's own. The row
+    is written before the account publishes, which names the post by it. A
+    resend can come at once, while the publish is still under way (a client
+    sends again as soon as its connection drops), and is told to wait
+    (creating); a publish that fails deletes the row, so a resend after it
+    makes the post afresh."""
     acc = joined_account(forum)
     if not acc or not acc.get("enabled", 1):
         return None, (403, "errors.account_not_linked")
@@ -14031,7 +14173,7 @@ def joined_post_create(forum, user_id, user_name, title, body, link, sensitive, 
     body, link = community_images(body, link, images)
     if not mochi.text.valid(body, "text"):
         return None, (400, "errors.invalid_body")
-    post_id = mochi.uid()
+    post_id = id
     now = mochi.time.now()
     card = link_card(link)
     mochi.db.execute("insert into posts ( id, forum, member, name, title, body, status, created, updated, url, thumbnail, embed, sensitive, language ) values ( ?, ?, ?, ?, ?, ?, 'approved', ?, ?, ?, ?, ?, ?, ? )",
@@ -14079,9 +14221,12 @@ def joined_post_delete(forum, post, user_id):
     post_purge(forum["id"], post["id"], user_id)
     return {"forum": forum["id"]}, None
 
-def joined_comment_create(forum, post_id, parent_id, user_id, user_name, body, save):
+def joined_comment_create(forum, post_id, parent_id, user_id, user_name, body, save, id):
     """A comment in a joined community: a Note from the account in reply to
-    the post's or the parent's record, kept here as the user's own."""
+    the post's or the parent's record, kept here under id as the user's own.
+    The row comes before the publish, as in joined_post_create: a resend
+    while the publish is under way is told to wait, and a publish that fails
+    deletes the row."""
     acc = joined_account(forum)
     if not acc or not acc.get("enabled", 1):
         return None, (403, "errors.account_not_linked")
@@ -14101,7 +14246,7 @@ def joined_comment_create(forum, post_id, parent_id, user_id, user_name, body, s
         return None, failure
     if images:
         body = (body or "") + "\n\n" + "\n\n".join(["![" + alt.replace("]", "") + "](" + u + ")" for u, alt in images])
-    comment_id = mochi.uid()
+    comment_id = id
     now = mochi.time.now()
     mochi.db.execute("insert into comments ( id, forum, post, parent, member, name, body, status, created ) values ( ?, ?, ?, ?, ?, ?, ?, 'approved', ? )",
         comment_id, forum["id"], post_id, parent_id or "", user_id, user_name, body, now)

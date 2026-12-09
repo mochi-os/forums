@@ -101,3 +101,46 @@ describe('forumsApi uploads give up on a connection gone silent', () => {
     expect(post.mock.calls[0][2]).toMatchObject({ idle: STALL })
   })
 })
+
+// A create sent under an id is safe to send again, the server answering a
+// repeat with what the first made: it sends the id, and waits for its answer
+// no longer than STALL. So is an edit that adds no files.
+describe('forumsApi creates send their id', () => {
+  const id = '0123456789abcdef0123456789abcdef'
+
+  beforeEach(() => {
+    post.mockReset()
+    post.mockResolvedValue({ data: {} })
+  })
+
+  it('createPost', async () => {
+    await forumsApi.createPost({ forum: 'f', title: 't', body: 'b', id })
+    const [, form, config] = post.mock.calls[0]
+    expect((form as FormData).get('id')).toBe(id)
+    expect(config).toMatchObject({ idle: STALL, answer: STALL })
+  })
+
+  it('createComment', async () => {
+    await forumsApi.createComment({ forum: 'f', post: 'p', body: 'b', id })
+    const [, form, config] = post.mock.calls[0]
+    expect((form as FormData).get('id')).toBe(id)
+    expect(config).toMatchObject({ idle: STALL, answer: STALL })
+  })
+
+  it('editPost with no new files bounds its answer', async () => {
+    await forumsApi.editPost({ forum: 'f', post: 'p', title: 't', body: 'b' })
+    expect(post.mock.calls[0][2]).toMatchObject({ idle: STALL, answer: STALL })
+  })
+
+  // Sent again, an edit that adds files would add them twice.
+  it('editPost with new files waits for its answer', async () => {
+    await forumsApi.editPost({
+      forum: 'f',
+      post: 'p',
+      title: 't',
+      body: 'b',
+      attachments: [new File(['bytes'], 'a.png')],
+    })
+    expect(post.mock.calls[0][2].answer).toBeUndefined()
+  })
+})

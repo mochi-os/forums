@@ -5,7 +5,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { CreatePostDialog } from './create-post-dialog'
@@ -17,6 +17,21 @@ beforeAll(() => {
   Element.prototype.releasePointerCapture ??= () => {}
   Element.prototype.scrollIntoView ??= () => {}
 })
+
+// The form's packages load once, here, rather than in the first test to open
+// the dialog, whose 5 seconds they would otherwise spend.
+beforeAll(() => import('./create-post-form-packages'), 60_000)
+
+// Pasted rather than typed: typing re-renders the form once a character, and
+// what these tests send does not depend on how it was entered.
+async function fill(
+  user: ReturnType<typeof userEvent.setup>,
+  field: HTMLElement,
+  text: string
+) {
+  await user.click(field)
+  await user.paste(text)
+}
 
 function renderDialog(
   onCreate = vi.fn(),
@@ -49,11 +64,14 @@ describe('CreatePostDialog marks', () => {
     const user = userEvent.setup()
     const onCreate = renderDialog()
     // The form loads when the dialog first opens
-    await user.type(await screen.findByLabelText('Title'), 'A title')
-    await user.type(screen.getByLabelText('Content'), 'A body')
+    await fill(user, await screen.findByLabelText('Title'), 'A title')
+    await fill(user, screen.getByLabelText('Content'), 'A body')
     await user.click(screen.getByRole('switch', { name: 'Sensitive' }))
     await user.click(screen.getByRole('combobox', { name: 'Language' }))
-    await user.click(await screen.findByRole('option', { name: 'Français' }))
+    // Within the list, by its text: a role query by name works out the name
+    // of each of the hundred languages, which takes a second.
+    const languages = await screen.findByRole('listbox')
+    await user.click(within(languages).getByText('Français'))
     await user.click(screen.getByRole('button', { name: 'Publish post' }))
 
     expect(onCreate).toHaveBeenCalledTimes(1)
@@ -70,8 +88,8 @@ describe('CreatePostDialog marks', () => {
     const user = userEvent.setup()
     const onCreate = renderDialog()
     // The form loads when the dialog first opens
-    await user.type(await screen.findByLabelText('Title'), 'A title')
-    await user.type(screen.getByLabelText('Content'), 'A body')
+    await fill(user, await screen.findByLabelText('Title'), 'A title')
+    await fill(user, screen.getByLabelText('Content'), 'A body')
     await user.click(screen.getByRole('button', { name: 'Publish post' }))
 
     expect(onCreate.mock.calls[0][0].sensitive).toBeUndefined()
