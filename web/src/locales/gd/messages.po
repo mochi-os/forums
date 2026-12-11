@@ -57,9 +57,25 @@ msgstr "(thusa)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[gun shuidheachadh]"
+
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {frithealaichean bacte: {blocks}} two {frithealaichean bacte: {blocks}} few {frithealaichean bacte: {blocks}} other {frithealaichean bacte: {blocks}}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {coimhearsnachdan: {communities}} two {coimhearsnachdan: {communities}} few {coimhearsnachdan: {communities}} other {coimhearsnachdan: {communities}}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {postaichean air an sàbhaladh: {saved}} two {postaichean air an sàbhaladh: {saved}} few {postaichean air an sàbhaladh: {saved}} other {postaichean air an sàbhaladh: {saved}}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -76,7 +92,7 @@ msgstr "{0, plural, one {# phost ùr} two {# phost ùr} few {# postaichean ùra}
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, one {# toradh} two {# thoradh} few {# toraidhean} other {# toradh}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedPosts.size + selectedComments.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -122,10 +138,6 @@ msgstr "{count, plural, one {#sea} other {#sea}}"
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{day}, {from} to {to}"
 msgstr "{day}, {from} gu {to}"
-
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "Ainm {entityLabel}"
 
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -386,7 +398,6 @@ msgstr "Na beachdan uile"
 msgid "All day"
 msgstr "Fad an latha"
 
-#: src/components/layout/data/sidebar-data.ts
 #: src/components/layout/forums-layout.tsx
 msgid "All forums"
 msgstr "Na fòraman uile"
@@ -399,10 +410,6 @@ msgstr "Tha a h-uile post agus beachd air an sgrùdadh"
 msgid "All replies"
 msgstr "Gach freagairt"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "Ceadaich do dhuine sam bith {entityLabel} a lorg"
-
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Allow anyone to search for forum"
 msgstr "Ceadaich do dhuine sam bith fòram a lorg"
@@ -414,6 +421,11 @@ msgstr "Ceadaich seòrsachadh a rèir"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Also posted in"
 msgstr "Air a phostadh cuideachd ann an"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "Òmar"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -597,11 +609,15 @@ msgstr "Bratach air ùrachadh"
 msgid "Binary file not shown"
 msgstr "Cha dèid am faidhle dà-fhillte a shealltainn"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "Dubh"
+
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Block"
 msgstr "Bac"
 
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "Bac {name}"
@@ -618,6 +634,10 @@ msgstr "Bac an t-ùghdar"
 #: src/components/options-menu.tsx
 msgid "Block community"
 msgstr "Bac a' choimhearsnachd"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "Bac ball"
 
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -645,6 +665,11 @@ msgstr "Chaidh seòladaireachd gu ceangal neo-earbsach a bhacadh"
 msgid "Blocks"
 msgstr "Blocaichean"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "Gorm"
+
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
 msgstr "Bòrd"
@@ -662,12 +687,12 @@ msgstr "Dath na crìche"
 msgid "Browser notifications"
 msgstr "Brathan brabhsair"
 
-#. placeholder {0}: report.author_name ?? t`Unknown`
+#. placeholder {0}: report.author_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "by {0}"
 msgstr "le {0}"
 
-#. placeholder {0}: restriction.moderator_name ?? restriction.moderator
+#. placeholder {0}: restriction.moderator_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "By {0}"
 msgstr "Le {0}"
@@ -783,9 +808,15 @@ msgstr "Tagh àm"
 msgid "Choose language"
 msgstr "Tagh cànan"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Clas"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -794,7 +825,6 @@ msgstr "Tagh cànan"
 msgid "Clear"
 msgstr "Falamhaich"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: src/features/forums/pages/saved-page.tsx
 #: src/features/forums/pages/saved-page.tsx
 msgid "Clear all"
@@ -823,13 +853,9 @@ msgstr "Dùin"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "Dùin an t-seòladaireachd"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "Dùin am panail"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -998,10 +1024,6 @@ msgstr "Cha deach an t-susbaint a lorg."
 msgid "Content not modified"
 msgstr "Cha deach susbaint atharrachadh"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "Fiosrachadh agus mion-fhiosrachadh co-theacsail."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "Lean air adhart"
@@ -1105,10 +1127,6 @@ msgstr "Cha b' urrainn dearbhadh leis a' chunntas sin. Feuch ris a-rithist."
 msgid "Create"
 msgstr "Cruthaich"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "Cruthaich {entityLabel}"
-
 #: src/features/forums/components/forum-overview.tsx
 msgid "Create a new forum"
 msgstr "Cruthaich fòram ùr"
@@ -1118,6 +1136,7 @@ msgid "Create a new post"
 msgstr "Cruthaich post ùr"
 
 #: src/components/layout/forums-layout.tsx
+#: src/features/forums/components/create-forum-dialog.tsx
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Create forum"
 msgstr "Cruthaich fòram"
@@ -1140,14 +1159,15 @@ msgstr "Chaidh {field} a chruthachadh"
 msgid "Creating forum..."
 msgstr "A' cruthachadh fòraim..."
 
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "An t-àite làithreach"
-
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "Gnàthaichte"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "Saidhean"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1286,10 +1306,6 @@ msgstr "Tuairisgeul"
 msgid "Details (required)"
 msgstr "Mion-fhiosrachadh (riatanach)"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "Pannal mion-fhiosrachaidh"
-
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1337,6 +1353,11 @@ msgstr "Leig seachad"
 msgid "Dismiss banner"
 msgstr "Leig seachad a' bhratach"
 
+#: src/routes/_authenticated/$forum_.moderation.tsx
+msgctxt "report outcome"
+msgid "Dismissed"
+msgstr "Air leigeil seachad"
+
 #: ../../../lib/web/src/components/ui/sidebar.tsx
 msgid "Displays the mobile sidebar."
 msgstr "Seallaidh am bàr-thaobh fòn-làimhe."
@@ -1364,6 +1385,10 @@ msgstr "Luchdaich a-nuas"
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Download failed"
 msgstr "Dh’fhàillig an luchdadh a-nuas"
+
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Dùblaichte le"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -1509,7 +1534,12 @@ msgstr "Cha b' urrainn copaigeadh"
 msgid "Failed to create forum"
 msgstr "Cha b' urrainn am fòram a chruthachadh"
 
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Cha b' urrainn nì a chruthachadh"
+
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "Cha b' urrainn ceangal a chruthachadh"
@@ -1542,10 +1572,6 @@ msgstr "Cha b' urrainn tòcan RSS fhaighinn"
 msgid "Failed to load"
 msgstr "Cha b' urrainn luchdadh"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load access rules"
-msgstr "Cha b' urrainn riaghailtean inntrigidh a luchdadh"
-
 #: ../../../lib/web/src/components/banner-section.tsx
 msgid "Failed to load banner"
 msgstr "Dh'fhàillig luchdachadh na brataich"
@@ -1555,17 +1581,9 @@ msgstr "Dh'fhàillig luchdachadh na brataich"
 msgid "Failed to load forum"
 msgstr "Cha b' urrainn am fòram a luchdadh"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load forum settings"
-msgstr "Cha b' urrainn roghainnean an fhòraim a luchdadh"
-
 #: src/routes/_authenticated/index.tsx
 msgid "Failed to load forums"
 msgstr "Cha b' urrainn na fòraman a luchdadh"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load groups"
-msgstr "Cha b' urrainn na buidhnean a luchdadh"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "Failed to load history"
@@ -1581,22 +1599,6 @@ msgstr "Dh'fhàillig luchdachadh an deilbh"
 msgid "Failed to load item"
 msgstr "Cha b' urrainn an nì a luchdadh"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load members"
-msgstr "Cha b' urrainn na buill a luchdadh"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation log"
-msgstr "Cha b' urrainn loga na maoir-ùghdarrais a luchdadh"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation queue"
-msgstr "Cha b' urrainn ciudha na maoir-ùghdarrais a luchdadh"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load moderation settings"
-msgstr "Cha b' urrainn roghainnean na maoir-ùghdarrais a luchdadh"
-
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "Failed to load notification categories"
 msgstr "Cha b' urrainn roinnean-seòrsa nam brathan a luchdadh"
@@ -1609,14 +1611,6 @@ msgstr "Cha b' urrainn na brodaidhean a luchdadh"
 #: src/features/forums/components/recommended-forums.tsx
 msgid "Failed to load recommended forums"
 msgstr "Cha b' urrainn na fòraman molta a luchdadh"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load reports"
-msgstr "Cha b' urrainn na h-aithrisean a luchdadh"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load restrictions"
-msgstr "Cha b' urrainn na cuingealachaidhean a luchdadh"
 
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Failed to load video"
@@ -1691,10 +1685,6 @@ msgstr "Cha b' urrainn am brodadh a shàbhaladh"
 #: src/features/forums/components/inline-forum-search.tsx
 msgid "Failed to search forums"
 msgstr "Cha b' urrainn na fòraman a shireadh"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to search users"
-msgstr "Cha b' urrainn na cleachdaichean a shireadh"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Failed to set access level"
@@ -1779,10 +1769,6 @@ msgstr "Còmhnard"
 msgid "Follow thread"
 msgstr "Lean an snàithlean"
 
-#: src/features/forums/components/create-forum-dialog.tsx
-msgid "forum"
-msgstr "fòram"
-
 #: src/features/forums/components/forum-gone.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -1860,6 +1846,11 @@ msgstr "On ùrlar"
 msgid "Go back"
 msgstr "Air ais"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "Uaine"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "Buidheann"
@@ -1883,6 +1874,10 @@ msgstr "Sàrachadh"
 msgid "Hate speech"
 msgstr "Cainnt fuath"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "Còd heicsa"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "Eachdraidh"
@@ -1899,6 +1894,8 @@ msgid "Hot"
 msgstr "Teth"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1919,19 +1916,13 @@ msgstr "Ìmpireach"
 msgid "Import settings"
 msgstr "Ion-phortaich roghainnean"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Air an ion-phortadh – coimhearsnachdan: {0}, frithealaichean bacte: {1}, postaichean air an sàbhaladh: {2}"
+msgid "Imported {imported}"
+msgstr "Air an ion-phortadh – {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Air an ion-phortadh gu ruige seo – coimhearsnachdan: {0}, frithealaichean bacte: {1}, postaichean air an sàbhaladh: {2}; thig an còrr an ceann greis"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Air an ion-phortadh gu ruige seo – {imported}; thig an còrr an ceann greis"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"
@@ -2008,6 +1999,10 @@ msgstr "Mòr"
 msgid "Layout"
 msgstr "Cruth"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Litrichean, àireamhan, tàthanan is fo-loidhnichean a-mhàin"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Litrichean, àireamhan, beàrnan, tàthanan is slaisichean a-mhàin"
@@ -2023,6 +2018,8 @@ msgid "Link"
 msgstr "Ceangal"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Ceanglaichean"
@@ -2120,6 +2117,7 @@ msgid "Members"
 msgstr "Buill"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "Clàr-taice"
 
@@ -2175,6 +2173,11 @@ msgstr "DiLuain"
 msgid "Month"
 msgstr "Mìos"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Barrachd ghnìomhan"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -2185,6 +2188,11 @@ msgstr "Barrachd roghainnean"
 msgctxt "sort order"
 msgid "Most comments"
 msgstr "As motha de bheachdan"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Gluais gu"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2226,6 +2234,7 @@ msgstr "Air a thostachadh"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Name"
 msgstr "Ainm"
@@ -2268,7 +2277,6 @@ msgstr "As ùire"
 msgid "New game"
 msgstr "Geama ùr"
 
-#: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -2395,10 +2403,6 @@ msgstr "Gun chuingealachaidhean"
 msgid "No results found"
 msgstr "Cha deach toradh a lorg"
 
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "No results found."
-msgstr "Cha deach toraidhean a lorg."
-
 #: ../../../lib/web/src/components/timezone-select.tsx
 msgid "No time zone found."
 msgstr "Cha deach roinn-tìde a lorg."
@@ -2427,6 +2431,7 @@ msgstr "Gun shealladh"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2506,10 +2511,6 @@ msgctxt "sort order"
 msgid "Old"
 msgstr "As sine"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "Air"
-
 #. placeholder {0}: comment.attachment_name
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "On image: {0}"
@@ -2536,7 +2537,6 @@ msgstr "Fosgail na gnìomhan"
 msgid "Open menu"
 msgstr "Fosgail an clàr-taice"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "Fosgail seòladaireachd"
@@ -2567,6 +2567,11 @@ msgstr "Ainm na roghainn"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "Roghainnean"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "Orains"
 
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 #: src/features/forums/components/report-dialog.tsx
@@ -2639,6 +2644,11 @@ msgstr "Dealbhan is videothan"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Pin"
 msgstr "Prìnich"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "Pinc"
 
 #: src/features/forums/components/thread/thread-content.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
@@ -2776,6 +2786,10 @@ msgid "Processing…"
 msgstr "'Ga phròiseasadh…"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "Chaidh an t-iarrtas ath-shuidheachadh chun a' bhun-tuiteamais"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
 msgstr "Chaidh an t-iarrtas a shàbhaladh"
 
@@ -2819,10 +2833,9 @@ msgstr "Ath-chlàraich na pasgairean agad air an fhrithealaiche seo"
 msgid "Reason:"
 msgstr "Adhbhar:"
 
-#. placeholder {0}: entry.reason
 #: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Reason: {0}"
-msgstr "Adhbhar: {0}"
+msgid "Reason: {reason}"
+msgstr "Adhbhar: {reason}"
 
 #: ../../../lib/web/src/components/search-entity-page.tsx
 msgid "Recommended"
@@ -2843,6 +2856,11 @@ msgstr "Dh'fhàillig an clàradh. Feuch ris a-rithist."
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Recording produced no audio"
 msgstr "Chan eil fuaim sam bith san chlàradh"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "Dearg"
 
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
@@ -2890,6 +2908,7 @@ msgstr "Cuimhneachan"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
@@ -2902,14 +2921,7 @@ msgstr "Cuimhneachan"
 msgid "Remove"
 msgstr "Thoir air falbh"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "Thoir an criathrag {0} air falbh"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2957,6 +2969,10 @@ msgstr "Thoir an nì air falbh"
 msgid "Remove link"
 msgstr "Thoir an ceangal air falbh"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "Thoir am ball air falbh"
+
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Remove post"
 msgstr "Thoir am post air falbh"
@@ -2968,6 +2984,7 @@ msgstr "Thoir am fòram seo air falbh on bhàr-thaobh agad."
 #: src/features/forums/components/post-card.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Removed"
 msgstr "Air a thoirt air falbh"
@@ -3016,6 +3033,7 @@ msgstr "Freagairtean dhut"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -3024,7 +3042,6 @@ msgid "Reply"
 msgstr "Freagair"
 
 #. placeholder {0}: comment.name
-#. placeholder {0}: comment.name || comment.author
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 msgid "Reply to {0}"
@@ -3052,7 +3069,7 @@ msgstr "Chaidh an aithisg fhuasgladh"
 msgid "Report submitted"
 msgstr "Chaidh an aithisg a chur a-steach"
 
-#. placeholder {0}: report.reporter_name ?? report.reporter
+#. placeholder {0}: report.reporter_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Reported by {0}"
 msgstr "Air aithris le {0}"
@@ -3161,12 +3178,9 @@ msgid "RSS access revoked"
 msgstr "Chaidh inntrigeadh RSS a chùl-ghairm"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "Sruth RSS"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "Chaidh URL RSS a lethbhreacadh dhan stòr-bhòrd"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Saturday"
@@ -3223,12 +3237,10 @@ msgstr "Brodadh sgòraidh"
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/search-entity-page.tsx
-#: ../../../lib/web/src/components/search.tsx
 msgid "Search"
 msgstr "Lorg"
 
@@ -3454,6 +3466,11 @@ msgstr "A' soidhnigeadh a-mach..."
 msgid "Single line of text only"
 msgstr "Aon loidhne teacsa a-mhàin"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "Liath-sglèata"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
@@ -3578,6 +3595,11 @@ msgstr "Tagaichean"
 #: src/features/forums/pages/saved-page.tsx
 msgid "Tap the bookmark on any post to save it here for later."
 msgstr "Thoir gnogag air a' chomharra-lìn air post sam bith gus a shàbhaladh an seo airson às dèidh seo."
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr "Uaine-ghorm"
 
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
@@ -3740,13 +3762,6 @@ msgstr "Gu"
 msgid "Toggle section"
 msgstr "Toglaich an earrann"
 
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "Toglaich am bàr-taoibh"
-
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
 msgstr "Toglaich roghainnean seallaidh"
@@ -3788,10 +3803,6 @@ msgstr "Dimàirt"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Type"
 msgstr "Seòrsa"
-
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "Type a command or search"
-msgstr "Sgrìobh àithne no lorg"
 
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Type a message"
@@ -3837,15 +3848,26 @@ msgstr "Stàitean Aonaichte"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
 #: src/features/forums/components/forum-overview.tsx
 #: src/features/forums/pages/forums-list-page.tsx
+msgid "Unknown"
+msgstr "Neo-aithnichte"
+
 #: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+msgctxt "person"
 msgid "Unknown"
 msgstr "Neo-aithnichte"
 
@@ -3987,6 +4009,11 @@ msgstr "Seall an dealbh air a bheil am beachd seo"
 msgid "Violence"
 msgstr "Fòirneart"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr "Bascuinn"
+
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Voice recording is not supported in this browser"
 msgstr "Chan eil taic ri clàradh gutha sa bhrabhsair seo"
@@ -4001,7 +4028,6 @@ msgid "Watch"
 msgstr "Cum sùil"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "Air a chumail sùil air"
 
@@ -4017,6 +4043,11 @@ msgstr "Chuir sinn còd dearbhaidh gu <0>{0}</0>. Cuir a-steach an còd gu h-ìo
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "Diciadain"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "Geal"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Window duration"

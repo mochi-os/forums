@@ -4,9 +4,10 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 
 {
-	"version": "9.2",
+	"version": "9.4",
 	"label": "app.name",
 	"classes": ["forum"],
+	"domains": ["forum"],
 	"paths": [
 		"forums"
 	],
@@ -34,8 +35,8 @@
 		// account, served at its id.
 		"activitypub/object": {"function": "function_activitypub_object"},
 		// A person's posts and comments across the forums held here, for the
-		// people app's profile (phase 21).
-		"history": {"function": "function_history"},
+		// people app's profile (phase 21): only what the public forums show.
+		"history": {"function": "function_history", "open": true},
 		// What core's Lemmy interface asks of the forums a hosted fediverse
 		// account takes part in (phase 28).
 		"lemmy/communities": {"function": "function_lemmy_communities"},
@@ -73,10 +74,10 @@
 		"lemmy/replies": {"function": "function_lemmy_replies"},
 		"lemmy/mentions": {"function": "function_lemmy_mentions"}
 	},
-	"require": {"version": {"minimum": "2.0.19"}},
+	"require": {"version": {"minimum": "2.0.26"}},
 
 	"database": {
-		"schema": 20,
+		"schema": 23,
 		"file": "forums.db",
 		"create": {"function": "database_create"},
 		"upgrade": {"function": "database_upgrade"}
@@ -127,7 +128,7 @@
 		":forum/-/banner/set": {"function": "action_banner_set"},
 		":forum/-/sensitive/set": {"function": "action_sensitive_set"},
 		":forum/-/:post": {"function": "action_post_view", "public": true, "read": true},
-		":forum/-/:post/tags": {"function": "action_tags_list", "public": true},
+		":forum/-/:post/tags": {"function": "action_tags_list", "public": true, "read": true},
 		":forum/-/:post/tags/add": {"function": "action_tags_add"},
 		":forum/-/:post/tags/remove": {"function": "action_tags_remove"},
 		":forum/-/:post/create": {"function": "action_comment_create"},
@@ -230,6 +231,7 @@
 		"comment/status": {"function": "event_comment_status_event"},
 		"member/notify": {"function": "event_member_notify"},
 		"access/granted": {"function": "event_access_granted"},
+		"access/relayed": {"function": "event_access_relayed"},
 		"post/submit": {"function": "event_post_submit_event"},
 		"post/update": {"function": "event_post_update_event"},
 		"post/vote": {"function": "event_post_vote_event"},

@@ -57,9 +57,25 @@ msgstr "(вие)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[не е поставено]"
+
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} блокирање} other {{blocks} блокирања}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} заедница} other {{communities} заедници}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} зачувана објава} other {{saved} зачувани објави}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -76,7 +92,7 @@ msgstr "{0, plural, one {# нова објава} other {# нови објави
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, one {# резултат} other {# резултати}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedPosts.size + selectedComments.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -122,10 +138,6 @@ msgstr "{count, plural, one {#нед} other {#нед}}"
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{day}, {from} to {to}"
 msgstr "{day}, {from} до {to}"
-
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "Име на {entityLabel}"
 
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -386,7 +398,6 @@ msgstr "Сите коментари"
 msgid "All day"
 msgstr "Цел ден"
 
-#: src/components/layout/data/sidebar-data.ts
 #: src/components/layout/forums-layout.tsx
 msgid "All forums"
 msgstr "Сите форуми"
@@ -399,10 +410,6 @@ msgstr "Сите објави и коментари се прегледани"
 msgid "All replies"
 msgstr "Сите одговори"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "Дозволи секој да пребарува {entityLabel}"
-
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Allow anyone to search for forum"
 msgstr "Дозволи на секого да пребарува форум"
@@ -414,6 +421,11 @@ msgstr "Дозволи подредување според"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Also posted in"
 msgstr "Објавено и во"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "Килибарна"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -597,11 +609,15 @@ msgstr "Банерот е ажуриран"
 msgid "Binary file not shown"
 msgstr "Бинарната датотека не е прикажана"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "Црна"
+
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Block"
 msgstr "Блокирај"
 
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "Блокирај {name}"
@@ -618,6 +634,10 @@ msgstr "Блокирај го авторот"
 #: src/components/options-menu.tsx
 msgid "Block community"
 msgstr "Блокирај ја заедницата"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "Блокирај член"
 
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -645,6 +665,11 @@ msgstr "Блокирана навигација до недоверлива вр
 msgid "Blocks"
 msgstr "Блокови"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "Сина"
+
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
 msgstr "Табла"
@@ -662,12 +687,12 @@ msgstr "Боја на раб"
 msgid "Browser notifications"
 msgstr "Известувања во прелистувач"
 
-#. placeholder {0}: report.author_name ?? t`Unknown`
+#. placeholder {0}: report.author_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "by {0}"
 msgstr "од {0}"
 
-#. placeholder {0}: restriction.moderator_name ?? restriction.moderator
+#. placeholder {0}: restriction.moderator_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "By {0}"
 msgstr "Од {0}"
@@ -783,9 +808,15 @@ msgstr "Изберете време"
 msgid "Choose language"
 msgstr "Избери јазик"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Класа"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -794,7 +825,6 @@ msgstr "Избери јазик"
 msgid "Clear"
 msgstr "Исчисти"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: src/features/forums/pages/saved-page.tsx
 #: src/features/forums/pages/saved-page.tsx
 msgid "Clear all"
@@ -823,13 +853,9 @@ msgstr "Затвори"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "Затвори навигација"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "Затвори панел"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -998,10 +1024,6 @@ msgstr "Содржината не е пронајдена."
 msgid "Content not modified"
 msgstr "Содржината не е изменета"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "Контекстуални информации и детали."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "Продолжи"
@@ -1105,10 +1127,6 @@ msgstr "Не успеа верификацијата со таа сметка. �
 msgid "Create"
 msgstr "Создај"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "Создај {entityLabel}"
-
 #: src/features/forums/components/forum-overview.tsx
 msgid "Create a new forum"
 msgstr "Создај нов форум"
@@ -1118,6 +1136,7 @@ msgid "Create a new post"
 msgstr "Создај нова објава"
 
 #: src/components/layout/forums-layout.tsx
+#: src/features/forums/components/create-forum-dialog.tsx
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Create forum"
 msgstr "Создај форум"
@@ -1140,14 +1159,15 @@ msgstr "Создадено {field}"
 msgid "Creating forum..."
 msgstr "Се создава форум..."
 
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "Тековна локација"
-
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "Прилагодено"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "Цијан"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1286,10 +1306,6 @@ msgstr "Опис"
 msgid "Details (required)"
 msgstr "Детали (задолжителни)"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "Панел со детали"
-
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1337,6 +1353,11 @@ msgstr "Отфрли"
 msgid "Dismiss banner"
 msgstr "Отфрли банер"
 
+#: src/routes/_authenticated/$forum_.moderation.tsx
+msgctxt "report outcome"
+msgid "Dismissed"
+msgstr "Отфрлено"
+
 #: ../../../lib/web/src/components/ui/sidebar.tsx
 msgid "Displays the mobile sidebar."
 msgstr "Ја прикажува мобилната странична лента."
@@ -1364,6 +1385,10 @@ msgstr "Преземи"
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Download failed"
 msgstr "Преземањето не успеа"
+
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Дуплицирано од"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -1509,7 +1534,12 @@ msgstr "Неуспешно копирање"
 msgid "Failed to create forum"
 msgstr "Не успеа создавањето на форумот"
 
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Неуспешно креирање на ставка"
+
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "Неуспешно креирање на врска"
@@ -1542,10 +1572,6 @@ msgstr "Неуспешно добивање на RSS токен"
 msgid "Failed to load"
 msgstr "Неуспешно вчитување"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load access rules"
-msgstr "Неуспешно вчитување на правила за пристап"
-
 #: ../../../lib/web/src/components/banner-section.tsx
 msgid "Failed to load banner"
 msgstr "Не успеа вчитувањето на банерот"
@@ -1555,17 +1581,9 @@ msgstr "Не успеа вчитувањето на банерот"
 msgid "Failed to load forum"
 msgstr "Неуспешно вчитување на форум"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load forum settings"
-msgstr "Неуспешно вчитување на поставки за форум"
-
 #: src/routes/_authenticated/index.tsx
 msgid "Failed to load forums"
 msgstr "Неуспешно вчитување на форуми"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load groups"
-msgstr "Неуспешно вчитување на групи"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "Failed to load history"
@@ -1581,22 +1599,6 @@ msgstr "Не успеа вчитувањето на сликата"
 msgid "Failed to load item"
 msgstr "Неуспешно вчитување на ставка"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load members"
-msgstr "Неуспешно вчитување на членови"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation log"
-msgstr "Неуспешно вчитување на дневник за модерација"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation queue"
-msgstr "Неуспешно вчитување на редица за модерација"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load moderation settings"
-msgstr "Неуспешно вчитување на поставки за модерација"
-
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "Failed to load notification categories"
 msgstr "Неуспешно вчитување на категориите известувања"
@@ -1609,14 +1611,6 @@ msgstr "Неуспешно вчитување на промптовите"
 #: src/features/forums/components/recommended-forums.tsx
 msgid "Failed to load recommended forums"
 msgstr "Неуспешно вчитување на препорачани форуми"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load reports"
-msgstr "Неуспешно вчитување на пријави"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load restrictions"
-msgstr "Неуспешно вчитување на ограничувања"
 
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Failed to load video"
@@ -1691,10 +1685,6 @@ msgstr "Неуспешно зачувување на промпт"
 #: src/features/forums/components/inline-forum-search.tsx
 msgid "Failed to search forums"
 msgstr "Неуспешно пребарување на форуми"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to search users"
-msgstr "Неуспешно пребарување на корисници"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Failed to set access level"
@@ -1779,10 +1769,6 @@ msgstr "Рамна"
 msgid "Follow thread"
 msgstr "Следи ја темата"
 
-#: src/features/forums/components/create-forum-dialog.tsx
-msgid "forum"
-msgstr "форум"
-
 #: src/features/forums/components/forum-gone.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -1860,6 +1846,11 @@ msgstr "Од темата"
 msgid "Go back"
 msgstr "Назад"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "Зелена"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "Група"
@@ -1883,6 +1874,10 @@ msgstr "Малтретирање"
 msgid "Hate speech"
 msgstr "Говор на омраза"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "Хексадецимален код"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "Историја"
@@ -1899,6 +1894,8 @@ msgid "Hot"
 msgstr "Жешко"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1919,19 +1916,13 @@ msgstr "Имперски"
 msgid "Import settings"
 msgstr "Увези поставки"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Увезени: заедници {0}, блокирања {1}, зачувани објави {2}"
+msgid "Imported {imported}"
+msgstr "Увезени: {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Досега увезени: заедници {0}, блокирања {1}, зачувани објави {2}; останатите следуваат"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Досега увезени: {imported}; останатите следуваат"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"
@@ -2008,6 +1999,10 @@ msgstr "Големо"
 msgid "Layout"
 msgstr "Распоред"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Само букви, бројки, цртички и долни црти"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Само букви, бројки, празни места, цртички и коси црти"
@@ -2023,6 +2018,8 @@ msgid "Link"
 msgstr "Врска"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Врски"
@@ -2120,6 +2117,7 @@ msgid "Members"
 msgstr "Членови"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "Мени"
 
@@ -2175,6 +2173,11 @@ msgstr "Понеделник"
 msgid "Month"
 msgstr "Месец"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Повеќе дејства"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -2185,6 +2188,11 @@ msgstr "Повеќе опции"
 msgctxt "sort order"
 msgid "Most comments"
 msgstr "Најмногу коментари"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Премести во"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2226,6 +2234,7 @@ msgstr "Заглушен"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Name"
 msgstr "Име"
@@ -2268,7 +2277,6 @@ msgstr "Најново"
 msgid "New game"
 msgstr "Нова игра"
 
-#: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -2395,10 +2403,6 @@ msgstr "Без ограничувања"
 msgid "No results found"
 msgstr "Не се пронајдени резултати"
 
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "No results found."
-msgstr "Не се пронајдени резултати."
-
 #: ../../../lib/web/src/components/timezone-select.tsx
 msgid "No time zone found."
 msgstr "Не е пронајдена временска зона."
@@ -2427,6 +2431,7 @@ msgstr "Нема прегледи"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2506,10 +2511,6 @@ msgctxt "sort order"
 msgid "Old"
 msgstr "Најстари"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "Вклучено"
-
 #. placeholder {0}: comment.attachment_name
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "On image: {0}"
@@ -2536,7 +2537,6 @@ msgstr "Отвори дејства"
 msgid "Open menu"
 msgstr "Отвори мени"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "Отвори навигација"
@@ -2567,6 +2567,11 @@ msgstr "Име на опцијата"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "Опции"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "Портокалова"
 
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 #: src/features/forums/components/report-dialog.tsx
@@ -2639,6 +2644,11 @@ msgstr "Фотографии и видеа"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Pin"
 msgstr "Закачи"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "Розова"
 
 #: src/features/forums/components/thread/thread-content.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
@@ -2776,6 +2786,10 @@ msgid "Processing…"
 msgstr "Се обработува…"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "Поттикот е ресетиран на стандардно"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
 msgstr "Поттикот е зачуван"
 
@@ -2819,10 +2833,9 @@ msgstr "Повторно регистрирајте ги вашите клуче
 msgid "Reason:"
 msgstr "Причина:"
 
-#. placeholder {0}: entry.reason
 #: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Reason: {0}"
-msgstr "Причина: {0}"
+msgid "Reason: {reason}"
+msgstr "Причина: {reason}"
 
 #: ../../../lib/web/src/components/search-entity-page.tsx
 msgid "Recommended"
@@ -2843,6 +2856,11 @@ msgstr "Снимањето не успеа. Обидете се повторно
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Recording produced no audio"
 msgstr "Снимката не содржи звук"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "Црвена"
 
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
@@ -2890,6 +2908,7 @@ msgstr "Потсетник"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
@@ -2902,14 +2921,7 @@ msgstr "Потсетник"
 msgid "Remove"
 msgstr "Отстрани"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "Отстрани филтер за {0}"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2957,6 +2969,10 @@ msgstr "Отстрани ставка"
 msgid "Remove link"
 msgstr "Отстрани врска"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "Отстрани член"
+
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Remove post"
 msgstr "Отстрани објава"
@@ -2968,6 +2984,7 @@ msgstr "Отстрани го овој форум од вашата страни
 #: src/features/forums/components/post-card.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Removed"
 msgstr "Отстрането"
@@ -3016,6 +3033,7 @@ msgstr "Одговори до вас"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -3024,7 +3042,6 @@ msgid "Reply"
 msgstr "Одговори"
 
 #. placeholder {0}: comment.name
-#. placeholder {0}: comment.name || comment.author
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 msgid "Reply to {0}"
@@ -3052,7 +3069,7 @@ msgstr "Извештајот е разрешен"
 msgid "Report submitted"
 msgstr "Извештајот е поднесен"
 
-#. placeholder {0}: report.reporter_name ?? report.reporter
+#. placeholder {0}: report.reporter_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Reported by {0}"
 msgstr "Пријавено од {0}"
@@ -3161,12 +3178,9 @@ msgid "RSS access revoked"
 msgstr "RSS пристапот е отповикан"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "RSS канал"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "RSS URL е копиран во клипборд"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Saturday"
@@ -3223,12 +3237,10 @@ msgstr "Промпт за оценување"
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/search-entity-page.tsx
-#: ../../../lib/web/src/components/search.tsx
 msgid "Search"
 msgstr "Барај"
 
@@ -3454,6 +3466,11 @@ msgstr "Се одјавувате..."
 msgid "Single line of text only"
 msgstr "Само една линија на текст"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "Шкрилесто сива"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
@@ -3578,6 +3595,11 @@ msgstr "Ознаки"
 #: src/features/forums/pages/saved-page.tsx
 msgid "Tap the bookmark on any post to save it here for later."
 msgstr "Допрете го обележувачот на која било објава за да ја зачувате тука за подоцна."
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr "Сино-зелена"
 
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
@@ -3740,13 +3762,6 @@ msgstr "До"
 msgid "Toggle section"
 msgstr "Прикажи/скриј дел"
 
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "Префрли странична лента"
-
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
 msgstr "Префрли опции за приказ"
@@ -3788,10 +3803,6 @@ msgstr "Вторник"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Type"
 msgstr "Тип"
-
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "Type a command or search"
-msgstr "Внесете команда или пребарувајте"
 
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Type a message"
@@ -3837,17 +3848,28 @@ msgstr "Соединети Држави"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
 #: src/features/forums/components/forum-overview.tsx
 #: src/features/forums/pages/forums-list-page.tsx
-#: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Unknown"
 msgstr "Непознато"
+
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+msgctxt "person"
+msgid "Unknown"
+msgstr "Непознат"
 
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Unlock"
@@ -3987,6 +4009,11 @@ msgstr "Погледнете ја сликата на која се однесу
 msgid "Violence"
 msgstr "Насилство"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr "Виолетова"
+
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Voice recording is not supported in this browser"
 msgstr "Гласовното снимање не е поддржано во овој прелистувач"
@@ -4001,7 +4028,6 @@ msgid "Watch"
 msgstr "Следи"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "Следено"
 
@@ -4017,6 +4043,11 @@ msgstr "Испративме код за потврда на <0>{0}</0>. Вне�
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "Среда"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "Бела"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Window duration"

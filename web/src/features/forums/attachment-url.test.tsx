@@ -85,27 +85,33 @@ describe('attachment addresses', () => {
     }
   })
 
-  // The id can come from another server too: one that cannot be one path
-  // segment would aim the request at another action, so its attachment is
-  // left out, and one that can is encoded.
+  // The id can come from another server too: each is encoded into its one
+  // segment, which core keeps whole, and one that cannot be a segment at all
+  // (a dot segment or nothing) is left out.
   it('post gallery encodes each id and leaves out one that cannot be a segment', () => {
     const { container } = render(
       <PostAttachments
         attachments={[
           { ...remote, id: 'a?b' },
           { ...remote, id: '../delete?x=' },
-          { ...remote, id: 'x/delete' },
+          { ...remote, id: '..' },
         ]}
         forumId='f1'
       />
     )
     const items = container.querySelectorAll('[data-testid="attachment"]')
-    expect(items).toHaveLength(1)
+    expect(items).toHaveLength(2)
     expect(addresses(container)).toEqual([
       '/f1/-/attachments/a%3Fb',
       '/f1/-/attachments/a%3Fb/thumbnail',
       '/f1/-/attachments/a%3Fb/preview',
     ])
+    expect(items[1].getAttribute('data-url')).toBe(
+      '/f1/-/attachments/..%2Fdelete%3Fx%3D'
+    )
+    expect(items[1].getAttribute('data-thumbnail')).toBe(
+      '/f1/-/attachments/..%2Fdelete%3Fx%3D/thumbnail'
+    )
   })
 
   it('comment gallery leaves out an attachment whose id cannot be a segment', () => {
@@ -113,7 +119,7 @@ describe('attachment addresses', () => {
       <CommentAttachments
         attachments={[
           { ...remote, id: 'a1' },
-          { ...remote, id: '../delete' },
+          { ...remote, id: '.' },
         ]}
         forumId='f1'
       />
@@ -129,7 +135,7 @@ describe('attachment addresses', () => {
       <CommentAttachments
         attachments={[
           { ...remote, id: '..' },
-          { ...remote, id: 'x/y' },
+          { ...remote, id: '' },
         ]}
         forumId='f1'
       />

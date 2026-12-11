@@ -12,7 +12,6 @@ import {
   EntityAvatar,
   absoluteRouteUrl,
   PostTitleBar,
-  cn,
   useFormat,
 } from '@mochi/web'
 import {
@@ -48,7 +47,6 @@ interface PostCardProps {
   onInterestDown?: (qid: string) => void
   onInterestRemove?: (qid: string) => void
   isLoggedIn?: boolean
-  variant?: 'card' | 'list-item'
   /**
    * One asset address per author across the list (`authorAssets`), so an
    * author's avatar and style are fetched once, not once per post.
@@ -68,7 +66,6 @@ export function PostCard({
   onInterestDown,
   onInterestRemove,
   isLoggedIn = true,
-  variant = 'card',
   avatars,
 }: PostCardProps) {
   const { formatTimestamp } = useFormat()
@@ -241,7 +238,11 @@ export function PostCard({
           <Link
             to='/$forum/$post'
             params={{ forum: forumPath(post.forum), post: post.id }}
-            search={showForumBadge ? { from: 'all' } : undefined}
+            // A post of a forum viewed on another server is opened there.
+            search={{
+              ...(showForumBadge ? { from: 'all' as const } : {}),
+              ...(server ? { server } : {}),
+            }}
             className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs transition-colors'
             onClick={(e) => e.stopPropagation()}
           >
@@ -280,19 +281,6 @@ export function PostCard({
       </div>
     </div>
   )
-
-  if (variant === 'list-item') {
-    return (
-      <div
-        className={cn(
-          'group/card hover:bg-hover/50 cursor-pointer overflow-hidden transition-colors'
-        )}
-        onClick={() => onSelect(post.fingerprint ?? post.forum, post.id)}
-      >
-        {content}
-      </div>
-    )
-  }
 
   return (
     <Card

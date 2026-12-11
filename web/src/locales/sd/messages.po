@@ -57,9 +57,25 @@ msgstr "(توهان)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[نه مقرر]"
+
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} بلاڪ} other {{blocks} بلاڪ}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} برادري} other {{communities} برادريون}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} محفوظ ٿيل پوسٽ} other {{saved} محفوظ ٿيل پوسٽون}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -76,7 +92,7 @@ msgstr "{0, plural, one {# نئين پوسٽ} other {# نيون پوسٽون}}"
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, one {# نتيجو} other {# نتيجا}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedPosts.size + selectedComments.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -122,10 +138,6 @@ msgstr "{count, plural, one {#ه} other {#ه}}"
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{day}, {from} to {to}"
 msgstr "{day}، {from} کان {to}"
-
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "{entityLabel} جو نالو"
 
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -386,7 +398,6 @@ msgstr "سڀ تبصرا"
 msgid "All day"
 msgstr "سڄو ڏينهن"
 
-#: src/components/layout/data/sidebar-data.ts
 #: src/components/layout/forums-layout.tsx
 msgid "All forums"
 msgstr "سڀ فورم"
@@ -399,10 +410,6 @@ msgstr "سڀ پوسٽون ۽ تبصرا جائزو ورتو ويو"
 msgid "All replies"
 msgstr "سڀ جواب"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "سڀ ڪنهن کي {entityLabel} ڳولڻ جي اجازت ڏيو"
-
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Allow anyone to search for forum"
 msgstr "ڪنهن کي به فورم ڳولڻ جي اجازت ڏيو"
@@ -414,6 +421,11 @@ msgstr "ترتيب جي اجازت ڏيو"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Also posted in"
 msgstr "هتي پڻ پوسٽ ٿيل"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "ڪهربائي"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -597,11 +609,15 @@ msgstr "بينر اپڊيٽ ٿيو"
 msgid "Binary file not shown"
 msgstr "بائنري فائل نه ڏيکاري وئي"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "ڪارو"
+
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Block"
 msgstr "بلاڪ ڪريو"
 
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "{name} کي بلاڪ ڪريو"
@@ -618,6 +634,10 @@ msgstr "ليکڪ کي بلاڪ ڪريو"
 #: src/components/options-menu.tsx
 msgid "Block community"
 msgstr "برادري کي بلاڪ ڪريو"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "ميمبر کي بلاڪ ڪريو"
 
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -645,6 +665,11 @@ msgstr "غير قابل اعتماد لنڪ ڏانهن ناقابل اعتماد
 msgid "Blocks"
 msgstr "بلاڪ"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "نيرو"
+
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
 msgstr "بورڊ"
@@ -662,12 +687,12 @@ msgstr "ڪناري جو رنگ"
 msgid "Browser notifications"
 msgstr "براؤزر اطلاع"
 
-#. placeholder {0}: report.author_name ?? t`Unknown`
+#. placeholder {0}: report.author_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "by {0}"
 msgstr "{0} طرفان"
 
-#. placeholder {0}: restriction.moderator_name ?? restriction.moderator
+#. placeholder {0}: restriction.moderator_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "By {0}"
 msgstr "{0} پاران"
@@ -783,9 +808,15 @@ msgstr "وقت چونڊيو"
 msgid "Choose language"
 msgstr "ٻولي چونڊيو"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "ڪلاس"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -794,7 +825,6 @@ msgstr "ٻولي چونڊيو"
 msgid "Clear"
 msgstr "صاف ڪريو"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: src/features/forums/pages/saved-page.tsx
 #: src/features/forums/pages/saved-page.tsx
 msgid "Clear all"
@@ -823,13 +853,9 @@ msgstr "بند ڪريو"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "نيويگيشن بند ڪريو"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "پينل بند ڪريو"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -998,10 +1024,6 @@ msgstr "مواد نه مليو."
 msgid "Content not modified"
 msgstr "مواد تبديل نه ٿيو"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "حوالي جي معلومات ۽ تفصيل."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "جاري رکو"
@@ -1105,10 +1127,6 @@ msgstr "ان اڪائونٽ سان تصديق نه ٿي سگهي. مهرباني
 msgid "Create"
 msgstr "ٺاهيو"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "{entityLabel} ٺاهيو"
-
 #: src/features/forums/components/forum-overview.tsx
 msgid "Create a new forum"
 msgstr "نئون فورم ٺاهيو"
@@ -1118,6 +1136,7 @@ msgid "Create a new post"
 msgstr "نئين پوسٽ ٺاهيو"
 
 #: src/components/layout/forums-layout.tsx
+#: src/features/forums/components/create-forum-dialog.tsx
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Create forum"
 msgstr "فورم ٺاهيو"
@@ -1140,14 +1159,15 @@ msgstr "{field} ٺاهيو ويو"
 msgid "Creating forum..."
 msgstr "فورم ٺهي رهيو آهي..."
 
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "موجوده جڳھ"
-
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "ڪسٽم"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "آسماني"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1286,10 +1306,6 @@ msgstr "تفصيل"
 msgid "Details (required)"
 msgstr "تفصيل (گهربل)"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "تفصيل پينل"
-
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1337,6 +1353,11 @@ msgstr "رد ڪريو"
 msgid "Dismiss banner"
 msgstr "بينر رد ڪريو"
 
+#: src/routes/_authenticated/$forum_.moderation.tsx
+msgctxt "report outcome"
+msgid "Dismissed"
+msgstr "رد ٿيل"
+
 #: ../../../lib/web/src/components/ui/sidebar.tsx
 msgid "Displays the mobile sidebar."
 msgstr "موبائل سائڊبار ڏيکاري ٿو."
@@ -1364,6 +1385,10 @@ msgstr "ڊائون لوڊ"
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Download failed"
 msgstr "ڊائون لوڊ ناڪام ٿيو"
+
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "نقل ڪندڙ"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -1509,7 +1534,12 @@ msgstr "نقل ڪرڻ ۾ ناڪام"
 msgid "Failed to create forum"
 msgstr "فورم ٺاهڻ ۾ ناڪام"
 
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "شيءِ ٺاهڻ ۾ ناڪام"
+
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "لنڪ ٺاهڻ ۾ ناڪام"
@@ -1542,10 +1572,6 @@ msgstr "RSS ٽوڪن حاصل ڪرڻ ۾ ناڪام"
 msgid "Failed to load"
 msgstr "لوڊ ڪرڻ ۾ ناڪام"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load access rules"
-msgstr "رسائي جا قاعدا لوڊ ڪرڻ ۾ ناڪام"
-
 #: ../../../lib/web/src/components/banner-section.tsx
 msgid "Failed to load banner"
 msgstr "بينر لوڊ ٿي نه سگهيو"
@@ -1555,17 +1581,9 @@ msgstr "بينر لوڊ ٿي نه سگهيو"
 msgid "Failed to load forum"
 msgstr "فورم لوڊ ڪرڻ ۾ ناڪام"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load forum settings"
-msgstr "فورم سيٽنگون لوڊ ڪرڻ ۾ ناڪام"
-
 #: src/routes/_authenticated/index.tsx
 msgid "Failed to load forums"
 msgstr "فورمَ لوڊ ڪرڻ ۾ ناڪام"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load groups"
-msgstr "گروپ لوڊ ڪرڻ ۾ ناڪام"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "Failed to load history"
@@ -1581,22 +1599,6 @@ msgstr "تصوير لوڊ ٿي نه سگهيو"
 msgid "Failed to load item"
 msgstr "شيءِ لوڊ ڪرڻ ۾ ناڪام"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load members"
-msgstr "ميمبر لوڊ ڪرڻ ۾ ناڪام"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation log"
-msgstr "اعتدال جو لاگ لوڊ ڪرڻ ۾ ناڪام"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation queue"
-msgstr "اعتدال جي قطار لوڊ ڪرڻ ۾ ناڪام"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load moderation settings"
-msgstr "اعتدال جون سيٽنگون لوڊ ڪرڻ ۾ ناڪام"
-
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "Failed to load notification categories"
 msgstr "اطلاعن جا درجا لوڊ ڪرڻ ۾ ناڪام"
@@ -1609,14 +1611,6 @@ msgstr "پرامپٽ لوڊ ڪرڻ ۾ ناڪام"
 #: src/features/forums/components/recommended-forums.tsx
 msgid "Failed to load recommended forums"
 msgstr "تجويز ڪيل فورمَ لوڊ ڪرڻ ۾ ناڪام"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load reports"
-msgstr "رپورٽون لوڊ ڪرڻ ۾ ناڪام"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load restrictions"
-msgstr "پابنديون لوڊ ڪرڻ ۾ ناڪام"
 
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Failed to load video"
@@ -1691,10 +1685,6 @@ msgstr "پرامپٽ محفوظ ڪرڻ ۾ ناڪام"
 #: src/features/forums/components/inline-forum-search.tsx
 msgid "Failed to search forums"
 msgstr "فورمَ ۾ ڳولڻ ۾ ناڪام"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to search users"
-msgstr "صارف ڳولڻ ۾ ناڪام"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Failed to set access level"
@@ -1779,10 +1769,6 @@ msgstr "هموار"
 msgid "Follow thread"
 msgstr "سلسلي جي پيروي ڪريو"
 
-#: src/features/forums/components/create-forum-dialog.tsx
-msgid "forum"
-msgstr "فورم"
-
 #: src/features/forums/components/forum-gone.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -1860,6 +1846,11 @@ msgstr "ٿيم کان"
 msgid "Go back"
 msgstr "واپس"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "سائو"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "گروپ"
@@ -1883,6 +1874,10 @@ msgstr "تنگ ڪرڻ"
 msgid "Hate speech"
 msgstr "نفرت انگيز تقرير"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "هيڪس ڪوڊ"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "تاريخ"
@@ -1899,6 +1894,8 @@ msgid "Hot"
 msgstr "گرم"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "سڃاڻپ"
 
@@ -1919,19 +1916,13 @@ msgstr "امپيريل"
 msgid "Import settings"
 msgstr "سيٽنگون درآمد ڪريو"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "{0} برادريون، {1} بلاڪ ۽ {2} محفوظ ٿيل پوسٽون درآمد ٿيون"
+msgid "Imported {imported}"
+msgstr "{imported} درآمد ٿيون"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "هيستائين {0} برادريون، {1} بلاڪ ۽ {2} محفوظ ٿيل پوسٽون درآمد ٿيون؛ باقي پوءِ اينديون"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "هيستائين {imported} درآمد ٿيون؛ باقي پوءِ اينديون"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"
@@ -2008,6 +1999,10 @@ msgstr "وڏو"
 msgid "Layout"
 msgstr "ليئوٽ"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "صرف اکر، انگ، هائفن ۽ انڊر اسڪور"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "رڳو اکر، انگ، خالي جايون، ڊيش ۽ ترڇيون ليڪون"
@@ -2023,6 +2018,8 @@ msgid "Link"
 msgstr "لنڪ"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "لنڪس"
@@ -2120,6 +2117,7 @@ msgid "Members"
 msgstr "ميمبر"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "مينيو"
 
@@ -2175,6 +2173,11 @@ msgstr "سومر"
 msgid "Month"
 msgstr "مهينو"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "وڌيڪ عمل"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -2185,6 +2188,11 @@ msgstr "وڌيڪ اختيار"
 msgctxt "sort order"
 msgid "Most comments"
 msgstr "سڀ کان وڌيڪ تبصرا"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "ڏانهن منتقل ڪريو"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2226,6 +2234,7 @@ msgstr "خاموش ڪيل"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Name"
 msgstr "نالو"
@@ -2268,7 +2277,6 @@ msgstr "سڀ کان نوان"
 msgid "New game"
 msgstr "نئين گيم"
 
-#: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -2395,10 +2403,6 @@ msgstr "ڪي پابنديون نه آهن"
 msgid "No results found"
 msgstr "ڪو نتيجو نه مليو"
 
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "No results found."
-msgstr "ڪو نتيجو نه مليو."
-
 #: ../../../lib/web/src/components/timezone-select.tsx
 msgid "No time zone found."
 msgstr "ڪو ٽائيم زون نه مليو."
@@ -2427,6 +2431,7 @@ msgstr "ڪا ڏيک نه آهي"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2506,10 +2511,6 @@ msgctxt "sort order"
 msgid "Old"
 msgstr "پراڻا"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "آن"
-
 #. placeholder {0}: comment.attachment_name
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "On image: {0}"
@@ -2536,7 +2537,6 @@ msgstr "ڪارروايون کوليو"
 msgid "Open menu"
 msgstr "مينيو کوليو"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "نيويگيشن کوليو"
@@ -2567,6 +2567,11 @@ msgstr "اختيار جو نالو"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "اختيار"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "نارنگي"
 
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 #: src/features/forums/components/report-dialog.tsx
@@ -2639,6 +2644,11 @@ msgstr "تصويرون ۽ وڊيوز"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Pin"
 msgstr "پن"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "گلابي"
 
 #: src/features/forums/components/thread/thread-content.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
@@ -2776,6 +2786,10 @@ msgid "Processing…"
 msgstr "پروسيس ٿي رهيو آهي…"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "پرامپٽ ڊفالٽ تي ري سيٽ ٿيو"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
 msgstr "پرامپٽ محفوظ ٿيو"
 
@@ -2819,10 +2833,9 @@ msgstr "هن سرور تي پنهنجون پاس ڪيز ٻيهر رجسٽر ڪر
 msgid "Reason:"
 msgstr "سبب:"
 
-#. placeholder {0}: entry.reason
 #: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Reason: {0}"
-msgstr "سبب: {0}"
+msgid "Reason: {reason}"
+msgstr "سبب: {reason}"
 
 #: ../../../lib/web/src/components/search-entity-page.tsx
 msgid "Recommended"
@@ -2843,6 +2856,11 @@ msgstr "رڪارڊنگ ناڪام ٿي. مهرباني ڪري ٻيهر ڪوشش 
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Recording produced no audio"
 msgstr "رڪارڊنگ ۾ ڪو آواز ناهي"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "ڳاڙهو"
 
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
@@ -2890,6 +2908,7 @@ msgstr "ياددهاني"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
@@ -2902,14 +2921,7 @@ msgstr "ياددهاني"
 msgid "Remove"
 msgstr "هٽايو"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "{0} فلٽر هٽايو"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2957,6 +2969,10 @@ msgstr "شيءِ هٽايو"
 msgid "Remove link"
 msgstr "لنڪ هٽايو"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "ميمبر هٽايو"
+
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Remove post"
 msgstr "پوسٽ هٽايو"
@@ -2968,6 +2984,7 @@ msgstr "هن فورم کي پنهنجي سائڊبار مان هٽايو."
 #: src/features/forums/components/post-card.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Removed"
 msgstr "هٽايو ويو"
@@ -3016,6 +3033,7 @@ msgstr "توهان کي جواب"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -3024,7 +3042,6 @@ msgid "Reply"
 msgstr "جواب"
 
 #. placeholder {0}: comment.name
-#. placeholder {0}: comment.name || comment.author
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 msgid "Reply to {0}"
@@ -3052,7 +3069,7 @@ msgstr "رپورٽ حل ٿي"
 msgid "Report submitted"
 msgstr "رپورٽ جمع ٿي"
 
-#. placeholder {0}: report.reporter_name ?? report.reporter
+#. placeholder {0}: report.reporter_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Reported by {0}"
 msgstr "{0} طرفان رپورٽ ٿيل"
@@ -3161,12 +3178,9 @@ msgid "RSS access revoked"
 msgstr "RSS رسائي واپس ورتي وئي"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "RSS فيڊ"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "RSS URL ڪلپ بورڊ تي ڪاپي ٿيو"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Saturday"
@@ -3223,12 +3237,10 @@ msgstr "اسڪور پرامپٽ"
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/search-entity-page.tsx
-#: ../../../lib/web/src/components/search.tsx
 msgid "Search"
 msgstr "ڳوليو"
 
@@ -3454,6 +3466,11 @@ msgstr "سائن آئوٽ ٿي رهيو آھي..."
 msgid "Single line of text only"
 msgstr "صرف ٽيڪسٽ جي ھڪ سٽ"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "سليٽي"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
@@ -3578,6 +3595,11 @@ msgstr "ٽيگ"
 #: src/features/forums/pages/saved-page.tsx
 msgid "Tap the bookmark on any post to save it here for later."
 msgstr "ڪنهن به پوسٽ کي هتي پوءِ لاءِ محفوظ ڪرڻ لاءِ ان جي بوڪ مارڪ تي ٽيپ ڪريو."
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr "نيرو سائو"
 
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
@@ -3740,13 +3762,6 @@ msgstr "ڏانھن"
 msgid "Toggle section"
 msgstr "سيڪشن ٽوگل ڪريو"
 
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "سائڊبار ٽوگل ڪريو"
-
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
 msgstr "ڏيک اختيار ٽوگل ڪريو"
@@ -3788,10 +3803,6 @@ msgstr "اڱارو"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Type"
 msgstr "قسم"
-
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "Type a command or search"
-msgstr "ھدايت ٽائپ ڪريو يا ڳوليو"
 
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Type a message"
@@ -3837,15 +3848,26 @@ msgstr "آمريڪا"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
 #: src/features/forums/components/forum-overview.tsx
 #: src/features/forums/pages/forums-list-page.tsx
+msgid "Unknown"
+msgstr "اڻڄاتل"
+
 #: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+msgctxt "person"
 msgid "Unknown"
 msgstr "اڻڄاتل"
 
@@ -3987,6 +4009,11 @@ msgstr "اها تصوير ڏسو جنهن بابت هي تبصرو آهي"
 msgid "Violence"
 msgstr "تشدد"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr "واڱڻائي"
+
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Voice recording is not supported in this browser"
 msgstr "هن برائوزر ۾ آواز جي رڪارڊنگ جي سهولت ناهي"
@@ -4001,7 +4028,6 @@ msgid "Watch"
 msgstr "ڏسو"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "ڏٺو"
 
@@ -4017,6 +4043,11 @@ msgstr "اسان تصديقي ڪوڊ <0>{0}</0> تي موڪليو. پنھنجو 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "اربع"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "اڇو"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Window duration"

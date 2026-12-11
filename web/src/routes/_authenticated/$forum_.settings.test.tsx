@@ -15,7 +15,33 @@ import {
   CommunitySection,
   MembersSection,
   SensitiveSection,
+  settingsForum,
 } from './$forum_.settings'
+
+// The page's forum is the information answer's whole forum: its sensitive
+// mark and address reach the Content and Identity sections.
+describe('settingsForum', () => {
+  it('carries the forum as answered, with the fingerprint and manage beside it', () => {
+    const forum = settingsForum({
+      entity: true,
+      forum: {
+        id: 'f1',
+        fingerprint: '',
+        name: 'Books',
+        members: 0,
+        updated: 0,
+        sensitive: 1,
+        address: 'https://example.com/~books',
+      },
+      permissions: { view: true, post: true, manage: true },
+      fingerprint: 'abcdefghi',
+    } as never)
+    expect(forum.sensitive).toBe(1)
+    expect(forum.address).toBe('https://example.com/~books')
+    expect(forum.fingerprint).toBe('abcdefghi')
+    expect(forum.can_manage).toBe(true)
+  })
+})
 
 vi.mock('@/api/forums', () => ({
   default: {

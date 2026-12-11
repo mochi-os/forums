@@ -63,8 +63,9 @@ const shapes: Array<[string, Build, number, string]> = [
 
 const normal = ['f1', 'p1', 'c1']
 const refused = ['.', '..', '']
-// Each holds a slash: refused as a post, comment or report id, and taken as a
-// community's address, named by its fingerprint, as a forum id.
+// Each holds a slash: encoded into its one segment as a post, comment or
+// report id, which core keeps whole, and taken as a community's address,
+// named by its fingerprint, as a forum id.
 const slashed = ['../delete', 'a/b']
 
 function replaced(position: number, value: string): string[] {
@@ -95,8 +96,10 @@ describe.each(shapes)('%s', (_, build, ids, before) => {
   })
 
   for (let position = 1; position < ids; position++) {
-    it.each(slashed)(`refuses %j in id ${position + 1}`, (value) => {
-      expect(() => build(...replaced(position, value))).toThrow(/path: refused/)
+    it.each(slashed)(`keeps %j in id ${position + 1} inside its segment`, (value) => {
+      expect(build(...replaced(position, value))).toBe(
+        before.replace(normal[position], encodeURIComponent(value))
+      )
     })
   }
 })

@@ -888,8 +888,9 @@ def function_lemmy_replies(context, account, page=1, limit=20):
     return out
 
 def function_lemmy_mentions(context, account, page=1, limit=20):
-    """Comments naming the user: by the name forums shows, or the account's
-    address."""
+    """Comments naming the user: by id where the writer picked them in a
+    Mochi composer (the stored mentions), by the name forums shows where the
+    writer's client sent no ids, or by the account's address."""
     identity = lemmy_identity()
     acc = lemmy_hosted(account)
     if not identity or not acc:
@@ -897,12 +898,17 @@ def function_lemmy_mentions(context, account, page=1, limit=20):
     me = identity["id"]
     limit = min(max(int(limit or 20), 1), 500)
     start = (int(page or 1) - 1) * limit
-    patterns = ["%@[" + identity["name"] + "]%"]
+    # By id: the stored list holds each id as a JSON string. By name, only
+    # where no list was stored, as the escaped token or the raw one a client
+    # from before escaping wrote; found as text, since a name may hold the
+    # characters a like pattern takes as wildcards.
+    clauses = ["instr(mentions, ?)>0","(mentions='' and (instr(lower(body), ?)>0 or instr(lower(body), ?)>0))"]
+    args = [json.encode(me), mention_token(identity["name"]).lower(), ("@[" + identity["name"] + "]").lower()]
     address = str(acc.get("identifier", "") or "").lstrip("@")
     if "@" in address:
-        patterns.append("%@" + address + "%")
-    likes = " or ".join(["body like ?" for _ in patterns])
-    rows = mochi.db.rows("select * from comments where member!=? and status='approved' and (" + likes + ") order by created desc limit ? offset ?", me, *(patterns + [limit, start])) or []
+        clauses.append("instr(lower(body), ?)>0")
+        args.append(("@" + address).lower())
+    rows = mochi.db.rows("select * from comments where member!=? and status='approved' and (" + " or ".join(clauses) + ") order by created desc limit ? offset ?", me, *(args + [limit, start])) or []
     out = []
     for c in rows:
         row, post, forum = lemmy_comment_find(c["id"], me)

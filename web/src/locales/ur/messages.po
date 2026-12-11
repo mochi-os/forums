@@ -57,9 +57,25 @@ msgstr "(آپ)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[سیٹ نہیں]"
+
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} بلاک} other {{blocks} بلاکس}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} کمیونٹی} other {{communities} کمیونٹیز}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} محفوظ شدہ پوسٹ} other {{saved} محفوظ شدہ پوسٹس}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -76,7 +92,7 @@ msgstr "{0, plural, one {# نئی پوسٹ} other {# نئی پوسٹس}}"
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, one {# نتیجہ} other {# نتائج}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedPosts.size + selectedComments.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -122,10 +138,6 @@ msgstr "{count, plural, one {#ہف} other {#ہف}}"
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{day}, {from} to {to}"
 msgstr "{day}، {from} سے {to} تک"
-
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "{entityLabel} کا نام"
 
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
@@ -386,7 +398,6 @@ msgstr "تمام تبصرے"
 msgid "All day"
 msgstr "پورا دن"
 
-#: src/components/layout/data/sidebar-data.ts
 #: src/components/layout/forums-layout.tsx
 msgid "All forums"
 msgstr "تمام فورمز"
@@ -399,10 +410,6 @@ msgstr "تمام پوسٹس اور تبصروں کا جائزہ لیا جا چک
 msgid "All replies"
 msgstr "تمام جوابات"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "کسی کو بھی {entityLabel} تلاش کرنے کی اجازت دیں"
-
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Allow anyone to search for forum"
 msgstr "کسی کو بھی فورم تلاش کرنے کی اجازت دیں"
@@ -414,6 +421,11 @@ msgstr "ترتیب کی اجازت دیں"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Also posted in"
 msgstr "یہاں بھی پوسٹ کیا گیا"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "کہربائی"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -597,11 +609,15 @@ msgstr "بینر اپڈیٹ ہوا"
 msgid "Binary file not shown"
 msgstr "بائنری فائل نہیں دکھائی گئی"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "سیاہ"
+
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Block"
 msgstr "بلاک کریں"
 
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "{name} کو بلاک کریں"
@@ -618,6 +634,10 @@ msgstr "مصنف کو بلاک کریں"
 #: src/components/options-menu.tsx
 msgid "Block community"
 msgstr "کمیونٹی کو بلاک کریں"
+
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "ممبر کو بلاک کریں"
 
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -645,6 +665,11 @@ msgstr "غیر بھروسہ مند لنک پر نیویگیشن مسدود"
 msgid "Blocks"
 msgstr "بلاک کرتا ہے"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "نیلا"
+
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
 msgstr "بورڈ"
@@ -662,12 +687,12 @@ msgstr "بارڈر کا رنگ"
 msgid "Browser notifications"
 msgstr "براؤزر نوٹیفکیشنز"
 
-#. placeholder {0}: report.author_name ?? t`Unknown`
+#. placeholder {0}: report.author_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "by {0}"
 msgstr "بذریعہ {0}"
 
-#. placeholder {0}: restriction.moderator_name ?? restriction.moderator
+#. placeholder {0}: restriction.moderator_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "By {0}"
 msgstr "بذریعہ {0}"
@@ -783,9 +808,15 @@ msgstr "وقت منتخب کریں"
 msgid "Choose language"
 msgstr "زبان منتخب کریں"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "کلاس"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -794,7 +825,6 @@ msgstr "زبان منتخب کریں"
 msgid "Clear"
 msgstr "صاف کریں"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: src/features/forums/pages/saved-page.tsx
 #: src/features/forums/pages/saved-page.tsx
 msgid "Clear all"
@@ -823,13 +853,9 @@ msgstr "بند کریں"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "نیویگیشن بند کریں"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "پینل بند کریں"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -998,10 +1024,6 @@ msgstr "مواد نہیں ملا۔"
 msgid "Content not modified"
 msgstr "مواد میں ترمیم نہیں"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "سیاق و سباق کی معلومات اور تفصیلات۔"
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "جاری رکھیں"
@@ -1105,10 +1127,6 @@ msgstr "اس اکاؤنٹ سے تصدیق نہیں ہو سکی۔ براہ کرم
 msgid "Create"
 msgstr "بنائیں"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "{entityLabel} بنائیں"
-
 #: src/features/forums/components/forum-overview.tsx
 msgid "Create a new forum"
 msgstr "نیا فورم بنائیں"
@@ -1118,6 +1136,7 @@ msgid "Create a new post"
 msgstr "نئی پوسٹ بنائیں"
 
 #: src/components/layout/forums-layout.tsx
+#: src/features/forums/components/create-forum-dialog.tsx
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Create forum"
 msgstr "فورم بنائیں"
@@ -1140,14 +1159,15 @@ msgstr "{field} بنایا گیا"
 msgid "Creating forum..."
 msgstr "فورم بنایا جا رہا ہے..."
 
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "موجودہ مقام"
-
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "اپنی مرضی کا"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "فیروزی"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1286,10 +1306,6 @@ msgstr "تفصیل"
 msgid "Details (required)"
 msgstr "تفصیلات (لازمی)"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "تفصیلات کا پینل"
-
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1337,6 +1353,11 @@ msgstr "برخاست کریں"
 msgid "Dismiss banner"
 msgstr "بینر برخاست کریں"
 
+#: src/routes/_authenticated/$forum_.moderation.tsx
+msgctxt "report outcome"
+msgid "Dismissed"
+msgstr "مسترد"
+
 #: ../../../lib/web/src/components/ui/sidebar.tsx
 msgid "Displays the mobile sidebar."
 msgstr "موبائل سائڈبار دکھاتا ہے۔"
@@ -1364,6 +1385,10 @@ msgstr "ڈاؤن لوڈ کریں"
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Download failed"
 msgstr "ڈاؤن لوڈ ناکام"
+
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "نقل کردہ"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
@@ -1509,7 +1534,12 @@ msgstr "کاپی کرنے میں ناکامی"
 msgid "Failed to create forum"
 msgstr "فورم بنانے میں ناکامی"
 
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "آئٹم بنانے میں ناکامی"
+
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "لنک بنانے میں ناکامی"
@@ -1542,10 +1572,6 @@ msgstr "RSS ٹوکن حاصل کرنے میں ناکامی"
 msgid "Failed to load"
 msgstr "لوڈ کرنے میں ناکامی"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load access rules"
-msgstr "رسائی کے قواعد لوڈ کرنے میں ناکامی"
-
 #: ../../../lib/web/src/components/banner-section.tsx
 msgid "Failed to load banner"
 msgstr "بینر لوڈ نہیں ہو سکا"
@@ -1555,17 +1581,9 @@ msgstr "بینر لوڈ نہیں ہو سکا"
 msgid "Failed to load forum"
 msgstr "فورم لوڈ کرنے میں ناکامی"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load forum settings"
-msgstr "فورم کی ترتیبات لوڈ کرنے میں ناکام"
-
 #: src/routes/_authenticated/index.tsx
 msgid "Failed to load forums"
 msgstr "فورمز لوڈ کرنے میں ناکامی"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load groups"
-msgstr "گروپس لوڈ کرنے میں ناکام"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "Failed to load history"
@@ -1581,22 +1599,6 @@ msgstr "تصویر لوڈ نہیں ہو سکی"
 msgid "Failed to load item"
 msgstr "آئٹم لوڈ کرنے میں ناکامی"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load members"
-msgstr "ممبران لوڈ کرنے میں ناکامی"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation log"
-msgstr "ماڈریشن لاگ لوڈ کرنے میں ناکامی"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation queue"
-msgstr "ماڈریشن قطار لوڈ کرنے میں ناکام"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load moderation settings"
-msgstr "ماڈریشن کی ترتیبات لوڈ کرنے میں ناکام"
-
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "Failed to load notification categories"
 msgstr "اطلاعات کے زمرے لوڈ کرنے میں ناکامی"
@@ -1609,14 +1611,6 @@ msgstr "پرومپٹس لوڈ کرنے میں ناکامی"
 #: src/features/forums/components/recommended-forums.tsx
 msgid "Failed to load recommended forums"
 msgstr "تجویز کردہ فورمز لوڈ کرنے میں ناکام"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load reports"
-msgstr "رپورٹس لوڈ کرنے میں ناکامی"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load restrictions"
-msgstr "پابندیاں لوڈ کرنے میں ناکام"
 
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Failed to load video"
@@ -1691,10 +1685,6 @@ msgstr "پرومپٹ محفوظ کرنے میں ناکامی"
 #: src/features/forums/components/inline-forum-search.tsx
 msgid "Failed to search forums"
 msgstr "فورمز تلاش کرنے میں ناکامی"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to search users"
-msgstr "صارفین تلاش کرنے میں ناکام"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Failed to set access level"
@@ -1779,10 +1769,6 @@ msgstr "ہموار"
 msgid "Follow thread"
 msgstr "تھریڈ فالو کریں"
 
-#: src/features/forums/components/create-forum-dialog.tsx
-msgid "forum"
-msgstr "فورم"
-
 #: src/features/forums/components/forum-gone.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -1860,6 +1846,11 @@ msgstr "تھیم سے"
 msgid "Go back"
 msgstr "واپس جائیں"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "سبز"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "گروپ"
@@ -1883,6 +1874,10 @@ msgstr "ہراسانی"
 msgid "Hate speech"
 msgstr "نفرت انگیز تقریر"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "ہیکس کوڈ"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "تاریخ"
@@ -1899,6 +1894,8 @@ msgid "Hot"
 msgstr "ہاٹ"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "آئی ڈی"
 
@@ -1919,19 +1916,13 @@ msgstr "امپیریل"
 msgid "Import settings"
 msgstr "سیٹنگز درآمد کریں"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "{0} کمیونٹیز، {1} بلاکس اور {2} محفوظ شدہ پوسٹس درآمد ہو گئیں"
+msgid "Imported {imported}"
+msgstr "{imported} درآمد ہو گئیں"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "اب تک {0} کمیونٹیز، {1} بلاکس اور {2} محفوظ شدہ پوسٹس درآمد ہو گئیں؛ باقی بعد میں آئیں گی"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "اب تک {imported} درآمد ہو گئیں؛ باقی بعد میں آئیں گی"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"
@@ -2008,6 +1999,10 @@ msgstr "بڑا"
 msgid "Layout"
 msgstr "لے آؤٹ"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "صرف حروف، اعداد، ہائفن اور انڈر اسکور"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "صرف حروف، اعداد، خالی جگہیں، ڈیش اور سلیش"
@@ -2023,6 +2018,8 @@ msgid "Link"
 msgstr "لنک"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "لنکس"
@@ -2120,6 +2117,7 @@ msgid "Members"
 msgstr "ممبران"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "مینو"
 
@@ -2175,6 +2173,11 @@ msgstr "پیر"
 msgid "Month"
 msgstr "مہینہ"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "مزید اقدامات"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -2185,6 +2188,11 @@ msgstr "مزید اختیارات"
 msgctxt "sort order"
 msgid "Most comments"
 msgstr "سب سے زیادہ تبصرے"
+
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "میں منتقل کریں"
 
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
@@ -2226,6 +2234,7 @@ msgstr "خاموش"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Name"
 msgstr "نام"
@@ -2268,7 +2277,6 @@ msgstr "تازہ ترین"
 msgid "New game"
 msgstr "نیا گیم"
 
-#: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -2395,10 +2403,6 @@ msgstr "کوئی پابندیاں نہیں"
 msgid "No results found"
 msgstr "کوئی نتیجہ نہیں ملا"
 
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "No results found."
-msgstr "کوئی نتائج نہیں ملے۔"
-
 #: ../../../lib/web/src/components/timezone-select.tsx
 msgid "No time zone found."
 msgstr "کوئی ٹائم زون نہیں ملا۔"
@@ -2427,6 +2431,7 @@ msgstr "کوئی ویوز نہیں"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2506,10 +2511,6 @@ msgctxt "sort order"
 msgid "Old"
 msgstr "پرانی"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "آن"
-
 #. placeholder {0}: comment.attachment_name
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "On image: {0}"
@@ -2536,7 +2537,6 @@ msgstr "کارروائیاں کھولیں"
 msgid "Open menu"
 msgstr "مینو کھولیں"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "نیویگیشن کھولیں"
@@ -2567,6 +2567,11 @@ msgstr "آپشن کا نام"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "اختیارات"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "نارنجی"
 
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 #: src/features/forums/components/report-dialog.tsx
@@ -2639,6 +2644,11 @@ msgstr "تصاویر اور ویڈیوز"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Pin"
 msgstr "پن کریں"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "گلابی"
 
 #: src/features/forums/components/thread/thread-content.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
@@ -2776,6 +2786,10 @@ msgid "Processing…"
 msgstr "پروسیس ہو رہا ہے…"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "پرامپٹ ڈیفالٹ پر ری سیٹ ہو گیا"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
 msgstr "پرامپٹ محفوظ ہو گیا"
 
@@ -2819,10 +2833,9 @@ msgstr "اس سرور پر اپنی پاس کیز دوبارہ رجسٹر کری
 msgid "Reason:"
 msgstr "وجہ:"
 
-#. placeholder {0}: entry.reason
 #: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Reason: {0}"
-msgstr "وجہ: {0}"
+msgid "Reason: {reason}"
+msgstr "وجہ: {reason}"
 
 #: ../../../lib/web/src/components/search-entity-page.tsx
 msgid "Recommended"
@@ -2843,6 +2856,11 @@ msgstr "ریکارڈنگ ناکام ہو گئی۔ براہ کرم دوبارہ �
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Recording produced no audio"
 msgstr "ریکارڈنگ میں کوئی آواز نہیں"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "سرخ"
 
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
@@ -2890,6 +2908,7 @@ msgstr "یاد دہانی"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
@@ -2902,14 +2921,7 @@ msgstr "یاد دہانی"
 msgid "Remove"
 msgstr "ہٹائیں"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "{0} فلٹر ہٹائیں"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2957,6 +2969,10 @@ msgstr "آئٹم ہٹائیں"
 msgid "Remove link"
 msgstr "لنک ہٹائیں"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "ممبر ہٹائیں"
+
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Remove post"
 msgstr "پوسٹ ہٹائیں"
@@ -2968,6 +2984,7 @@ msgstr "اس فورم کو اپنے سائڈبار سے ہٹائیں۔"
 #: src/features/forums/components/post-card.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Removed"
 msgstr "ہٹا دیا گیا"
@@ -3016,6 +3033,7 @@ msgstr "آپ کو جوابات"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -3024,7 +3042,6 @@ msgid "Reply"
 msgstr "جواب"
 
 #. placeholder {0}: comment.name
-#. placeholder {0}: comment.name || comment.author
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 msgid "Reply to {0}"
@@ -3052,7 +3069,7 @@ msgstr "رپورٹ حل ہو گئی"
 msgid "Report submitted"
 msgstr "رپورٹ جمع ہو گئی"
 
-#. placeholder {0}: report.reporter_name ?? report.reporter
+#. placeholder {0}: report.reporter_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Reported by {0}"
 msgstr "{0} نے رپورٹ کی"
@@ -3161,12 +3178,9 @@ msgid "RSS access revoked"
 msgstr "RSS رسائی واپس لے لی گئی"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "RSS فیڈ"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "RSS URL کلپ بورڈ پر کاپی ہو گیا"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Saturday"
@@ -3223,12 +3237,10 @@ msgstr "اسکور پرامپٹ"
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/search-entity-page.tsx
-#: ../../../lib/web/src/components/search.tsx
 msgid "Search"
 msgstr "تلاش کریں"
 
@@ -3454,6 +3466,11 @@ msgstr "سائن آؤٹ کیا جا رہا ہے..."
 msgid "Single line of text only"
 msgstr "صرف ایک سطر پر مشتمل متن"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "سلیٹی"
+
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Small"
@@ -3578,6 +3595,11 @@ msgstr "ٹیگز"
 #: src/features/forums/pages/saved-page.tsx
 msgid "Tap the bookmark on any post to save it here for later."
 msgstr "کسی بھی پوسٹ کو یہاں بعد کے لیے محفوظ کرنے کے لیے اس کے بک مارک پر ٹیپ کریں۔"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr "نیلا سبز"
 
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
@@ -3740,13 +3762,6 @@ msgstr "تک"
 msgid "Toggle section"
 msgstr "سیکشن کھولیں/بند کریں"
 
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "سائڈبار کو ٹوگل کریں"
-
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
 msgstr "ویو آپشنز ٹوگل کریں"
@@ -3788,10 +3803,6 @@ msgstr "منگل"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Type"
 msgstr "قسم"
-
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "Type a command or search"
-msgstr "کمانڈ ٹائپ کریں یا تلاش کریں"
 
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Type a message"
@@ -3837,15 +3848,26 @@ msgstr "ریاستہائے متحدہ"
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
 #: src/features/forums/components/forum-overview.tsx
 #: src/features/forums/pages/forums-list-page.tsx
+msgid "Unknown"
+msgstr "نامعلوم"
+
 #: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+msgctxt "person"
 msgid "Unknown"
 msgstr "نامعلوم"
 
@@ -3987,6 +4009,11 @@ msgstr "وہ تصویر دیکھیں جس کے بارے میں یہ تبصرہ �
 msgid "Violence"
 msgstr "تشدد"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr "بنفشی"
+
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Voice recording is not supported in this browser"
 msgstr "اس براؤزر میں صوتی ریکارڈنگ کی سہولت نہیں"
@@ -4001,7 +4028,6 @@ msgid "Watch"
 msgstr "دیکھیں"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "دیکھا گیا"
 
@@ -4017,6 +4043,11 @@ msgstr "ہم نے <0>{0}</0> پر ایک تصدیقی کوڈ بھیجا ہے۔ �
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Wednesday"
 msgstr "بدھ"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "سفید"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Window duration"

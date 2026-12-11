@@ -85,7 +85,6 @@ interface ThreadContentProps {
   canTag?: boolean
   isLoggedIn?: boolean
   onTagAdded?: (label: string) => Promise<void>
-  onTagFilter?: (label: string) => void
   onInterestUp?: (qid: string) => void
   onInterestDown?: (qid: string) => void
   onInterestRemove?: (qid: string) => void
@@ -129,7 +128,6 @@ export function ThreadContent({
   canTag = false,
   isLoggedIn = true,
   onTagAdded,
-  onTagFilter,
   onInterestUp,
   onInterestDown,
   onInterestRemove,
@@ -341,7 +339,6 @@ export function ThreadContent({
         {isLoggedIn && (
           <PostTagsTooltip
             tags={post.tags || []}
-            onFilter={onTagFilter}
             onAdd={canTag && onTagAdded ? onTagAdded : undefined}
             onInterestUp={onInterestUp}
             onInterestDown={onInterestDown}

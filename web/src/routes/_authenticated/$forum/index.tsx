@@ -22,6 +22,7 @@ import type { InfoClassResponse } from '@/api/types/forums'
 import { getErrorStatus } from '@/lib/errors'
 import {
   forumNotificationsQueryOptions,
+  forumsInfoAsked,
   forumsInfoQueryOptions,
 } from '@/hooks/use-forums-queries'
 import { POSTS_LIMIT, seedPosts } from '@/hooks/use-infinite-posts'
@@ -59,6 +60,8 @@ function heldForum(client: QueryClient, forumId: string) {
 // hooks use, so the hooks find them held. The page's menu reads the settings
 // of a forum the reader holds, by its entity id, which the information names.
 function prefetchForum(client: QueryClient, forumId: string) {
+  // Not for an anonymous visitor on the app's path, who is always refused it.
+  if (!forumsInfoAsked(useAuthStore.getState().isAuthenticated)) return
   void client.prefetchQuery(forumsInfoQueryOptions()).then(() => {
     const { row } = heldForum(client, forumId)
     if (row && useAuthStore.getState().isAuthenticated) {

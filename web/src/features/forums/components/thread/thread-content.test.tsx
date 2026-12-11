@@ -141,7 +141,9 @@ describe('ThreadContent marks and cross-posts', () => {
   it('shows a post that is not sensitive at once', () => {
     renderContent({ post: makePost(), canModerate: false })
     expect(screen.getByText('Some body text')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Show' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Show' })
+    ).not.toBeInTheDocument()
   })
 
   it('lists the other forums carrying the same link', () => {
@@ -238,7 +240,9 @@ describe('ThreadComment blocking', () => {
     const onBlockAuthor = renderComment('https://lemmy.example/u/someone')
     await user.click(screen.getByLabelText('More options'))
     await user.click(await screen.findByText('Block author'))
-    expect(onBlockAuthor).toHaveBeenCalledWith('https://lemmy.example/u/someone')
+    expect(onBlockAuthor).toHaveBeenCalledWith(
+      'https://lemmy.example/u/someone'
+    )
   })
 
   it('does not offer it for a Mochi member', () => {

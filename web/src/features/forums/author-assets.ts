@@ -69,15 +69,14 @@ export const commentAssets = (comment: CommentRow): string | undefined => {
 
 // Where a person's avatar and style are served through the forum's moderation
 // proxy. The route serves a Mochi identity and a person on another network
-// alike, by any identifier that stands as one path segment (a Bluesky DID, a
-// Matrix or XMPP address); a fediverse actor is named by a web address, which
-// cannot, so they show their initials.
+// alike: a fediverse actor's web address is encoded into one path segment, which
+// core keeps whole.
 export const moderationAssets = (
   forumId: string,
   person: string
 ): { avatar: string; style: string } | null => {
   const forum = forumSegment(forumId)
-  if (!forum || !person || /^https?:\/\//i.test(person)) return null
+  if (!forum || !person) return null
   const base = tryPath(
     () => `${getAppPath()}/${path`${forum}/-/moderation/${person}/asset`}`
   )

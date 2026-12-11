@@ -24,6 +24,7 @@ import {
   TooltipTrigger,
   useFormat,
   renderMentions,
+  mentionIds,
   textUnchanged,
   type MentionUser,
   ActionPill,
@@ -48,41 +49,29 @@ import {
   ShieldOff,
   ServerOff,
   MoreHorizontal,
+  Loader2,
 } from 'lucide-react'
+import type { Comment } from '@/api/types/comments'
 import type { ForumDestination } from '@/api/types/forums'
-import type { Attachment as AttachmentData } from '@/api/types/posts'
 import { attachmentUrl } from '../../attachment-url'
 import { commentAssets } from '../../author-assets'
 import { CommentAttachments } from '../comment-attachments'
 import { CommunityDestination } from '../community-destination'
 
-// Comment interface aligned with ViewPostResponse.data.comments from API
-export interface ThreadCommentType {
-  id: string
-  forum: string
-  post: string
-  parent: string
-  member: string
-  name: string
-  body: string
-  up: number
-  down: number
-  created: number
-  edited?: number
-  user_vote?: 'up' | 'down' | ''
-  children: ThreadCommentType[]
-  attachments?: AttachmentData[]
-  // Anchor: the id of one of the post's attachments this comment is about,
-  // and its display name (caption or file name). Empty when unanchored.
-  attachment?: string
-  attachment_name?: string
-  attachment_caption?: string
-  can_vote: boolean
-  can_comment: boolean
-  // Moderation fields
-  status?: 'approved' | 'pending' | 'removed'
-  remover?: string
-  reason?: string
+// The thread's comment, as the server sends it (one type for every answer).
+export type ThreadCommentType = Comment
+
+// keptMentions(value) -> the ids a comment keeps as mentioned, from the JSON
+// the server stores ('' or anything unreadable: none).
+function keptMentions(value: string | undefined): string[] {
+  try {
+    const ids: unknown = JSON.parse(value || '[]')
+    return Array.isArray(ids)
+      ? ids.filter((id): id is string => typeof id === 'string')
+      : []
+  } catch {
+    return []
+  }
 }
 
 export interface ThreadCommentProps {
@@ -101,12 +90,26 @@ export interface ThreadCommentProps {
   server?: string
   /** Where a reply goes, in a community on another network. */
   destination?: ForumDestination
-  onReplySubmit?: (commentId: string, files?: File[]) => void | Promise<void>
+  /** Sends a reply, with the ids of the people picked in it. */
+  onReplySubmit?: (
+    commentId: string,
+    files: File[] | undefined,
+    mentions: string[]
+  ) => void | Promise<void>
   /** Byte progress of an in-flight reply upload */
   replyProgress?: Upload | null
   onReplyCancel?: () => void
   canEdit?: (commentMember: string) => boolean
-  onEdit?: (commentId: string, body: string) => void
+  /**
+   * Saves an edit; the editor closes once it resolves and stays open with
+   * the text when it rejects. mentions is sent where the edit picked people:
+   * those it names, with the ones already kept that it still names.
+   */
+  onEdit?: (
+    commentId: string,
+    body: string,
+    mentions?: string[]
+  ) => Promise<unknown>
   onDelete?: (commentId: string) => void
   depth?: number
   // Moderation
@@ -178,6 +181,10 @@ export function ThreadComment({
   const [collapsed, setCollapsed] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [editBody, setEditBody] = useState('')
+  // The people picked while editing, and whether the edit is being saved: the
+  // editor stays open until the save succeeds, so a failed one keeps the text.
+  const [editPicked, setEditPicked] = useState<MentionUser[]>([])
+  const [savingEdit, setSavingEdit] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [muting, setMuting] = useState(false)
@@ -229,11 +236,39 @@ export function ThreadComment({
 
   // Rejects on failure so the box keeps its files for Retry: already reported
   // upstream.
+  // Saves the edit and closes the editor once it is saved; a refusal (which
+  // the mutation reports) leaves the text in the editor to try again. Where
+  // the edit picked people, their ids go with it, beside those the comment
+  // kept; an edit that picked no one sends none and the kept ids stand.
+  const saveEdit = async () => {
+    const trimmed = editBody.trim()
+    if (textUnchanged(trimmed, comment.body)) {
+      setEditing(null)
+      return
+    }
+    const picked = mentionIds(trimmed, editPicked)
+    const mentions = picked.length
+      ? [...new Set([...keptMentions(comment.mentions), ...picked])].slice(
+          0,
+          50
+        )
+      : undefined
+    setSavingEdit(true)
+    try {
+      await onEdit?.(comment.id, trimmed, mentions)
+      setEditing(null)
+    } catch {
+      // Reported by the mutation; the editor keeps the text.
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
   const submitReply = useCallback(
-    async (_body: string, files?: File[]) => {
+    async (_body: string, files: File[] | undefined, mentions: string[]) => {
       setIsSubmittingReply(true)
       try {
-        await onReplySubmit?.(comment.id, files)
+        await onReplySubmit?.(comment.id, files, mentions)
       } finally {
         setIsSubmittingReply(false)
       }
@@ -365,6 +400,13 @@ export function ThreadComment({
             value={editBody}
             onValueChange={setEditBody}
             onSearchPeople={onSearchPeople}
+            onMentionSelect={(person) =>
+              setEditPicked((picked) =>
+                picked.some((p) => p.id === person.id)
+                  ? picked
+                  : [...picked, person]
+              )
+            }
             rows={3}
             autoFocus
           />
@@ -374,6 +416,7 @@ export function ThreadComment({
               size='sm'
               className='h-7 text-xs'
               onClick={() => setEditing(null)}
+              disabled={savingEdit}
             >
               <Trans>Cancel</Trans>
             </Button>
@@ -381,19 +424,17 @@ export function ThreadComment({
               size='sm'
               className='h-7 text-xs'
               disabled={
-                !editBody.trim() || textUnchanged(editBody.trim(), comment.body)
+                savingEdit ||
+                !editBody.trim() ||
+                textUnchanged(editBody.trim(), comment.body)
               }
-              onClick={() => {
-                const trimmed = editBody.trim()
-                if (textUnchanged(trimmed, comment.body)) {
-                  setEditing(null)
-                  return
-                }
-                onEdit?.(comment.id, trimmed)
-                setEditing(null)
-              }}
+              onClick={() => void saveEdit()}
             >
-              <Check className='size-4' />
+              {savingEdit ? (
+                <Loader2 className='size-4 animate-spin' />
+              ) : (
+                <Check className='size-4' />
+              )}
               <Trans>Save</Trans>
             </Button>
           </div>
@@ -530,6 +571,7 @@ export function ThreadComment({
                         onClick={() => {
                           setEditing(comment.id)
                           setEditBody(comment.body)
+                          setEditPicked([])
                         }}
                       >
                         <Pencil className='me-2 size-4' />

@@ -32,6 +32,7 @@ import type { Forum, ForumPermissions } from '@/api/types/forums'
 import { communityHandle } from '@/lib/community'
 import { forumPath } from '@/lib/forum-path'
 import { useSidebarContext } from '@/context/sidebar-context'
+import { preloadPostForm } from '@/features/forums/components/create-post-dialog'
 import {
   useForumWebsocket,
   type ForumGoneReason,
@@ -115,8 +116,11 @@ export function EntityForumPage({
   // after a render, so the page asks for its posts in that order from the
   // start, as the route loader did.
   const sort = initialSort(userSort, defaultSort, isLoggedIn)
+  // Saved only for a forum the reader holds: a previewed forum has no row to
+  // keep it on, and the choice stays with the page.
   const setSort = (value: SortType) => {
     setUserSort(value)
+    if (!isSubscribed) return
     setForumSortMutation.mutate(value, {
       onSuccess: () => {
         // Bust the route loader so a subsequent navigation back to this forum
@@ -277,16 +281,17 @@ export function EntityForumPage({
     [forum.id, forum.fingerprint, t]
   )
 
+  // A post of a forum viewed on another server is asked for there too.
   const handlePostSelect = (forumId: string, post: string) => {
     navigate({
       to: '/$forum/$post',
       params: { forum: forumPath(forumId), post },
+      search: server ? { server } : {},
     })
   }
 
   // Use values from hook
   const canPost = forumData?.can_post ?? permissions?.post ?? false
-  const isRemoteForum = !isSubscribed
   const canUnsubscribe = isSubscribed && !canManage
 
   if (gone) return <ForumGone reason={gone} />
@@ -308,7 +313,11 @@ export function EntityForumPage({
               })}
             />
             {canPost && (
-              <Button onClick={() => openPostDialog(forum.id)}>
+              <Button
+                onClick={() => openPostDialog(forum)}
+                onPointerEnter={preloadPostForm}
+                onFocus={preloadPostForm}
+              >
                 <SquarePen className='me-2 size-4' />
                 <Trans>New post</Trans>
               </Button>
@@ -321,12 +330,12 @@ export function EntityForumPage({
                 extra={forumSorts}
               />
             )}
-            {!isLoadingForums && isRemoteForum && !isSubscribed && (
+            {isLoggedIn && !isLoadingForums && !isSubscribed && (
               <Button
                 onClick={() =>
                   subscribeMutation.mutate({
                     forumId: forum.id,
-                    server: forum.server,
+                    server,
                   })
                 }
                 loading={subscribeMutation.isPending}
@@ -409,6 +418,7 @@ export function EntityForumPage({
           ) : (
             <ForumOverview
               forum={forumData || forum}
+              server={server}
               posts={infinitePosts}
               onSelectPost={handlePostSelect}
               onTagFilter={handleTagFilter}

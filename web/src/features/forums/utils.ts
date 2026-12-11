@@ -40,12 +40,15 @@ const forceImageNoReferrer = (node: Element): void => {
 
 // `rel` is in ALLOWED_ATTR so a post can keep rel="nofollow" etc., but that
 // also lets remote HTML ship <a target="_blank" rel="opener"> and reach
-// window.opener on the app (reverse-tabnabbing). Force the safe rel on every
-// target="_blank" anchor after DOMPurify has finished with its attributes,
-// overriding whatever the author supplied.
+// window.opener on the app (reverse-tabnabbing). A named target opens a window
+// that keeps the opener even with no rel at all, and _top or _parent has no
+// use in a post. So every anchor carrying any target is made a new tab with
+// the safe rel, after DOMPurify has finished with its attributes, overriding
+// whatever the author supplied.
 const targetBlankRelFilter = (node: Node): void => {
   if (!(node instanceof Element) || node.tagName !== 'A') return
-  if (node.getAttribute('target') === '_blank') {
+  if (node.hasAttribute('target')) {
+    node.setAttribute('target', '_blank')
     node.setAttribute('rel', 'noopener noreferrer')
   }
 }

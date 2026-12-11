@@ -33,7 +33,8 @@ export function AttachmentComments({
   onAddComment?: (
     body: string,
     files: File[] | undefined,
-    attachment: string
+    attachment: string,
+    mentions: string[]
   ) => Promise<unknown>
 }) {
   const { t } = useLingui()
@@ -100,8 +101,8 @@ export function AttachmentComments({
           value={draft}
           onValueChange={setDraft}
           // Rejects on failure so the box keeps the draft and files for Retry.
-          onSubmit={async (body, files) => {
-            await onAddComment(body, files, attachmentId)
+          onSubmit={async (body, files, mentions) => {
+            await onAddComment(body, files, attachmentId, mentions)
             setDraft('')
           }}
           onSearchPeople={commentProps.onSearchPeople}

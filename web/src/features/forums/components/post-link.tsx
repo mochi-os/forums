@@ -101,9 +101,12 @@ export function PostLink({
       data-testid='post-link'
     >
       {image && (
+        // On a server the poster chose: no Referer naming the reader's server.
         <img
           src={image}
           alt=''
+          referrerPolicy='no-referrer'
+          loading='lazy'
           className={cn(
             'shrink-0 rounded object-cover',
             compact ? 'size-12' : 'size-24'

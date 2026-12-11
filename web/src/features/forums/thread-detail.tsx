@@ -3,6 +3,7 @@
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { useCallback, useMemo, useRef, useState, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react/macro'
 import {
@@ -26,13 +27,13 @@ import {
   findCommentInTree,
 } from '@mochi/web'
 import forumsApi from '@/api/forums'
-import type { Tag } from '@/api/types/posts'
 import { communityHandle } from '@/lib/community'
 import {
   useForumWebsocket,
   type ForumGoneReason,
 } from '@/hooks/use-forum-websocket'
 import {
+  forumsKeys,
   usePostDetail,
   useVotePost,
   useVoteComment,
@@ -70,7 +71,6 @@ import { ThreadDetailSkeleton } from './components/thread/thread-detail-skeleton
 interface ThreadDetailProps {
   server?: string
   forumOverride?: string
-  inDomainContext?: boolean
   fromAllForums?: boolean
   /** A comment the thread is opened on, alone with its replies. */
   focusedComment?: string
@@ -79,7 +79,6 @@ interface ThreadDetailProps {
 export function ThreadDetail({
   server,
   forumOverride,
-  inDomainContext: _inDomainContext = false,
   fromAllForums = false,
   focusedComment,
 }: ThreadDetailProps) {
@@ -256,28 +255,23 @@ export function ThreadDetail({
     [replyingToComment, requestReplySwitch, startReply]
   )
 
-  // Tag state (local optimistic updates since post detail isn't using react-query for tags)
-  const [localTags, setLocalTags] = useState<Tag[] | null>(null)
-
-  // Reset local tags when post changes
-  useEffect(() => {
-    setLocalTags(null)
-  }, [postId])
-
+  // A tag added is written into the post query, the one place the thread's
+  // tags come from, so the tags the websocket brings later (the AI tagger's,
+  // another moderator's, a removal) are shown too.
+  const queryClient = useQueryClient()
   const handleTagAdded = useCallback(
     async (label: string) => {
       try {
-        const tag = await forumsApi.addPostTag(forum, postId, label)
-        setLocalTags((prev) => {
-          const current = prev ?? postData?.data?.post?.tags ?? []
-          return [...current, tag]
+        await forumsApi.addPostTag(forum, postId, label)
+        await queryClient.invalidateQueries({
+          queryKey: forumsKeys.post(forum, postId),
         })
       } catch (error) {
         toast.error(getErrorMessage(error, t`Failed to add tag`))
         throw error
       }
     },
-    [forum, postId, postData?.data?.post?.tags, t]
+    [forum, postId, queryClient, t]
   )
 
   const handleInterestUp = useCallback(
@@ -317,10 +311,15 @@ export function ThreadDetail({
   )
 
   // Rejects on failure so the box keeps its draft and attachments for Retry.
-  const handleCommentSubmit = async (body: string, files?: File[]) => {
+  // mentions: the people picked in the box, by id (#2306).
+  const handleCommentSubmit = async (
+    body: string,
+    files: File[] | undefined,
+    mentions: string[]
+  ) => {
     setIsSendingComment(true)
     try {
-      await createCommentMutation.mutateAsync({ body, files })
+      await createCommentMutation.mutateAsync({ body, files, mentions })
       setCommentBody('')
       setShowReplyForm(false)
     } finally {
@@ -328,7 +327,11 @@ export function ThreadDetail({
     }
   }
 
-  const handleCommentReplySubmit = async (parentId: string, files?: File[]) => {
+  const handleCommentReplySubmit = async (
+    parentId: string,
+    files: File[] | undefined,
+    mentions: string[]
+  ) => {
     if (!commentReplyBody.trim()) {
       toast.error(t`Please enter a reply`)
       return
@@ -339,6 +342,7 @@ export function ThreadDetail({
       body: commentReplyBody,
       parent: parentId,
       files,
+      mentions,
     })
     setCommentReplyBody('')
     setReplyingToComment(null)
@@ -518,7 +522,8 @@ export function ThreadDetail({
     onVote: (commentId: string, vote: 'up' | 'down' | '') =>
       voteCommentMutation.mutate({ commentId, vote }),
     canVote: can_vote,
-    canReply: can_comment,
+    // As the post's own Reply: a locked thread takes no replies.
+    canReply: can_comment && !post.locked,
     onReply: handleStartReply,
     replyingToId: replyingToComment,
     replyValue: commentReplyBody,
@@ -528,8 +533,10 @@ export function ThreadDetail({
     onReplyCancel: cancelReply,
     onReplyFilesChange: setReplyFileCount,
     canEdit: canEditComment,
-    onEdit: (commentId: string, body: string) =>
-      editCommentMutation.mutate({
+    // A promise the comment's editor waits on: it closes only once the edit
+    // is saved, and keeps the text when the save fails.
+    onEdit: (commentId: string, body: string, mentions?: string[]) =>
+      editCommentMutation.mutateAsync({
         commentId,
         body,
         originalBody:
@@ -538,6 +545,7 @@ export function ThreadDetail({
             getText: (c) => c.body,
             getChildren: (c) => c.children,
           }) ?? '',
+        mentions,
       }),
     onDelete: (commentId: string) => deleteCommentMutation.mutate(commentId),
     canModerate: can_moderate || isForumManager,
@@ -576,14 +584,19 @@ export function ThreadDetail({
       />
       <Main className='space-y-4'>
         {forumData?.banner_html && (
-          <ForumBanner bannerHtml={forumData.banner_html} forumId={forum} />
+          // Keyed by the forum's id, as on the forum's own page, so one
+          // dismissal hides it on both.
+          <ForumBanner
+            bannerHtml={forumData.banner_html}
+            forumId={forumData.id}
+          />
         )}
         {/* Single post */}
         <Card className='gap-0 py-0 shadow-md md:py-0'>
           <CardContent className='p-4'>
             <div className='space-y-4'>
               <ThreadContent
-                post={{ ...post, tags: localTags ?? post.tags }}
+                post={post}
                 attachments={post.attachments}
                 server={server}
                 commentCount={(attachmentId) =>
@@ -600,11 +613,12 @@ export function ThreadDetail({
                     attachmentId={attachmentId}
                     commentProps={commentProps}
                     canComment={can_comment && !post.locked}
-                    onAddComment={(body, files, attachment) =>
+                    onAddComment={(body, files, attachment, mentions) =>
                       createCommentMutation.mutateAsync({
                         body,
                         files,
                         attachment,
+                        mentions,
                       })
                     }
                   />
