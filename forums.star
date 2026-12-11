@@ -12692,7 +12692,21 @@ def member_account():
     return accounts[0] if accounts else None
 
 def group_page(forum, domain):
-    return "https://" + domain + "/forums/" + forum_fingerprint(forum["id"])
+    """The forum's page on a domain, where forums answers there
+    (mochi.app.address): at the domain's root under a route over its whole
+    site to forums, never /forums/..., which that route hands forums as an
+    action it has none of. '' where a route sends forums' paths elsewhere or
+    the domain is not this server's, and the page is left out."""
+    base = mochi.app.address(domain) if domain else ""
+    if not base:
+        return ""
+    return base + "/" + forum_fingerprint(forum["id"])
+
+def group_post_page(forum, post_id):
+    """A post's page in the forum on the community's domain (group_page), or
+    '' where there is none."""
+    base = group_page(forum, host_of(forum["address"]))
+    return base + "/" + post_id if base else ""
 
 def group_rules(forum, subjects, operations):
     """Whether an access rule grants one of the operations to one of the
@@ -12934,7 +12948,9 @@ def group_publish_post(forum, member, post_id, title, body, link):
         return ("", "")
     marks = mochi.db.row("select sensitive, language from posts where id=?", post_id) or {}
     page = group_object(forum, "Page", body, title=title, link=link, sensitive=marks.get("sensitive", 0), language=marks.get("language", ""))
-    page["url"] = group_page(forum, host_of(forum["address"])) + "/" + post_id
+    address = group_post_page(forum, post_id)
+    if address:
+        page["url"] = address
     # The post's own id, so the group keys the record to the item when the
     # record arrives before the event (as feeds names a comment), and the
     # member's, so the account's own signature says whose it is (group_claim).
@@ -13663,7 +13679,9 @@ def function_activitypub_object(context, account, id):
         page = group_object(forum, "Page", post["body"], title=post["title"], link=post.get("url", ""), sensitive=post.get("sensitive", 0), language=post.get("language", ""))
         page["mochi:post"] = post["id"]
         if not is_joined(forum):
-            page["url"] = group_page(forum, host_of(forum["address"])) + "/" + post["id"]
+            address = group_post_page(forum, post["id"])
+            if address:
+                page["url"] = address
             page["mochi:member"] = member_digest(post["member"], post["id"])
         return page
     comment = mochi.db.row("select * from comments where remote=? and claim=''", id)
