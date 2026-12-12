@@ -11151,14 +11151,15 @@ def action_rss_all(a):
         if rss_row:
             mode = rss_row["mode"]
 
-    # RSS requires absolute links (scheme + host). Mochi is served over https.
-    base = a.origin
+    # RSS requires absolute links (scheme + host), built where forums answers
+    # on the host the feed was fetched from.
+    base = a.origin + a.base
     a.header("Content-Type", "application/rss+xml; charset=utf-8")
     a.print('<?xml version="1.0" encoding="UTF-8"?>\n')
     a.print('<rss version="2.0">\n')
     a.print('<channel>\n')
     a.print('<title>' + escape_xml(mochi.app.label("rss.all_forums_title")) + '</title>\n')
-    a.print('<link>' + escape_xml(base + "/forums") + '</link>\n')
+    a.print('<link>' + escape_xml(base) + '</link>\n')
     a.print('<description>' + escape_xml(mochi.app.label("rss.all_forums_description")) + '</description>\n')
 
     # Build forum name lookup
@@ -11223,9 +11224,9 @@ def action_rss_all(a):
             title = forum_name + ": " + row["title"] if row["title"] else forum_name
 
         if row["type"] == "comment":
-            link = base + "/forums/" + forum_fp + "/" + comment_posts.get(item_id, item_id)
+            link = base + "/" + forum_fp + "/" + comment_posts.get(item_id, item_id)
         else:
-            link = base + "/forums/" + forum_fp + "/" + item_id
+            link = base + "/" + forum_fp + "/" + item_id
 
         a.print('<item>\n')
         a.print('<title>' + escape_xml(title) + '</title>\n')
@@ -11283,15 +11284,15 @@ def action_rss(a):
     forum_name = forum.get("name", mochi.app.label("moderation.forum_unknown"))
     fingerprint = forum_fingerprint(forum_id)
     # RSS requires absolute links (scheme + host); readers can't resolve relative
-    # ones. Mochi is served over https.
-    base = a.origin
+    # ones. Built where forums answers on the host the feed was fetched from.
+    base = a.origin + a.base
 
     a.header("Content-Type", "application/rss+xml; charset=utf-8")
     a.print('<?xml version="1.0" encoding="UTF-8"?>\n')
     a.print('<rss version="2.0">\n')
     a.print('<channel>\n')
     a.print('<title>' + escape_xml(forum_name) + '</title>\n')
-    a.print('<link>' + escape_xml(base + "/forums/" + fingerprint) + '</link>\n')
+    a.print('<link>' + escape_xml(base + "/" + fingerprint) + '</link>\n')
     a.print('<description>' + escape_xml(mochi.app.label("rss.feed_description", name=forum_name)) + '</description>\n')
 
     if mode == "all":
@@ -11336,10 +11337,10 @@ def action_rss(a):
                 title = mochi.app.label("rss.comment_reply", title=parent_title)
             else:
                 title = mochi.app.label("rss.comment_by", author=row["author"])
-            link = base + "/forums/" + fingerprint + "/" + comment_posts.get(item_id, item_id)
+            link = base + "/" + fingerprint + "/" + comment_posts.get(item_id, item_id)
         else:
             title = row["title"] if row["title"] else forum_name
-            link = base + "/forums/" + fingerprint + "/" + item_id
+            link = base + "/" + fingerprint + "/" + item_id
 
         a.print('<item>\n')
         a.print('<title>' + escape_xml(title) + '</title>\n')
