@@ -65,6 +65,7 @@ import forumsApi from '@/api/forums'
 import type { Forum, InfoEntityResponse } from '@/api/types/forums'
 import { getErrorStatus } from '@/lib/errors'
 import { forumPath } from '@/lib/forum-path'
+import { useStepUp } from '@/lib/use-step-up'
 import {
   forumsKeys,
   useBlockForumMember,
@@ -183,7 +184,7 @@ function ForumSettingsPage() {
 
   const queryClient = useQueryClient()
 
-  const deleteForum = useDeleteForum(() => {
+  const removal = useForumRemoval(() => {
     void navigate({ to: '/' })
   })
 
@@ -228,11 +229,9 @@ function ForumSettingsPage() {
     }
   }, [selectedForum, isUnsubscribing, queryClient, navigate, t])
 
-  const handleDelete = useCallback(() => {
-    if (!selectedForum || !selectedForum.can_manage || deleteForum.isPending)
-      return
-    deleteForum.mutate(selectedForum.id)
-  }, [selectedForum, deleteForum])
+  const handleDelete = () => {
+    if (selectedForum) removal.remove(selectedForum)
+  }
 
   const handleRename = useCallback(
     async (name: string) => {
@@ -344,7 +343,7 @@ function ForumSettingsPage() {
                 forum={selectedForum}
                 canUnsubscribe={canUnsubscribe}
                 isUnsubscribing={isUnsubscribing}
-                isDeleting={deleteForum.isPending}
+                isDeleting={removal.isPending}
                 showDeleteDialog={showDeleteDialog}
                 setShowDeleteDialog={setShowDeleteDialog}
                 onUnsubscribe={handleUnsubscribe}
@@ -362,8 +361,27 @@ function ForumSettingsPage() {
           </div>
         </Tabs>
       </Main>
+      {removal.dialog}
     </>
   )
+}
+
+// Deleting a forum. One published as a community takes the community with
+// it, with what it published and its followers, which signing in again does
+// not bring back, so the user first confirms it is them. Exported for its
+// test; not a route entry point.
+export function useForumRemoval(onDeleted: () => void) {
+  const deleteForum = useDeleteForum(onDeleted)
+  const stepUp = useStepUp()
+  const remove = (forum: ForumData) => {
+    if (!forum.can_manage || deleteForum.isPending) return
+    if (forum.hosted) {
+      stepUp.request((token) => deleteForum.mutate({ forum: forum.id, token }))
+      return
+    }
+    deleteForum.mutate({ forum: forum.id })
+  }
+  return { remove, isPending: deleteForum.isPending, dialog: stepUp.dialog }
 }
 
 interface GeneralTabProps {
@@ -562,6 +580,7 @@ export function CommunitySection({
 }) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
+  const stepUp = useStepUp()
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['forums', 'publish', forumId],
     queryFn: () => forumsApi.getPublish(forumId),
@@ -602,17 +621,28 @@ export function CommunitySection({
     }
   }
 
-  const withdraw = async () => {
+  // The community goes with what it published and its followers, which
+  // signing in again does not bring back, so the user confirms it is them.
+  const withdraw = () => {
     setBusy(true)
-    try {
-      await forumsApi.clearPublish(forumId)
-      toast.success(t`Community withdrawn`)
-      await changed()
-    } catch (err) {
-      toast.error(getErrorMessage(err, t`Could not withdraw the community`))
-    } finally {
-      setBusy(false)
-    }
+    stepUp.request(
+      (token) => {
+        void (async () => {
+          try {
+            await forumsApi.clearPublish(forumId, token)
+            toast.success(t`Community withdrawn`)
+            await changed()
+          } catch (err) {
+            toast.error(
+              getErrorMessage(err, t`Could not withdraw the community`)
+            )
+          } finally {
+            setBusy(false)
+          }
+        })()
+      },
+      () => setBusy(false)
+    )
   }
 
   return (
@@ -624,7 +654,7 @@ export function CommunitySection({
             variant='outline'
             size='sm'
             loading={busy}
-            onClick={() => void withdraw()}
+            onClick={withdraw}
           >
             <Trans>Withdraw</Trans>
           </Button>
@@ -675,6 +705,7 @@ export function CommunitySection({
           </Button>
         </div>
       )}
+      {stepUp.dialog}
     </Section>
   )
 }

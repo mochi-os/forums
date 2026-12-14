@@ -228,8 +228,9 @@ export function useDeleteForum(onDeleted?: () => void) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (forumId: string) =>
-      toastAction(forumsApi.deleteForum(forumId), {
+    // token: the step-up's proof, for a forum published as a community.
+    mutationFn: ({ forum, token }: { forum: string; token?: string }) =>
+      toastAction(forumsApi.deleteForum(forum, token), {
         loading: t`Deleting forum...`,
         success: t`Forum deleted`,
         error: (e) => getErrorMessage(e, t`Failed to delete forum`),

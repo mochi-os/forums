@@ -4713,6 +4713,14 @@ def action_delete(a):
         a.error.label(403, "errors.only_the_owner_can_delete_this_forum")
         return
 
+    # A forum published as a community takes its group account with it, and
+    # with that what the community published and its followers, which signing
+    # in again does not bring back: step-up gated, as core gates removing a
+    # hosted account (group_unpublish).
+    if group_account(forum) and not mochi.user.session.reauthenticate(a.input("token", "")):
+        a.error.label(400, "errors.reauthentication_required")
+        return
+
     # Tell subscribers to purge their replica, while the fan-out roster and the
     # entity still exist. Without this a deleted forum lingers as live rows on
     # every far side forever (handled by event_forum_delete_event).
@@ -12884,11 +12892,14 @@ def action_publish_set(a):
 
 def action_publish_clear(a):
     """Withdraw the community: its followers are told it is gone, its name is
-    freed and the members told."""
+    freed and the members told. Step-up gated, as core gates removing a
+    hosted account: what it published and its followers do not come back."""
     forum = publish_forum(a)
     if not forum:
         return
     acc = group_account(forum)
+    if acc and not mochi.user.session.reauthenticate(a.input("token", "")):
+        return a.error.label(400, "errors.reauthentication_required")
     if acc:
         identifier = str(acc.get("identifier", "")).lstrip("@")
         name, _, domain = identifier.partition("@")
@@ -13211,12 +13222,12 @@ def member_digest(member, id):
 
 def group_names(object, kind, id, member):
     """Whether a member's record names the item id of kind as its own, and
-    names member as the one whose it is (member_digest): a record from a
-    server that names no member (mochi:member) is taken on the item alone."""
+    names member as the one whose it is (member_digest). A record that names
+    no member (mochi:member), as a joined account's post into a community
+    carries, names no one to hand the item to."""
     if str(object.get("mochi:" + kind, "") or "") != id:
         return False
-    named = object.get("mochi:member")
-    return named == None or named == member_digest(member, id)
+    return object.get("mochi:member") == member_digest(member, id)
 
 def group_claim(forum, kind, id, sender, address, remote):
     """What a member's submit of item id may hold of the record it says their

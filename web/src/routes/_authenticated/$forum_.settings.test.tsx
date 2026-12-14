@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
+import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { useAccounts } from '@mochi/web'
@@ -16,6 +17,7 @@ import {
   MembersSection,
   SensitiveSection,
   settingsForum,
+  useForumRemoval,
 } from './$forum_.settings'
 
 // The page's forum is the information answer's whole forum: its sensitive
@@ -51,6 +53,7 @@ vi.mock('@/api/forums', () => ({
     getPublish: vi.fn(),
     setPublish: vi.fn(),
     clearPublish: vi.fn(),
+    deleteForum: vi.fn(),
     setSensitive: vi.fn(),
     getAiPrompts: vi.fn(),
     setAiPrompt: vi.fn(),
@@ -62,6 +65,13 @@ vi.mock('@mochi/web', async (original) => ({
   ...(await original<typeof import('@mochi/web')>()),
   toast: { success: vi.fn(), error: vi.fn() },
   useAccounts: vi.fn(),
+}))
+
+// The step-up dialog stands in as its request: a test settles it with a proof
+// or dismisses it.
+const stepUp = vi.hoisted(() => ({ request: vi.fn() }))
+vi.mock('@/lib/use-step-up', () => ({
+  useStepUp: () => ({ request: stepUp.request, dialog: null }),
 }))
 
 // Radix's select reads pointer capture and scrolls its item into view, which
@@ -126,15 +136,37 @@ describe('CommunitySection', () => {
     expect(onChanged).toHaveBeenCalled()
   })
 
-  it('withdraws a published community', async () => {
+  it('withdraws a published community once the user confirms it is them', async () => {
     vi.mocked(forumsApi.getPublish).mockResolvedValue(published as never)
     vi.mocked(forumsApi.clearPublish).mockResolvedValue(unpublished as never)
+    stepUp.request.mockReset()
+    stepUp.request.mockImplementation((run: (token: string) => void) => run('proof'))
     const user = userEvent.setup()
     renderCommunity()
     await screen.findByText('@books@example.com')
     expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Withdraw' }))
-    await waitFor(() => expect(forumsApi.clearPublish).toHaveBeenCalledWith('f1'))
+    expect(stepUp.request).toHaveBeenCalled()
+    await waitFor(() =>
+      expect(forumsApi.clearPublish).toHaveBeenCalledWith('f1', 'proof')
+    )
+  })
+
+  it('withdraws nothing when the step-up is dismissed', async () => {
+    vi.mocked(forumsApi.getPublish).mockResolvedValue(published as never)
+    vi.mocked(forumsApi.clearPublish).mockReset()
+    stepUp.request.mockReset()
+    stepUp.request.mockImplementation(
+      (_run: (token: string) => void, cancel?: () => void) => cancel?.()
+    )
+    const user = userEvent.setup()
+    renderCommunity()
+    await screen.findByText('@books@example.com')
+    await user.click(screen.getByRole('button', { name: 'Withdraw' }))
+    expect(stepUp.request).toHaveBeenCalled()
+    expect(forumsApi.clearPublish).not.toHaveBeenCalled()
+    // The button is offered again, not left spinning.
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeEnabled()
   })
 
   it('shows nothing where the server hosts no fediverse accounts', async () => {
@@ -164,6 +196,62 @@ describe('CommunitySection', () => {
     } as never)
     renderCommunity()
     expect(await screen.findByLabelText('Domain')).toBeInTheDocument()
+  })
+})
+
+// Deleting a forum published as a community takes the community with it, so
+// the user confirms it is them first; a forum that is no community goes as it
+// did.
+describe('useForumRemoval', () => {
+  function removal() {
+    const client = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    })
+    return renderHook(() => useForumRemoval(vi.fn()), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <I18nProvider i18n={i18n}>
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        </I18nProvider>
+      ),
+    }).result
+  }
+
+  beforeEach(() => {
+    vi.mocked(forumsApi.deleteForum).mockReset()
+    vi.mocked(forumsApi.deleteForum).mockResolvedValue({ data: {} } as never)
+    stepUp.request.mockReset()
+  })
+
+  it('asks for the step-up before deleting a forum published as a community', async () => {
+    stepUp.request.mockImplementation((run: (token: string) => void) => run('proof'))
+    const result = removal()
+    act(() =>
+      result.current.remove({ id: 'f1', hosted: 'g1', can_manage: true } as never)
+    )
+    expect(stepUp.request).toHaveBeenCalled()
+    await waitFor(() =>
+      expect(forumsApi.deleteForum).toHaveBeenCalledWith('f1', 'proof')
+    )
+  })
+
+  it('deletes nothing when the step-up is dismissed', () => {
+    stepUp.request.mockImplementation(() => {})
+    const result = removal()
+    act(() =>
+      result.current.remove({ id: 'f1', hosted: 'g1', can_manage: true } as never)
+    )
+    expect(forumsApi.deleteForum).not.toHaveBeenCalled()
+  })
+
+  it('deletes a forum that is no community with no step-up', async () => {
+    const result = removal()
+    act(() =>
+      result.current.remove({ id: 'f2', hosted: '', can_manage: true } as never)
+    )
+    expect(stepUp.request).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(forumsApi.deleteForum).toHaveBeenCalledWith('f2', undefined)
+    )
   })
 })
 

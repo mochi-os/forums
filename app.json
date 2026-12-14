@@ -195,7 +195,18 @@
 		"-/communities/join": {"function": "action_communities_join"},
 		"-/communities/lookup": {"function": "action_communities_lookup", "read": true},
 		"-/networks": {"function": "action_networks", "read": true},
-		"-/blocks/add": {"function": "action_blocks_add"}
+		"-/blocks/add": {"function": "action_blocks_add"},
+		// The step-up withdrawing a community or deleting a forum published
+		// as one asks for, as the settings app's own.
+		"-/reauthentication/methods": {"function": "action_reauthentication_methods", "read": true},
+		"-/reauthentication/code": {"function": "action_reauthentication_code"},
+		"-/reauthentication/code/verify": {"function": "action_reauthentication_code_verify"},
+		"-/reauthentication/totp": {"function": "action_reauthentication_totp"},
+		"-/reauthentication/passkey/begin": {"function": "action_reauthentication_passkey_begin"},
+		"-/reauthentication/passkey/finish": {"function": "action_reauthentication_passkey_finish"},
+		"-/reauthentication/oauth": {"function": "action_reauthentication_oauth", "read": true},
+		"-/reauthentication/oauth/begin": {"function": "action_reauthentication_oauth_begin"},
+		"-/reauthentication/oauth/finish": {"function": "action_reauthentication_oauth_finish"}
 	},
 
 	"errors": {

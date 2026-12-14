@@ -31,6 +31,19 @@ const endpoints = {
   groups: {
     list: '-/groups',
   },
+  // The step-up withdrawing a community or deleting a forum published as one
+  // asks for: the checks of the user's sign-in factors.
+  reauthentication: {
+    methods: '-/reauthentication/methods',
+    code: '-/reauthentication/code',
+    codeVerify: '-/reauthentication/code/verify',
+    totp: '-/reauthentication/totp',
+    passkeyBegin: '-/reauthentication/passkey/begin',
+    passkeyFinish: '-/reauthentication/passkey/finish',
+    oauth: '-/reauthentication/oauth',
+    oauthBegin: '-/reauthentication/oauth/begin',
+    oauthFinish: '-/reauthentication/oauth/finish',
+  },
   // Saved / read-later (class-level, per-user list spanning all forums)
   saved: {
     list: '-/saved/list',
