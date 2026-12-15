@@ -29,10 +29,9 @@ import {
   pendingFileKey,
   UploadProgress,
   type Upload,
-  connectionErrorMessage,
+  reportPartFailure,
   lazyPart,
   prefetchAllowed,
-  toast,
   useFocusOnArrival,
   useLazyPart,
   usePreloadWhenIdle,
@@ -131,10 +130,13 @@ export function CreatePostDialog({
 
   // The dialog cannot work without its form. It closes and says why, and the
   // next press asks for the packages again.
-  const failed = useCallback(() => {
-    setIsOpen(false)
-    toast.error(connectionErrorMessage())
-  }, [setIsOpen])
+  const failed = useCallback(
+    (error: unknown) => {
+      setIsOpen(false)
+      void reportPartFailure(error)
+    },
+    [setIsOpen]
+  )
   const packages = useLazyPart(formPackages, isOpen, failed)
   // The dialog focused its close button while the packages were on their
   // way; the form takes the focus as it arrives.
