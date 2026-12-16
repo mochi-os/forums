@@ -324,7 +324,7 @@ export function ThreadDetail({
   )
 
   // Rejects on failure so the box keeps its draft and attachments for Retry.
-  // mentions: the people picked in the box, by id (#2306).
+  // mentions: the people picked in the box, by id.
   const handleCommentSubmit = async (
     body: string,
     files: File[] | undefined,

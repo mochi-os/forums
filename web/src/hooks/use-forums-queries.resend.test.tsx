@@ -159,7 +159,7 @@ describe('useCreateComment resends', () => {
   // The thread comes to show the comment the lost answer was for, here as a
   // reply under another: the box still holds the draft, so its retry goes
   // under the same id and the server answers it with the first, never a
-  // second comment (#237).
+  // second comment.
   it('sends a retry under the same id once the thread shows the first', async () => {
     const create = vi.mocked(forumsApi.createComment)
     create.mockImplementation(lost)
@@ -216,7 +216,7 @@ describe('useCreateComment resends', () => {
 
 // The same for a post, wherever the page shows it: a forum's list, the list
 // of every forum, or its own thread. The dialog still holds the draft, so its
-// retry goes under the first send's id (#237).
+// retry goes under the first send's id.
 describe('useCreatePost once the page shows the post', () => {
   const post = { forum: 'f1', title: 'A title', body: 'A body' }
   const places: Array<[string, unknown[], (id: string) => unknown]> = [

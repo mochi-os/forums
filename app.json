@@ -215,7 +215,8 @@
 	// What core tells the app of changes to data it holds: a group the
 	// forums' rules name gaining or losing members.
 	"hooks": {
-		"group/changed": {"function": "hook_group_changed"}
+		"group/changed": {"function": "hook_group_changed"},
+		"role/changed": {"function": "hook_role_changed"}
 	},
 
 	"events": {

@@ -1102,72 +1102,14 @@ def identifier(given):
         return given
     return mochi.uid()
 
-# CREATING is how long, in seconds, a create under the id its writer's
-# client chose holds the id against a resend while it saves the files:
-# longer than a create can run (core's Starlark time limit, 300 seconds
-# unless an operator sets another), so the files of a create still saving
-# them are never saved twice.
-CREATING = 330
-
-# CREATED_PHASE is how long the id is held once the files are saved: the work
-# after them is the row, its broadcast or its submit to the owner, and a
-# resend of a create that made its row is answered as a repeat before the
-# marker is read, so a create that dies there frees its id within a minute
-# rather than five and a half. The marker and its phases are for a core
-# without claims (claims): there a marker lapses only with time.
-CREATED_PHASE = 60
-
-# claims() -> whether core holds a name for the call that claimed it
-# (mochi.lock) and lets go of it when the call ends, however it ends: a
-# create holds its id that way, and needs no marker.
-def claims():
-    return hasattr(mochi, "lock")
-
 # creating_start(id) -> whether this call may make the create under id, which
-# it then holds against a resend until creating_end: a claim, or, on a core
-# without claims, a marker of CREATING seconds. False while another call
-# holds it.
+# it then holds against a resend: core's claim (mochi.lock), tested and taken
+# in one step and let go of when the call ends, however it ends. A resend
+# whose first is still working is told to wait rather than answered before
+# the first knows its outcome, or doing its work twice. False while another
+# call holds it.
 def creating_start(id):
-    if claims():
-        return mochi.lock.claim("creating/" + id)
-    if creating(id):
-        return False
-    creating_mark(id, CREATING)
-    return True
-
-# creating_end(id) lets go of a create under id this call started. A claim
-# goes with the call.
-def creating_end(id):
-    if not claims():
-        mochi.cache.delete("creating/" + id)
-
-# creating_mark(id, lifetime) marks a create under id under way for lifetime
-# seconds from now, the marker's content: each phase writes its own.
-def creating_mark(id, lifetime):
-    mochi.cache.write("creating/" + id, str(lifetime))
-
-# creating(id) -> whether a create under id is under way here. A resend whose
-# first is still working is told to wait rather than answered before the
-# first knows its outcome, or doing its work twice. A marker whose content is
-# no lifetime (one an older version wrote) holds for CREATING.
-def creating(id):
-    if claims():
-        return mochi.lock.held("creating/" + id)
-    name = "creating/" + id
-    age = mochi.cache.age(name)
-    if age == None:
-        return False
-    text = str(mochi.cache.read(name) or "")
-    lifetime = int(text) if text.isdigit() and len(text) < 6 and text != "1" else CREATING
-    return age < min(lifetime, CREATING)
-
-# creating_saved(id) moves a create under id that holds a marker on to the
-# phase after its files, once they are saved, and ends the call there where a
-# test has a create die at that point ("races/create" set to "files").
-def creating_saved(id):
-    if not claims() and mochi.cache.age("creating/" + id) != None:
-        creating_mark(id, development("creating/phase", CREATED_PHASE))
-    creating_race(id, "files")
+    return mochi.lock.claim("creating/" + id)
 
 # creating_race(id, point) ends the call where a test has a create under id
 # die at point ("files", once its files are saved; "row", once its row is
@@ -1376,12 +1318,29 @@ def told():
 # owns whose rules name one has its roster reconciled, so a member a group
 # change took view from leaves the fan-out then.
 def hook_group_changed(e):
+    subjects_reconcile("@", e.detail.get("groups"))
+
+# hook_role_changed: core tells the app that roles the user's rules name
+# ("#user", "#administrator") gained or lost members (app.json hooks,
+# role/changed), as when an administrator changes a user's role. Each forum
+# this user owns whose rules name one has its roster reconciled, so a member
+# a role change took view from leaves the fan-out then.
+def hook_role_changed(e):
+    subjects_reconcile("#", e.detail.get("roles"))
+
+# subjects_reconcile(prefix, names) reconciles the roster of every forum this
+# user owns whose rules name one of names as a subject, under prefix ("@" for
+# a group, "#" for a role): over all of them where a rule on every forum
+# names one.
+def subjects_reconcile(prefix, names):
+    if type(names) not in ("list", "tuple"):
+        return
     forums = {}
     everything = False
-    for group in e.detail.get("groups") or []:
-        if type(group) != "string" or not group:
+    for name in names:
+        if type(name) != "string" or not name:
             continue
-        for rule in mochi.access.list.subject("@" + group) or []:
+        for rule in mochi.access.list.subject(prefix + name) or []:
             resource = rule.get("resource") or ""
             parts = resource.split("/")
             if resource == "forum":
@@ -2684,7 +2643,7 @@ def event_moderator_notify(e):
     if type(kind) != "string" or kind not in MODERATOR_KINDS:
         return
     # A forged notification from any subscribed-forum owner must not carry a
-    # non-string or over-long argument into a label (#283): names and a post
+    # non-string or over-long argument into a label: names and a post
     # title are held to a name, a reason to a short line.
     arguments = {}
     for name in MODERATOR_KINDS[kind]:
@@ -3994,8 +3953,8 @@ def post_create(forum_input, user_id, user_name, title, body, link, sensitive, l
     chosen = id == given
 
     # A post sent again under the id its writer's client chose: once the
-    # first has made the post, it is answered as the first was, whatever
-    # marker the first left, and nothing is done twice; while the first is
+    # first has made the post, it is answered as the first was, and nothing
+    # is done twice; while the first is
     # still under way it is told to wait. Any other holder of the id refuses
     # it. Every path saves the post's files before its row, so a create that
     # failed saving them leaves no row to be answered with, and a resend makes
@@ -4010,11 +3969,8 @@ def post_create(forum_input, user_id, user_name, title, body, link, sensitive, l
         return None, (409, "errors.still_sending")
     held = post_held(forum, forum_input, id, user_id, chosen)
     if held:
-        creating_end(id)
         return held
-    result, failure = post_make(forum, forum_input, id, user_id, user_name, title, body, link, sensitive, language, save, mentions)
-    creating_end(id)
-    return result, failure
+    return post_make(forum, forum_input, id, user_id, user_name, title, body, link, sensitive, language, save, mentions)
 
 # post_held(forum, forum_input, id, user_id, chosen) -> what a create under an
 # id something here holds already answers: the post a resend asks for, as the
@@ -4069,7 +4025,7 @@ def post_make(forum, forum_input, id, user_id, user_name, title, body, link, sen
             # a resend to be answered with.
             if not kept(id):
                 save(id)
-            creating_saved(id)
+            creating_race(id, "files")
 
             card = link_card(link)
             mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, created, updated, url, thumbnail, embed, sensitive, language, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
@@ -4104,7 +4060,7 @@ def post_make(forum, forum_input, id, user_id, user_name, title, body, link, sen
 
             # Save attachments locally, before the row (as for the owner's).
             attachments = kept(id) or save(id)
-            creating_saved(id)
+            creating_race(id, "files")
 
             card = link_card(link)
             submit_data = link_fields({"id": id, "title": title, "body": body, "sensitive": sensitive, "language": language}, card)
@@ -4150,7 +4106,7 @@ def post_make(forum, forum_input, id, user_id, user_name, title, body, link, sen
 
     # Save attachments locally, before the row (as for the owner's).
     attachments = kept(id) or save(id)
-    creating_saved(id)
+    creating_race(id, "files")
 
     # Send post to remote forum owner with attachment metadata
     card = link_card(link)
@@ -4628,10 +4584,12 @@ def action_member_asset(a):
 # Clear notifications for a specific forum
 def action_notifications_clear(a):
     if not a.user:
+        a.error.label(401, "errors.not_logged_in")
         return
     forum = get_forum(a.input("forum"))
     if forum:
         mochi.service.call("notifications", "clear/object", forum["id"])
+    return {"data": {"success": True}}
 
 # The activity notifications a user can turn on for a forum, each off until
 # they do: every new post, a reply to one of their own posts or comments, and
@@ -4788,7 +4746,7 @@ def action_sort_set_forum(a):
 # Subscribe to a forum
 # Produce a mochi://<server-peer>/<forum> share link for a forum the caller
 # owns. The link conveys location only - a private forum still requires the
-# owner to grant view access before a subscriber is accepted (#209).
+# owner to grant view access before a subscriber is accepted.
 def action_share(a): # forums_share
     if not a.user:
         a.error.label(401, "errors.not_logged_in")
@@ -5876,11 +5834,8 @@ def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, sa
         return None, (409, "errors.still_sending")
     held = comment_held(forum, forum_input, id, post_id, user_id, chosen)
     if held:
-        creating_end(id)
         return held
-    result, failure = comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name, body, save, attachment, mentions)
-    creating_end(id)
-    return result, failure
+    return comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name, body, save, attachment, mentions)
 
 # comment_held(forum, forum_input, id, post_id, user_id, chosen) is post_held
 # for a comment on post_id.
@@ -5948,7 +5903,7 @@ def comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name,
             # The files before the row, as for a post (post_make).
             if not kept(id, "comment"):
                 save(id)
-            creating_saved(id)
+            creating_race(id, "files")
 
             mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, created, attachment, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
                 id, forum["id"], post_id, parent_id or "", user_id, user_name, body, status, now, anchor, mention_stored(mention_kept(forum["id"], body, mentions)))
@@ -5980,7 +5935,7 @@ def comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name,
 
             # Save comment attachments locally, before the row (as for a post).
             attachments = kept(id, "comment") or save(id)
-            creating_saved(id)
+            creating_race(id, "files")
 
             # Send comment to forum owner with attachment metadata. The
             # anchor goes as the raw claim for the OWNER to judge against
@@ -6033,7 +5988,7 @@ def comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name,
 
     # Save comment attachments locally, before the row (as for a post).
     attachments = kept(id, "comment") or save(id)
-    creating_saved(id)
+    creating_race(id, "files")
 
     # Send comment to remote forum owner with attachment metadata; the anchor
     # is the raw claim, judged by the owner who holds the post's rows.
@@ -9372,7 +9327,7 @@ def event_subscribe_event(e):
     # Private forums only accept subscribers who already hold view access via
     # an explicit ACL grant. Without this gate any peer that can reach the
     # owner could subscribe and be sent all content - knowing a forum's
-    # location (e.g. from a share link) must never grant access (#209).
+    # location (e.g. from a share link) must never grant access.
     if not check_event_access(member_id, forum["id"], "view"):
         return
 
@@ -10462,7 +10417,7 @@ def event_schema(e):
     # A private forum's full content (posts/comments) is only served to a
     # caller who holds view access. Any peer can invoke this event directly
     # with the forum id, so gating registration (event_subscribe_event) is
-    # not enough - the content dump itself must check the caller (#209).
+    # not enough - the content dump itself must check the caller.
     if not check_event_access(e.header("from"), forum_id, "view"):
         e.stream.write({"error": "errors.not_allowed"})
         return
