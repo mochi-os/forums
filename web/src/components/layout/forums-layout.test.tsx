@@ -6,19 +6,27 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { act, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { SidebarData } from '@mochi/web'
 import { loadSaved } from '@/lib/saved'
 import { ForumsLayout } from './forums-layout'
 
-const state = vi.hoisted(() => ({ signedIn: true, domain: false }))
+const state = vi.hoisted(() => ({
+  signedIn: true,
+  domain: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
+  toast: vi.fn(),
+  sidebar: null as SidebarData | null,
+}))
 
 vi.mock('@/hooks/use-forums-queries', () => ({
   useForumsInfo: () => ({
     data: { data: { forums: [] } },
     isLoading: false,
-    error: null,
-    refetch: vi.fn(),
+    error: state.error,
+    refetch: state.refetch,
   }),
-  useCreatePost: () => ({ mutate: vi.fn(), reset: vi.fn() }),
+  useCreatePost: () => ({ mutate: vi.fn(), reset: vi.fn(), forget: vi.fn() }),
 }))
 vi.mock('@/lib/saved', () => ({ loadSaved: vi.fn() }))
 vi.mock('@/features/forums/components/create-forum-dialog', () => ({
@@ -30,10 +38,14 @@ vi.mock('@/features/forums/components/create-post-dialog', () => ({
 }))
 vi.mock('@mochi/web', async (original) => ({
   ...(await original<typeof import('@mochi/web')>()),
-  AuthenticatedLayout: () => null,
+  AuthenticatedLayout: ({ sidebarData }: { sidebarData: SidebarData }) => {
+    state.sidebar = sidebarData
+    return null
+  },
   useAuthStore: (select: (s: { isAuthenticated: boolean }) => unknown) =>
     select({ isAuthenticated: state.signedIn }),
   isDomainEntityRouting: () => state.domain,
+  toast: { error: state.toast },
 }))
 
 beforeEach(() => {
@@ -41,6 +53,10 @@ beforeEach(() => {
   vi.mocked(loadSaved).mockClear()
   state.signedIn = true
   state.domain = false
+  state.error = null
+  state.refetch.mockReset()
+  state.toast.mockReset()
+  state.sidebar = null
 })
 
 function mount() {
@@ -73,5 +89,25 @@ describe('forums layout saved list', () => {
     mount()
     await act(async () => {})
     expect(loadSaved).not.toHaveBeenCalled()
+  })
+})
+
+// A forum list that failed to load says why beside its retry, and a retry
+// that fails again says why as it fails.
+describe('forums layout failed list', () => {
+  it('shows the reason on the retry item, and toasts it when a retry fails', async () => {
+    state.error = new Error('The server is busy')
+    state.refetch.mockResolvedValue({ error: new Error('Still busy') })
+    mount()
+    await act(async () => {})
+    const retry = state.sidebar?.navGroups[0]?.items.find(
+      (item) => item.id === 'retry-forums-load'
+    )
+    expect(retry?.meta).toBe('The server is busy')
+    await act(async () => {
+      ;(retry as { onClick: () => void }).onClick()
+    })
+    expect(state.refetch).toHaveBeenCalledTimes(1)
+    expect(state.toast).toHaveBeenCalledWith('Still busy')
   })
 })

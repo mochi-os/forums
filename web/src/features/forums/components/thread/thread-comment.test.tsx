@@ -105,10 +105,28 @@ describe('ThreadComment edit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(onEdit).toHaveBeenCalledWith('c1', 'first words @[Ann]', [
-        'kept',
         'ann',
+        'kept',
       ])
     )
+  })
+
+  // A comment already holding as many as the server keeps: the person the
+  // edit picks goes first, so the cut takes one of the kept, never them.
+  it('keeps the person an edit picks when the comment holds fifty', async () => {
+    const onEdit = vi.fn().mockResolvedValue({})
+    const kept = Array.from({ length: 50 }, (_, i) => `kept${i}`)
+    mount({ onEdit, comment: { ...comment, mentions: JSON.stringify(kept) } })
+    const editor = await startEdit()
+    fireEvent.change(editor, { target: { value: 'first words @An' } })
+    await screen.findByText('Ann')
+    fireEvent.keyDown(editor, { key: 'Enter' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onEdit).toHaveBeenCalledTimes(1))
+    const sent = onEdit.mock.calls[0][2] as string[]
+    expect(sent).toHaveLength(50)
+    expect(sent[0]).toBe('ann')
   })
 
   it('sends no ids for an edit that picks no one', async () => {

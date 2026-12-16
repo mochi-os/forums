@@ -25,6 +25,7 @@ import {
   useFormat,
   renderMentions,
   mentionIds,
+  mentionMaximum,
   textUnchanged,
   type MentionUser,
   ActionPill,
@@ -239,7 +240,10 @@ export function ThreadComment({
   // Saves the edit and closes the editor once it is saved; a refusal (which
   // the mutation reports) leaves the text in the editor to try again. Where
   // the edit picked people, their ids go with it, beside those the comment
-  // kept; an edit that picked no one sends none and the kept ids stand.
+  // kept, the edit's first, so a comment holding as many as the server keeps
+  // (mentionMaximum) never cuts the people just picked; an edit that picked
+  // no one sends none and the kept ids stand. The server keeps of them only
+  // those the text still names.
   const saveEdit = async () => {
     const trimmed = editBody.trim()
     if (textUnchanged(trimmed, comment.body)) {
@@ -248,9 +252,9 @@ export function ThreadComment({
     }
     const picked = mentionIds(trimmed, editPicked)
     const mentions = picked.length
-      ? [...new Set([...keptMentions(comment.mentions), ...picked])].slice(
+      ? [...new Set([...picked, ...keptMentions(comment.mentions)])].slice(
           0,
-          50
+          mentionMaximum
         )
       : undefined
     setSavingEdit(true)

@@ -430,6 +430,7 @@ export function EntityForumPage({
               isCreatingPost={createPostMutation.isPending}
               isPostCreated={createPostMutation.isSuccess}
               isPostFailed={createPostMutation.isError}
+              onCreatePostClose={createPostMutation.forget}
               createPostProgress={createPostMutation.progress}
               hasNextPage={hasNextPage}
               isFetchingNextPage={isFetchingNextPage}

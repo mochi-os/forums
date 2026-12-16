@@ -34,9 +34,6 @@
 		// A member's post or comment published to a community as their own
 		// account, served at its id.
 		"activitypub/object": {"function": "function_activitypub_object"},
-		// A person's posts and comments across the forums held here, for the
-		// people app's profile (phase 21): only what the public forums show.
-		"history": {"function": "function_history", "open": true},
 		// What core's Lemmy interface asks of the forums a hosted fediverse
 		// account takes part in (phase 28).
 		"lemmy/communities": {"function": "function_lemmy_communities"},
@@ -77,7 +74,7 @@
 	"require": {"version": {"minimum": "2.0.27"}},
 
 	"database": {
-		"schema": 23,
+		"schema": 24,
 		"file": "forums.db",
 		"create": {"function": "database_create"},
 		"upgrade": {"function": "database_upgrade"}
@@ -215,6 +212,12 @@
 		"subscriber/unreachable": {"function": "error_subscriber_unreachable"}
 	},
 
+	// What core tells the app of changes to data it holds: a group the
+	// forums' rules name gaining or losing members.
+	"hooks": {
+		"group/changed": {"function": "hook_group_changed"}
+	},
+
 	"events": {
 		"information": {"function": "event_information"},
 		"schema": {"function": "event_schema"},
@@ -280,6 +283,7 @@
 		"moderation/reports": {"function": "event_moderation_reports"},
 		"moderation/log": {"function": "event_moderation_log"},
 		"restrictions": {"function": "event_restrictions"},
+		"members/search": {"function": "event_members_search"},
 		"moderation/report/resolve": {"function": "event_report_resolve_action"},
 		"mention/notify": {"function": "event_mention_notify"},
 		"moderator/notify": {"function": "event_moderator_notify"},

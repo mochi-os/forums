@@ -142,6 +142,10 @@ export interface InfoEntityResponse {
     forum: Forum
     permissions: ForumPermissions
     fingerprint: string
+    // Whether the signed-in caller holds the forum, and their default sort;
+    // never for an anonymous one.
+    held?: boolean
+    settings?: { sort: string }
   }
 }
 

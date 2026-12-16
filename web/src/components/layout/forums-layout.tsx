@@ -11,6 +11,8 @@ import {
   naturalCompare,
   isDomainEntityRouting,
   useAuthStore,
+  getErrorMessage,
+  toast,
 } from '@mochi/web'
 import { Bookmark, Hash, Plus, RefreshCw, Search } from 'lucide-react'
 import type { Forum } from '@/api/types/forums'
@@ -124,9 +126,22 @@ function ForumsLayoutInner() {
               {
                 id: 'retry-forums-load',
                 title: t`Retry forums load`,
+                // The server's reason, beside the item and whole in its
+                // tooltip, which the row's width would cut short; a retry
+                // pressed that fails again says it as it fails.
+                meta: getErrorMessage(
+                  forumsInfoError,
+                  t`Failed to load forums`
+                ),
+                tooltipAlways: true,
                 icon: RefreshCw,
                 onClick: () => {
-                  void refetchForumsInfo()
+                  void refetchForumsInfo().then((result) => {
+                    if (result.error)
+                      toast.error(
+                        getErrorMessage(result.error, t`Failed to load forums`)
+                      )
+                  })
                 },
                 className: 'text-destructive',
               },
@@ -168,6 +183,7 @@ function ForumsLayoutInner() {
           isSuccess={createPostMutation.isSuccess}
           isError={createPostMutation.isError}
           progress={createPostMutation.progress}
+          onClose={createPostMutation.forget}
           open={postDialogOpen}
           onOpenChange={(open) => {
             if (!open) {

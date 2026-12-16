@@ -42,6 +42,8 @@ interface ForumOverviewProps {
   isCreatingPost?: boolean
   isPostCreated?: boolean
   isPostFailed?: boolean
+  /** The create-post dialog closed, throwing its draft away */
+  onCreatePostClose?: () => void
   /** Byte progress of the create-post upload, when the caller tracks it */
   createPostProgress?: Upload | null
   hasNextPage?: boolean
@@ -62,6 +64,7 @@ export function ForumOverview({
   isCreatingPost = false,
   isPostCreated = false,
   isPostFailed = false,
+  onCreatePostClose,
   createPostProgress,
   hasNextPage = false,
   isFetchingNextPage = false,
@@ -185,6 +188,7 @@ export function ForumOverview({
               isSuccess={isPostCreated}
               isError={isPostFailed}
               progress={createPostProgress}
+              onClose={onCreatePostClose}
             />
           )}
         </EmptyState>

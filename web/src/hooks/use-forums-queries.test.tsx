@@ -76,4 +76,42 @@ describe('useForumMembership', () => {
     renderHook(() => useForumMembership('f1'), { wrapper })
     await waitFor(() => expect(forumsApi.getForumsInfo).toHaveBeenCalled())
   })
+
+  // On a forum's domain the information is the forum's entity action, which
+  // carries no list of forums: it says itself whether the caller holds it.
+  it('answers from the entity information on a forum domain', async () => {
+    state.domain = true
+    vi.mocked(forumsApi.getForumsInfo).mockResolvedValueOnce({
+      data: {
+        entity: true,
+        forum: { id: 'f1', name: 'Held' },
+        permissions: { view: true, post: true, manage: false },
+        fingerprint: 'abc-def-ghi',
+        held: true,
+        settings: { sort: 'new' },
+      },
+    } as never)
+    const held = renderHook(() => useForumMembership('f1'), { wrapper })
+    await waitFor(() => expect(held.result.current.isLoading).toBe(false))
+    expect(held.result.current.isSubscribed).toBe(true)
+    expect(held.result.current.defaultSort).toBe('new')
+  })
+
+  it('does not take the entity information of an anonymous reader as held', async () => {
+    state.signedIn = false
+    state.domain = true
+    vi.mocked(forumsApi.getForumsInfo).mockResolvedValueOnce({
+      data: {
+        entity: true,
+        forum: { id: 'f1', name: 'Held' },
+        permissions: { view: true, post: false, manage: false },
+        fingerprint: 'abc-def-ghi',
+        held: false,
+      },
+    } as never)
+    const anonymous = renderHook(() => useForumMembership('f1'), { wrapper })
+    await waitFor(() => expect(anonymous.result.current.isLoading).toBe(false))
+    expect(anonymous.result.current.isSubscribed).toBe(false)
+    expect(anonymous.result.current.defaultSort).toBe('')
+  })
 })
