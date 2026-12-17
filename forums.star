@@ -2685,30 +2685,56 @@ def stream_asset(a, entity_id, service, asset):
 # cache before it is fetched again.
 PERSON_PICTURE_AGE = 86400
 
+# How long a failed fetch of a person's avatar keeps it from being fetched
+# again: a copy already held is served meanwhile.
+PERSON_PICTURE_FAILED = 3600
+
 def person_picture(a, person):
     """Serve the avatar of a person on another network, which this server
     fetches (mochi.account.picture) and keeps in the cache: a reader's browser
     that loaded it from the person's server would tell that server who read
     the forum and when. A copy older than PERSON_PICTURE_AGE is fetched again,
-    and served still where the fetch fails. The caller has authorised the
-    request."""
+    and served still where the fetch fails. A fetch that failed is not tried
+    again for PERSON_PICTURE_FAILED: the route is public, and each try is a
+    lookup and a transfer of up to 4 MB. Only a signed-in caller's failure
+    is kept: an anonymous request runs on the owner's storage under core's
+    budget for strangers, so a visitor who had spent their share would
+    otherwise keep the picture from the owner and every reader for that
+    time. The caller has authorised the request."""
     entry = "person/" + mochi.crypto.hash.sha256(person) + "/avatar"
     kind = mochi.cache.read(entry + ".type", maximum=100)
     age = mochi.cache.age(entry + ".type")
     if kind and age != None and age < PERSON_PICTURE_AGE and a.write.cache(entry, str(kind)):
         return
-    answer = mochi.account.picture(person)
-    data = answer.get("body") if type(answer) == "dict" else None
-    fetched = attachment_sniff(data) if data else ""
-    if fetched.startswith("image/") and fetched != "image/svg+xml" and mochi.cache.write(entry, data) != None:
-        # The type is kept only once the picture is, so a type found is a
-        # picture cached.
-        mochi.cache.write(entry + ".type", fetched)
-        if a.write.cache(entry, fetched):
-            return
-    elif kind and a.write.cache(entry, str(kind)):
+    failed = mochi.cache.age(entry + ".failed")
+    if failed == None or failed >= PERSON_PICTURE_FAILED:
+        answer = mochi.account.picture(person)
+        fetched = person_picture_type(answer)
+        if fetched and mochi.cache.write(entry, answer["body"]) != None:
+            # The type is kept only once the picture is, so a type found is a
+            # picture cached.
+            mochi.cache.write(entry + ".type", fetched)
+            kind = fetched
+        elif a.user:
+            mochi.cache.write(entry + ".failed", "")
+    if kind and a.write.cache(entry, str(kind)):
         return
     a.error.label(404, "errors.asset_not_set", asset="avatar", log=False)
+
+# person_picture_type(answer) -> string: the type a picture mochi.account.picture
+# answered is kept and served as: the type core gives where it names an image
+# other than SVG, which covers every raster type core reads, AVIF and HEIF
+# among them; else what its bytes are; "" where there is no picture to serve.
+def person_picture_type(answer):
+    if type(answer) != "dict" or not answer.get("body"):
+        return ""
+    given = answer.get("type")
+    if type(given) == "string" and len(given) <= 100 and given.startswith("image/") and given != "image/svg+xml":
+        return given
+    sniffed = attachment_sniff(answer["body"])
+    if sniffed.startswith("image/") and sniffed != "image/svg+xml":
+        return sniffed
+    return ""
 
 _PERSON_ASSETS = ("avatar", "banner", "favicon", "style", "information")
 
@@ -11356,6 +11382,14 @@ def event_members_search(e):
         return
     if not check_event_access(requester, forum_id, "view"):
         e.stream.write({"error": "errors.not_allowed_to_view_this_forum"})
+        return
+    # The roster is told only to a member or a moderator, as its callers are:
+    # the mention picker of a member's copy, and moderation. On a public forum
+    # anyone who may view it becomes a member by subscribing
+    # (event_subscribe_event), so any subscriber may search the roster; what
+    # this refuses is a viewer who has not subscribed.
+    if not mochi.db.exists("select 1 from members where forum=? and id=?", forum_id, requester) and not check_event_access(requester, forum_id, "moderate"):
+        e.stream.write({"error": "errors.not_allowed"})
         return
     query = e.content("query")
     if type(query) != "string" or len(query) > 100:
