@@ -2433,14 +2433,6 @@ def access_granted_limit(relay):
         return development("grants/relayed", ACCESS_RELAYED_LIMIT)
     return development("grants/limit", ACCESS_GRANTED_LIMIT)
 
-# access_granted_room(relay) -> whether the hour's count of notices told
-# through relay ('' for a forum telling for itself) has room for another,
-# counting nothing: a grant is asked after only while it could be told, and
-# counted only once its forum has answered for it.
-def access_granted_room(relay=""):
-    held = mochi.db.row("select count(*) as count from notices where relay=? and created>?", relay, mochi.time.now() - 3600)
-    return not held or held["count"] < access_granted_limit(relay)
-
 # access_granted_counted(relay) -> whether another notice may be raised for a
 # forum not held here, counting it: at most ACCESS_GRANTED_LIMIT in any hour
 # from forums telling for themselves, and ACCESS_RELAYED_LIMIT through each
@@ -2466,10 +2458,9 @@ def access_granted_counted(relay=""):
 # not held is only the sender's word, so the forum is asked: it must answer
 # that it is a forum this user may view, under its name, and that it grants
 # them the level; and forums not held here raise ACCESS_GRANTED_LIMIT such
-# notices an hour at most, from all servers together, counted once the forum
-# has answered for the grant, so one it does not make takes no place. The
-# link opens the forum through its owner's server when we do not hold it,
-# which is where the web offers to subscribe.
+# notices an hour at most, from all servers together. The link opens the
+# forum through its owner's server when we do not hold it, which is where the
+# web offers to subscribe.
 def event_access_granted(e):
     access_granted_tell(e, e.header("from"), "")
 
@@ -2509,7 +2500,11 @@ def access_granted_tell(e, forum_id, relay):
         name = forum["name"]
         url = "/forums/" + (forum_fingerprint(forum_id) or forum_id)
     else:
-        if not access_granted_room(relay):
+        # Counted before anything is asked, whatever the answer: the two
+        # lookups are requests this server sends, and a sender whose forum
+        # refuses the grant, or does not answer, would otherwise have them
+        # sent for every notice without end.
+        if not access_granted_counted(relay):
             return
         # A grant told through another forum names one this server may not
         # know the place of: it is asked on the server the grant came from.
@@ -2519,8 +2514,6 @@ def access_granted_tell(e, forum_id, relay):
             return
         answer = mochi.remote.request(forum_id, "forums", "access/check", {"operations": [level]}, peer)
         if type(answer) != "dict" or answer.get(level) != True:
-            return
-        if not access_granted_counted(relay):
             return
         name = information["name"]
         if e.header("local"):
@@ -8023,15 +8016,15 @@ def access_revoke(forum_input, user_id, target):
 
 
 
-# holder(object, kind, forum_id) -> the status and member of the post (kind
-# "object") or comment (kind "comment") of forum_id that an attachment row's
-# owner names, else None. A comment's row is never judged against the posts
-# table, nor a post's against the comments.
+# holder(object, kind, forum_id) -> the status, hidden mark and member of the
+# post (kind "object") or comment (kind "comment") of forum_id that an
+# attachment row's owner names, else None. A comment's row is never judged
+# against the posts table, nor a post's against the comments.
 def holder(object, kind, forum_id):
     table = {"object": "posts", "comment": "comments"}.get(kind)
     if not table:
         return None
-    return mochi.db.row("select status, member from " + table + " where id=? and forum=?", object, forum_id)
+    return mochi.db.row("select status, hidden, member from " + table + " where id=? and forum=?", object, forum_id)
 
 # Attachment routes are public so anonymous viewers can load a public forum's
 # files. attachment_serve does no access check, so serve_attachment is the gate:
@@ -8149,7 +8142,10 @@ def event_attachment_fetch(e):
             return True
         if check_event_access(requester, forum_id, "moderate"):
             return True
-        return target["status"] == "approved" or (target["status"] == "pending" and target["member"] == requester)
+        # Its author is shown their own pending item, which one their
+        # shadowban hid stays to them (status_seen); the author is the
+        # signed sender, never a claim in the request.
+        return target["status"] == "approved" or (status_seen(target) == "pending" and target["member"] == requester)
 
     attachment_respond(e, forum_id, authorize, member=visible)
 
