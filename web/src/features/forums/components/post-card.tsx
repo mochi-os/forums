@@ -3,13 +3,15 @@
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { useMemo } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { Trans } from '@lingui/react/macro'
 import {
   Card,
   CardContent,
+  CommentShareButton,
   EntityAvatar,
   PostTitleBar,
+  absoluteRouteUrl,
   useFormat,
 } from '@mochi/web'
 import {
@@ -67,6 +69,7 @@ export function PostCard({
   avatars,
 }: PostCardProps) {
   const { formatTimestamp } = useFormat()
+  const router = useRouter()
   const assets = avatars?.get(post.member) ?? postAssets(post)
   const timestamp = formatTimestamp(post.created)
   // Sanitising HTML is not free; the card re-renders on hover/selection state,
@@ -255,6 +258,33 @@ export function PostCard({
 
           {/* Save for later */}
           {isLoggedIn && <SavedButton post={post} />}
+
+          {/* Share, last in the row and revealed on card hover like the
+              hollow bookmark, so appearing pushes nothing. Only where the row
+              already shows: a visitor's card with nothing in it keeps no row,
+              and the post's own page has Share. The wrapper keeps the press
+              from opening the post. */}
+          <span
+            className='inline-flex md:pointer-events-none md:max-w-0 md:overflow-hidden md:opacity-0 md:transition-all md:duration-200 md:group-focus-within/card:pointer-events-auto md:group-focus-within/card:max-w-8 md:group-focus-within/card:opacity-100 md:group-hover/card:pointer-events-auto md:group-hover/card:max-w-8 md:group-hover/card:opacity-100'
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+            }}
+          >
+            <CommentShareButton
+              getUrl={() =>
+                absoluteRouteUrl(router, {
+                  to: '/$forum/$post',
+                  params: {
+                    forum: forumPath(post.fingerprint ?? post.forum),
+                    post: post.id,
+                  },
+                  search: server ? { server } : undefined,
+                })
+              }
+              className='text-muted-foreground hover:text-foreground inline-flex items-center text-xs transition-colors [&>svg]:size-4'
+            />
+          </span>
         </div>
       )}
     </div>
