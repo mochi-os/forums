@@ -96,6 +96,8 @@ type CreatePostDialogProps = {
   progress?: Upload | null
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** The dialog closed, which throws its draft away, however it closed. */
+  onClose?: () => void
   hideTrigger?: boolean
 }
 
@@ -109,11 +111,18 @@ export function CreatePostDialog({
   progress,
   open,
   onOpenChange,
+  onClose,
   hideTrigger,
 }: CreatePostDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = open ?? internalOpen
   const setIsOpen = onOpenChange ?? setInternalOpen
+
+  const wasOpen = useRef(isOpen)
+  useEffect(() => {
+    if (wasOpen.current && !isOpen) onClose?.()
+    wasOpen.current = isOpen
+  }, [isOpen, onClose])
 
   usePreloadWhenIdle(formPackages)
 

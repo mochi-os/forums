@@ -83,6 +83,7 @@ vi.mock('@/hooks/use-forums-queries', () => {
     useCreateComment: () => ({
       ...mutation(),
       mutateAsync: state.createComment,
+      forget: () => {},
     }),
     useEditPost: mutation,
     useDeletePost: mutation,

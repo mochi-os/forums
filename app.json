@@ -4,7 +4,7 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 
 {
-	"version": "9.4",
+	"version": "9.6",
 	"label": "app.name",
 	"classes": ["forum"],
 	"domains": ["forum"],
@@ -34,9 +34,6 @@
 		// A member's post or comment published to a community as their own
 		// account, served at its id.
 		"activitypub/object": {"function": "function_activitypub_object"},
-		// A person's posts and comments across the forums held here, for the
-		// people app's profile (phase 21): only what the public forums show.
-		"history": {"function": "function_history", "open": true},
 		// What core's Lemmy interface asks of the forums a hosted fediverse
 		// account takes part in (phase 28).
 		"lemmy/communities": {"function": "function_lemmy_communities"},
@@ -74,10 +71,10 @@
 		"lemmy/replies": {"function": "function_lemmy_replies"},
 		"lemmy/mentions": {"function": "function_lemmy_mentions"}
 	},
-	"require": {"version": {"minimum": "2.0.26"}},
+	"require": {"version": {"minimum": "2.0.27"}},
 
 	"database": {
-		"schema": 23,
+		"schema": 24,
 		"file": "forums.db",
 		"create": {"function": "database_create"},
 		"upgrade": {"function": "database_upgrade"}
@@ -195,13 +192,31 @@
 		"-/communities/join": {"function": "action_communities_join"},
 		"-/communities/lookup": {"function": "action_communities_lookup", "read": true},
 		"-/networks": {"function": "action_networks", "read": true},
-		"-/blocks/add": {"function": "action_blocks_add"}
+		"-/blocks/add": {"function": "action_blocks_add"},
+		// The step-up withdrawing a community or deleting a forum published
+		// as one asks for, as the settings app's own.
+		"-/reauthentication/methods": {"function": "action_reauthentication_methods", "read": true},
+		"-/reauthentication/code": {"function": "action_reauthentication_code"},
+		"-/reauthentication/code/verify": {"function": "action_reauthentication_code_verify"},
+		"-/reauthentication/totp": {"function": "action_reauthentication_totp"},
+		"-/reauthentication/passkey/begin": {"function": "action_reauthentication_passkey_begin"},
+		"-/reauthentication/passkey/finish": {"function": "action_reauthentication_passkey_finish"},
+		"-/reauthentication/oauth": {"function": "action_reauthentication_oauth", "read": true},
+		"-/reauthentication/oauth/begin": {"function": "action_reauthentication_oauth_begin"},
+		"-/reauthentication/oauth/finish": {"function": "action_reauthentication_oauth_finish"}
 	},
 
 	"errors": {
 		"message/timeout": {"function": "error_message_timeout"},
 		"broadcast/gap": {"function": "error_broadcast_gap"},
 		"subscriber/unreachable": {"function": "error_subscriber_unreachable"}
+	},
+
+	// What core tells the app of changes to data it holds: a group the
+	// forums' rules name gaining or losing members.
+	"hooks": {
+		"group/changed": {"function": "hook_group_changed"},
+		"role/changed": {"function": "hook_role_changed"}
 	},
 
 	"events": {
@@ -269,6 +284,7 @@
 		"moderation/reports": {"function": "event_moderation_reports"},
 		"moderation/log": {"function": "event_moderation_log"},
 		"restrictions": {"function": "event_restrictions"},
+		"members/search": {"function": "event_members_search"},
 		"moderation/report/resolve": {"function": "event_report_resolve_action"},
 		"mention/notify": {"function": "event_mention_notify"},
 		"moderator/notify": {"function": "event_moderator_notify"},

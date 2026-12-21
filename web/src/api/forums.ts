@@ -441,11 +441,12 @@ const forumsApi = {
       remove: member,
     }),
 
-  // Management
-  deleteForum: async (forumId: string) =>
+  // Management. token is the step-up's proof, which deleting a forum published
+  // as a community asks for.
+  deleteForum: async (forumId: string, token?: string) =>
     client.post<{ data: Record<string, never> }>(
       endpoints.forums.delete(forumId),
-      {}
+      token ? { token } : {}
     ),
 
   renameForum: async (forumId: string, name: string) =>
@@ -466,10 +467,12 @@ const forumsApi = {
       domain,
     }),
 
-  clearPublish: async (forumId: string) =>
+  // token is the step-up's proof: the community goes with what it published
+  // and its followers.
+  clearPublish: async (forumId: string, token: string) =>
     client.post<{ data: PublishState }>(
       endpoints.forums.publishClear(forumId),
-      { forum: forumId }
+      { forum: forumId, token }
     ),
 
   getBanner: async (forumId: string) =>

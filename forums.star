@@ -32,7 +32,19 @@ def remote_failure(response, code=502):
         mochi.log.info("Remote transport error: %s", response.get("error", ""))
         return (remote_status(response, code), "errors.remote")
     # The remote sends a stable label key; localise it in the caller's language.
-    return (remote_status(response, code), response.get("error", "errors.remote"))
+    return (remote_status(response, code), remote_key(response.get("error")))
+
+# remote_key(value) -> the label a far end's refusal is shown under: its own key
+# when that names one of this app's error labels, else errors.remote. The key is
+# the peer's to choose, so a non-string, which aborted the action as a 500, or a
+# key no label answers, which put the peer's own text in front of the user, is
+# not shown. mochi.app.label answers an unknown key with the key itself.
+def remote_key(value):
+    if type(value) != "string" or not value.startswith("errors.") or len(value) > 100:
+        return "errors.remote"
+    if mochi.app.label(value) == value:
+        return "errors.remote"
+    return value
 
 # fail answers a helper's refusal - (status, label), or (status, label,
 # {arguments}) - as an action's error.
@@ -311,6 +323,18 @@ def database_upgrade(version):
         # writer picked: a held post is told of them on approval by id. A row
         # kept before reads as naming none, matched by name.
         mentions_schema_create()
+    if version == 24:
+        # An access notice told through another of its owner's forums is
+        # counted against that forum, under a ceiling of its own.
+        relay_schema_create()
+
+# relay_schema_create() adds the forum an access notice was told through
+# (access_granted_counted), '' for one its own forum told, at creation and by
+# the migration alike.
+def relay_schema_create():
+    if not any([c["name"] == "relay" for c in mochi.db.table("notices")]):
+        mochi.db.execute("alter table notices add column relay text not null default ''")
+    mochi.db.execute("create index if not exists notices_relay_created on notices( relay, created )")
 
 # mentions_schema_create() adds the people a post or comment names as
 # mentioned: the ids its writer picked, as a JSON list, or '' where the
@@ -321,8 +345,8 @@ def mentions_schema_create():
         if not any([c["name"] == "mentions" for c in mochi.db.table(table)]):
             mochi.db.execute("alter table " + table + " add column mentions text not null default ''")
 
-# notices_schema_create() lays the table of when each access notice of a
-# forum not held here was raised (access_granted_counted), kept for an hour.
+# notices_schema_create() lays the table of when each access notice that is
+# only its sender's word was raised (access_granted_counted), kept for an hour.
 def notices_schema_create():
     mochi.db.execute("create table if not exists notices ( created integer not null )")
     mochi.db.execute("create index if not exists notices_created on notices( created )")
@@ -459,6 +483,7 @@ def database_create():
     claim_schema_create()
     notices_schema_create()
     mentions_schema_create()
+    relay_schema_create()
 
 
 
@@ -944,6 +969,12 @@ def tag_land(forum_id, object_id, tag):
     # cannot hang tags on this forum's rows.
     if type(object_id) != "string" or not (mochi.db.exists("select 1 from posts where id=? and forum=?", object_id, forum_id) or mochi.db.exists("select 1 from comments where id=? and forum=?", object_id, forum_id)):
         return False
+    # No more on one object than a post/create event may carry, however many
+    # tag/add events the owner sends.
+    if not mochi.db.exists("select 1 from tags where id=?", tag_id):
+        held = mochi.db.row("select count(*) as count from tags where object=?", object_id)
+        if held and held["count"] >= TAGS_EVENT:
+            return False
     mochi.db.execute("insert or ignore into tags (id, object, label, qid, relevance, source) values (?, ?, ?, ?, ?, ?)", tag_id, object_id, label, qid, relevance, source)
     mochi.db.commit.fire("tags", "insert", tag_id)
     return True
@@ -1071,18 +1102,23 @@ def identifier(given):
         return given
     return mochi.uid()
 
-# CREATING is how long, in seconds, a create under the id its writer's
-# client chose holds the id against a resend: longer than a create can run
-# (core's Starlark time limit, 300 seconds unless an operator sets another),
-# so a marker lapses only once its create has ended.
-CREATING = 330
+# creating_start(id) -> whether this call may make the create under id, which
+# it then holds against a resend: core's claim (mochi.lock), tested and taken
+# in one step and let go of when the call ends, however it ends. A resend
+# whose first is still working is told to wait rather than answered before
+# the first knows its outcome, or doing its work twice. False while another
+# call holds it.
+def creating_start(id):
+    return mochi.lock.claim("creating/" + id)
 
-# creating(id) -> whether a create under id is under way here. A resend whose
-# first is still working is told to wait rather than answered before the
-# first knows its outcome, or doing its work twice.
-def creating(id):
-    age = mochi.cache.age("creating/" + id)
-    return age != None and age < CREATING
+# creating_race(id, point) ends the call where a test has a create under id
+# die at point ("files", once its files are saved; "row", once its row is
+# written), once for each id: "races/create" on a development server.
+def creating_race(id, point):
+    if development("races/create", "") != point or mochi.cache.age("races/create/" + id) != None:
+        return
+    mochi.cache.write("races/create/" + id, "1")
+    development_raise("races/create")
 
 # kept(id, kind) -> the files a create under id that died after saving them
 # kept, which a resend takes as its own: a set is saved whole or not at all,
@@ -1184,16 +1220,18 @@ def check_access_user(user, forum_id, operation):
 # capped at "view" cannot regain "post" through a wildcard grant. Without one,
 # the group and wildcard rules decide, asked from the highest level down, so
 # a user holding one level is asked nothing for the levels below it. The one
-# access rule check_access_user and check_event_access both apply.
-def access_granted(user, forum_id, operations, owner):
+# access rule check_access_user and check_event_access both apply. named, where
+# given, is the forum's rules as access_named reads them, for a caller asking
+# about many users at once (roster_reconcile), which reads them once.
+def access_granted(user, forum_id, operations, owner, named=None):
     resource = "forum/" + forum_id
     if owner or mochi.access.check(user, resource, "*"):
         return {operation: True for operation in operations}
     if user:
-        for rule in mochi.access.list.resource(resource) or []:
-            if rule.get("subject") == user:
-                level = rule.get("operation") if rule.get("grant", 1) != 0 else None
-                return {operation: level in ACCESS_LEVELS and operation in ACCESS_LEVELS and ACCESS_LEVELS.index(level) >= ACCESS_LEVELS.index(operation) for operation in operations}
+        rule = (named if named != None else access_named(forum_id)).get(user)
+        if rule:
+            level = rule.get("operation") if rule.get("grant", 1) != 0 else None
+            return {operation: level in ACCESS_LEVELS and operation in ACCESS_LEVELS and ACCESS_LEVELS.index(level) >= ACCESS_LEVELS.index(operation) for operation in operations}
     result = {operation: False for operation in operations}
     held = False
     for operation in sorted([o for o in operations if o in ACCESS_LEVELS], key=lambda o: -ACCESS_LEVELS.index(o)):
@@ -1202,6 +1240,29 @@ def access_granted(user, forum_id, operations, owner):
         held = held or mochi.access.check.any(user, resource, ACCESS_LEVELS[ACCESS_LEVELS.index(operation):])
         result[operation] = held
     return result
+
+# access_named(forum_id) -> {subject: rule}: the forum's rules by the subject
+# each names, the first where a subject has several, as access_granted takes
+# them. Read from the rules themselves, which raise rather than answer nothing
+# when they cannot be read.
+def access_named(forum_id):
+    named = {}
+    for rule in mochi.access.list.resource("forum/" + forum_id) or []:
+        subject = rule.get("subject")
+        if subject not in named:
+            named[subject] = rule
+    return named
+
+# access_admitting(named) -> whether any of the forum's rules could let in a
+# person it does not name: a group, a role, "+" or "*" granted a level or
+# everything.
+def access_admitting(named):
+    for subject, rule in named.items():
+        if type(subject) != "string" or not subject or subject[0] not in "@#+*":
+            continue
+        if rule.get("grant", 1) != 0 and (rule.get("operation") in ACCESS_LEVELS or rule.get("operation") == "*"):
+            return True
+    return False
 
 # May this caller view this forum? Access rules are authoritative for a forum
 # this host holds. A replica carries no local rules, so membership authorises
@@ -1231,28 +1292,126 @@ def event_access(user_id, forum_id, operations):
     return access_granted(user_id, forum_id, operations, bool(user_id) and bool(entity) and entity.get("creator") == user_id)
 
 # Helper: Broadcast event to all members of a forum via the durable
-# broadcast log. Sequence + log + gap-detection live in core. The roster is
+# broadcast log. Sequence + log + gap-detection live in core. Where core
+# tells the app of group changes (told), the roster is kept by the rule
+# changes and those, and the fan-out only reads it; on an older core it is
 # reconciled with the forum's rules first, so the fan-out never outruns them.
 def broadcast_event(forum_id, event, data, exclude=None):
     if not forum_id:
         return
-    mochi.broadcast.send(forum_id, forum_id, roster_reconcile(forum_id), "forums", event, data, exclude or "")
+    members = roster(forum_id) if told() else roster_reconcile(forum_id)
+    mochi.broadcast.send(forum_id, forum_id, members, "forums", event, data, exclude or "")
+
+# roster(forum_id) -> the forum's members, as the fan-out reaches them.
+def roster(forum_id):
+    return [row["id"] for row in mochi.db.rows("select id from members where forum=?", forum_id) or []]
+
+# told() -> whether core tells the app when a group its rules name gains or
+# loses members (hook_group_changed), and raises, rather than answering no,
+# when an access check cannot read the rules or the groups. Both come with
+# mochi.access.decide.
+def told():
+    return hasattr(mochi.access, "decide")
+
+# hook_group_changed: core tells the app that groups the user's rules name
+# gained or lost members (app.json hooks, group/changed). Each forum this user
+# owns whose rules name one has its roster reconciled, so a member a group
+# change took view from leaves the fan-out then.
+def hook_group_changed(e):
+    subjects_reconcile("@", e.detail.get("groups"))
+
+# hook_role_changed: core tells the app that roles the user's rules name
+# ("#user", "#administrator") gained or lost members (app.json hooks,
+# role/changed), as when an administrator changes a user's role. Each forum
+# this user owns whose rules name one has its roster reconciled, so a member
+# a role change took view from leaves the fan-out then.
+def hook_role_changed(e):
+    subjects_reconcile("#", e.detail.get("roles"))
+
+# subjects_reconcile(prefix, names) reconciles the roster of every forum this
+# user owns whose rules name one of names as a subject, under prefix ("@" for
+# a group, "#" for a role): over all of them where a rule on every forum
+# names one.
+def subjects_reconcile(prefix, names):
+    if type(names) not in ("list", "tuple"):
+        return
+    forums = {}
+    everything = False
+    for name in names:
+        if type(name) != "string" or not name:
+            continue
+        for rule in mochi.access.list.subject(prefix + name) or []:
+            resource = rule.get("resource") or ""
+            parts = resource.split("/")
+            if resource == "forum":
+                everything = True
+            elif len(parts) == 2 and parts[0] == "forum" and parts[1]:
+                forums[parts[1]] = True
+    if everything:
+        for forum_id in owned_set():
+            forums[forum_id] = True
+    for forum_id in forums:
+        roster_reconcile(forum_id, True)
 
 # roster_reconcile(forum_id, everyone=False) drops every member of a forum
 # this user owns whose view its rules have taken away, and answers the members
 # who remain. The rules bind this server's checks alone: a member reads their
 # own server's copy and stays on the fan-out until dropped. A rule change runs
-# it over every member (everyone). Every fan-out runs it too, so a change the
-# forum is not told of, a group losing a member, holds by the next event;
-# there it skips a forum anyone may view, which only a deny, itself a rule
-# change, closes to a member.
+# it over every member (everyone), as a group change does where core tells
+# the app of one (hook_group_changed). On an older core every fan-out runs it
+# too, so a change the forum is not told of, a group losing a member, holds by
+# the next event; there it skips a forum anyone may view, which only a deny,
+# itself a rule change, closes to a member.
+#
+# The forum's creator and rules are read once for the pass, not once a member.
+# Where checks raise when a read fails (told), every no was read, and the pass
+# drops at once; a failed read ends it before anyone is dropped. On an older
+# core a member is dropped at once only where the rules read in the pass
+# explain the loss: a rule naming them that does not give view, or no rule
+# left that could let in anyone it does not name. Otherwise the answer came
+# from core's group and wildcard checks, which answer no as well when a read
+# fails there, so the loss is only taken once a pass at least ROSTER_CONFIRM
+# seconds after the first still finds it: a failed read does not remove
+# anyone, and a member who left a group is dropped by the first fan-out a
+# little later.
 def roster_reconcile(forum_id, everyone=False):
-    members = [row["id"] for row in mochi.db.rows("select id from members where forum=?", forum_id) or []]
+    members = roster(forum_id)
     if not members or not owned(forum_id):
         return members
     if not everyone and mochi.access.check(None, "forum/" + forum_id, "view"):
         return members
-    gone = [member for member in members if not check_event_access(member, forum_id, "view")]
+    entity = mochi.entity.info(forum_id)
+    creator = entity.get("creator") if entity else None
+    named = access_named(forum_id)
+    admitting = access_admitting(named)
+    certain = told()
+    failing = development("roster/unanswered", False)
+    doubts = {} if certain else roster_doubts(forum_id)
+    doubted = {}
+    now = mochi.time.now()
+    confirm = development("roster/confirm", ROSTER_CONFIRM)
+    gone = []
+    for member in members:
+        rule = named.get(member)
+        if failing and not rule and member != creator:
+            # A read that fails raises where checks do.
+            if certain:
+                development_raise("roster/unanswered")
+            granted = False
+        else:
+            granted = access_granted(member, forum_id, ["view"], member == creator, named)["view"]
+        if granted:
+            continue
+        if certain or rule or not admitting:
+            gone.append(member)
+            continue
+        since = doubts.get(member)
+        if type(since) in ("int", "float") and since <= now and now - since >= confirm:
+            gone.append(member)
+        else:
+            doubted[member] = since if type(since) in ("int", "float") and since <= now else now
+    if doubted != doubts:
+        mochi.cache.write("roster/" + forum_id, json.encode(doubted))
     if not gone:
         return members
     # Off the roster before any is dropped: a drop recounts votes and tells
@@ -1262,6 +1421,17 @@ def roster_reconcile(forum_id, everyone=False):
     for member in gone:
         member_drop(forum_id, member)
     return [member for member in members if member not in gone]
+
+# How long, in seconds, a member's loss of view that no rule explains is
+# watched before it is taken (roster_reconcile).
+ROSTER_CONFIRM = 60
+
+# roster_doubts(forum_id) -> {member: since}: the members a forum's roster
+# pass found unable to view it with no rule to say why, and since when.
+def roster_doubts(forum_id):
+    text = mochi.cache.read("roster/" + forum_id)
+    doubts = json.decode(str(text), None) if text else None
+    return doubts if type(doubts) == "dict" else {}
 
 # Re-derive the cached posts.up / posts.down from the votes log; never patch
 # them with counter arithmetic.
@@ -2093,6 +2263,18 @@ def seen_row(row):
         row["remote"] = ""
     return row
 
+# reader_row(row, moderator) -> a post or comment row as any reader of the
+# forum is answered it, here or over P2P alike: a reader who does not moderate
+# gets seen_row's; a moderator keeps the hidden mark, but never a record a
+# member's submit only claims, which nothing has confirmed.
+def reader_row(row, moderator):
+    if not moderator:
+        return seen_row(row)
+    row = dict(row)
+    if row.pop("claim", ""):
+        row["remote"] = ""
+    return row
+
 # Helper: Check rate limit for posting/commenting
 # Returns True if rate limited, None if allowed. Callers localise the outcome:
 # HTTP via a.error.label, P2P via the reject reason resolved by the requester.
@@ -2240,27 +2422,32 @@ def event_member_notify(e):
 # again by sending under a new one.
 ACCESS_GRANTED_LIMIT = 10
 
-# access_granted_room() -> whether the hour's count of notices has room for
-# another, counting nothing: a grant is asked after only while it could be
-# told, and counted only once its forum has answered for it.
-def access_granted_room():
-    held = mochi.db.row("select count(*) as count from notices where created>?", mochi.time.now() - 3600)
-    return not held or held["count"] < development("grants/limit", ACCESS_GRANTED_LIMIT)
+# How many access notices one forum held here may relay in an hour
+# (event_access_relayed), apart from the count strangers share.
+ACCESS_RELAYED_LIMIT = 10
 
-# access_granted_counted() -> whether another notice may be raised for a forum
-# not held here, counting it: at most ACCESS_GRANTED_LIMIT in any hour. The
-# count is kept in the user's own database (notices), where it lasts, and the
-# count and its new row are one transaction, so notices arriving together
-# cannot both take the last place.
-def access_granted_counted():
+# access_granted_limit(relay) -> the hourly ceiling of the notices relay told,
+# '' for those forums told for themselves.
+def access_granted_limit(relay):
+    if relay:
+        return development("grants/relayed", ACCESS_RELAYED_LIMIT)
+    return development("grants/limit", ACCESS_GRANTED_LIMIT)
+
+# access_granted_counted(relay) -> whether another notice that is only its
+# sender's word may be raised, counting it: at most ACCESS_GRANTED_LIMIT in
+# any hour from forums telling for themselves, and ACCESS_RELAYED_LIMIT through
+# each forum held here that relays. The count is kept in the user's own database
+# (notices), where it lasts, and the count and its new row are one
+# transaction, so notices arriving together cannot both take the last place.
+def access_granted_counted(relay=""):
     now = mochi.time.now()
     tx = mochi.db.transaction()
     tx.execute("delete from notices where created<=?", now - 3600)
-    held = tx.row("select count(*) as count from notices")
-    if held and held["count"] >= development("grants/limit", ACCESS_GRANTED_LIMIT):
+    held = tx.row("select count(*) as count from notices where relay=?", relay)
+    if held and held["count"] >= access_granted_limit(relay):
         tx.commit()
         return False
-    tx.execute("insert into notices (created) values (?)", now)
+    tx.execute("insert into notices (created, relay) values (?, ?)", now, relay)
     tx.commit()
     return True
 
@@ -2271,57 +2458,74 @@ def access_granted_counted():
 # not held is only the sender's word, so the forum is asked: it must answer
 # that it is a forum this user may view, under its name, and that it grants
 # them the level; and forums not held here raise ACCESS_GRANTED_LIMIT such
-# notices an hour at most, from all servers together, counted once the forum
-# has answered for the grant, so one it does not make takes no place. The
-# link opens the forum through its owner's server when we do not hold it,
-# which is where the web offers to subscribe.
+# notices an hour at most, from all servers together. The link opens the
+# forum through its owner's server when we do not hold it, which is where the
+# web offers to subscribe.
 def event_access_granted(e):
-    access_granted_tell(e, e.header("from"), False)
+    access_granted_tell(e, e.header("from"), "")
 
 # The same grant told through another forum of its owner's that we hold
 # (access_relay): the owner is someone whose forum we are a member of, and
-# only their server can send from that forum, so it is told past the limit
-# strangers share, which one server could otherwise fill to keep every other
-# grant untold for the hour. The forum it names is asked all the same, on the
-# server the grant came from. Through a forum we do not hold it is dropped;
-# the grant's own event is told as any is.
+# only their server can send from that forum, so it is told apart from the
+# limit strangers share, which one server could otherwise fill to keep every
+# other grant untold for the hour; and counted against the forum that relayed
+# it, ACCESS_RELAYED_LIMIT an hour, so the owner of one forum cannot raise
+# notices without end under names of their choosing. The forum it names is
+# asked all the same, held here or not: nothing ties it to the relay's owner.
+# Through a forum we do not hold it is dropped; the grant's own event is told
+# as any is.
 def event_access_relayed(e):
-    if not get_forum(e.header("from")):
+    relay = e.header("from")
+    if not get_forum(relay):
         return
-    access_granted_tell(e, e.content("forum"), True)
+    access_granted_tell(e, e.content("forum"), relay)
 
-# access_granted_tell(e, forum_id, related) raises the notice of a grant in a
-# forum: one we do not hold counts towards ACCESS_GRANTED_LIMIT unless its
-# owner is someone whose forum we are a member of (related).
-def access_granted_tell(e, forum_id, related):
+# access_granted_tell(e, forum_id, relay) raises the notice of a grant in a
+# forum. Only a forum held here telling for itself is taken at its word; any
+# other notice is counted, towards ACCESS_GRANTED_LIMIT, or, told through a
+# forum of its owner's that we hold (relay), towards that forum's own
+# ACCESS_RELAYED_LIMIT, and the forum it names is asked.
+def access_granted_tell(e, forum_id, relay):
+    related = bool(relay)
     if type(forum_id) != "string" or not mochi.text.valid(forum_id, "entity"):
         return
     level = e.content("level")
     if level not in ACCESS_LEVELS:
         return
 
-    # The owner now answers differently, so the next view asks again rather
-    # than using the answer kept from before the grant.
-    permissions_forget(forum_id)
-
     forum = get_forum(forum_id)
-    if forum:
-        name = forum["name"]
-        url = "/forums/" + (forum_fingerprint(forum_id) or forum_id)
-    else:
-        if not related and not access_granted_room():
+    # The user's own forum gives them every level already: a notice naming it
+    # is never news, and asked here it would confirm whatever a relay claims.
+    if forum and owned(forum_id):
+        return
+    if not forum or related:
+        # Counted before anything is asked, whatever the answer: the two
+        # lookups are requests this server sends, and a sender whose forum
+        # refuses the grant, or does not answer, would otherwise have them
+        # sent for every notice without end.
+        if not access_granted_counted(relay):
             return
         # A grant told through another forum names one this server may not
         # know the place of: it is asked on the server the grant came from.
-        peer = e.header("peer") if related and not e.header("local") else ""
+        # One held here is asked where it is held from, as every other
+        # question about it is, so a relay's server cannot answer for a forum
+        # of someone else's.
+        peer = e.header("peer") if related and not forum and not e.header("local") else ""
         information = mochi.remote.request(forum_id, "forums", "information", {}, peer)
         if type(information) != "dict" or information.get("id") != forum_id or not mochi.text.valid(information.get("name"), "name"):
             return
         answer = mochi.remote.request(forum_id, "forums", "access/check", {"operations": [level]}, peer)
         if type(answer) != "dict" or answer.get(level) != True:
             return
-        if not related and not access_granted_counted():
-            return
+
+    # The owner now answers differently, so the next view asks again rather
+    # than using the answer kept from before the grant.
+    permissions_forget(forum_id)
+
+    if forum:
+        name = forum["name"]
+        url = "/forums/" + (forum_fingerprint(forum_id) or forum_id)
+    else:
         name = information["name"]
         if e.header("local"):
             url = "/forums/" + forum_id
@@ -2443,7 +2647,7 @@ def event_moderator_notify(e):
     if type(kind) != "string" or kind not in MODERATOR_KINDS:
         return
     # A forged notification from any subscribed-forum owner must not carry a
-    # non-string or over-long argument into a label (#283): names and a post
+    # non-string or over-long argument into a label: names and a post
     # title are held to a name, a reason to a short line.
     arguments = {}
     for name in MODERATOR_KINDS[kind]:
@@ -2462,10 +2666,15 @@ def event_moderator_notify(e):
     notify(topic, forum_id, title, body, url, event_id=topic + ":" + (source or forum_id))
 
 # A person on another network has no Mochi server to stream from: their
-# avatar is where their network keeps it, which the lookup answers. Everyone
+# avatar is fetched from where their network keeps it by this server. Everyone
 # else's asset comes through the shared relay.
 def stream_asset(a, entity_id, service, asset):
     if entity_id and not mochi.text.valid(entity_id, "entity"):
+        if asset == "avatar" and hasattr(mochi.account, "picture"):
+            person_picture(a, entity_id)
+            return None
+        # A core from before mochi.account.picture: the browser is sent to the
+        # address the person's server names.
         found = mochi.account.resolve(entity_id) if asset == "avatar" else None
         if found and safe_web_link(found.get("avatar", "")):
             a.header("Cache-Control", "private, max-age=300")
@@ -2475,6 +2684,61 @@ def stream_asset(a, entity_id, service, asset):
         return None
     # attachment-ok: a wrapper; this gate checks each stream_asset call for its own gate
     return asset_serve(a, entity_id, service, asset)
+
+# How long a person's avatar fetched from their network is served from the
+# cache before it is fetched again.
+PERSON_PICTURE_AGE = 86400
+
+# How long a failed fetch of a person's avatar keeps it from being fetched
+# again: a copy already held is served meanwhile.
+PERSON_PICTURE_FAILED = 3600
+
+def person_picture(a, person):
+    """Serve the avatar of a person on another network, which this server
+    fetches (mochi.account.picture) and keeps in the cache: a reader's browser
+    that loaded it from the person's server would tell that server who read
+    the forum and when. A copy older than PERSON_PICTURE_AGE is fetched again,
+    and served still where the fetch fails. A fetch that failed is not tried
+    again for PERSON_PICTURE_FAILED: the route is public, and each try is a
+    lookup and a transfer of up to 4 MB. Only a signed-in caller's failure
+    is kept: an anonymous request runs on the owner's storage under core's
+    budget for strangers, so a visitor who had spent their share would
+    otherwise keep the picture from the owner and every reader for that
+    time. The caller has authorised the request."""
+    entry = "person/" + mochi.crypto.hash.sha256(person) + "/avatar"
+    kind = mochi.cache.read(entry + ".type", maximum=100)
+    age = mochi.cache.age(entry + ".type")
+    if kind and age != None and age < PERSON_PICTURE_AGE and a.write.cache(entry, str(kind)):
+        return
+    failed = mochi.cache.age(entry + ".failed")
+    if failed == None or failed >= PERSON_PICTURE_FAILED:
+        answer = mochi.account.picture(person)
+        fetched = person_picture_type(answer)
+        if fetched and mochi.cache.write(entry, answer["body"]) != None:
+            # The type is kept only once the picture is, so a type found is a
+            # picture cached.
+            mochi.cache.write(entry + ".type", fetched)
+            kind = fetched
+        elif a.user:
+            mochi.cache.write(entry + ".failed", "")
+    if kind and a.write.cache(entry, str(kind)):
+        return
+    a.error.label(404, "errors.asset_not_set", asset="avatar", log=False)
+
+# person_picture_type(answer) -> string: the type a picture mochi.account.picture
+# answered is kept and served as: the type core gives where it names an image
+# other than SVG, which covers every raster type core reads, AVIF and HEIF
+# among them; else what its bytes are; "" where there is no picture to serve.
+def person_picture_type(answer):
+    if type(answer) != "dict" or not answer.get("body"):
+        return ""
+    given = answer.get("type")
+    if type(given) == "string" and len(given) <= 100 and given.startswith("image/") and given != "image/svg+xml":
+        return given
+    sniffed = attachment_sniff(answer["body"])
+    if sniffed.startswith("image/") and sniffed != "image/svg+xml":
+        return sniffed
+    return ""
 
 _PERSON_ASSETS = ("avatar", "banner", "favicon", "style", "information")
 
@@ -2691,11 +2955,27 @@ def can_tag_post(user_id, forum, post):
     return check_access_remote_user(user_id, forum["id"], "moderate")
 
 # tag_permitted(sender, forum, post): whether a member asking the owner to tag
-# a post, or to remove one of its tags, may: its author or a moderator, as
-# can_tag_post lets the user of a replica ask. Not can_tag_post itself, whose
-# owner test keys on this server's user, the forum's owner here, whoever sent.
+# a post, or to remove one of its tags, may: a moderator, or its author while
+# they may still post there, as an edit of it is ruled (write_refusal), so a
+# banned, muted or revoked author cannot go on labelling their old posts. Not
+# can_tag_post itself, whose owner test keys on this server's user, the
+# forum's owner here, whoever sent.
 def tag_permitted(sender, forum, post):
-    return post.get("member") == sender or check_event_access(sender, forum["id"], "moderate")
+    if check_event_access(sender, forum["id"], "moderate"):
+        return True
+    return post.get("member") == sender and write_refusal(forum, sender, "post") == None
+
+# tags_full(object, moderator) -> whether a post may be given no more tags by
+# hand: TAGS_EVENT, all a post/create event may carry, for anyone, and for a
+# member who does not moderate, TAGS_SUBMIT given by hand, all a submission
+# may. moderator is a function asked only where the answer matters.
+def tags_full(object, moderator):
+    held = mochi.db.row("select count(*) as count, coalesce(sum(case when source='manual' then 1 else 0 end), 0) as manual from tags where object=?", object)
+    if not held:
+        return False
+    if held["count"] >= TAGS_EVENT:
+        return True
+    return held["manual"] >= TAGS_SUBMIT and not moderator()
 
 # tag_answer(forum_id, member, event, data) answers a member's tag request
 # with the tag as this forum holds it, so a copy the member changed before
@@ -3140,6 +3420,13 @@ def action_tags_add(a):
     if existing:
         return {"data": existing}
 
+    # As many as the owner takes (tags_full), so the tag is not shown here
+    # and then answered away. A community on another network keeps its tags
+    # here alone, the user's own to give.
+    if tags_full(post_id, lambda: owned(forum["id"]) or not mochi.text.valid(forum["id"], "entity") or check_access_remote_user(user_id, forum["id"], "moderate")):
+        a.error.label(400, "errors.too_many_tags")
+        return
+
     tag_id = mochi.uid()
     mochi.db.execute("insert into tags (id, object, label) values (?, ?, ?)", tag_id, post_id, label)
     mochi.db.commit.fire("tags", "insert", tag_id)
@@ -3306,12 +3593,21 @@ def action_information_entity(a):
     raw = forum_fingerprint(forum["id"])
     fp = raw[:3] + "-" + raw[3:6] + "-" + raw[6:]
 
-    return {"data": {
+    data = {
         "entity": True,
         "forum": destination_set(a, strip_forum_config(forum, a.user != None)),
         "permissions": permissions,
-        "fingerprint": fp
-    }}
+        "fingerprint": fp,
+        "held": False,
+    }
+    # A signed-in caller's request reads their own storage, where get_forum
+    # found the forum, so they hold it, and their default sort is theirs. An
+    # anonymous one runs on the owner's storage: it holds nothing and is told
+    # no one's sort.
+    if a.user:
+        data["held"] = True
+        data["settings"] = mochi.db.row("select sort from settings where id=1") or {"sort": ""}
+    return {"data": data}
 
 # View a forum or list all forums
 def action_view(a):
@@ -3462,16 +3758,16 @@ def action_view(a):
             match_args = valid_tags
             wanted = len(valid_tags) > 0
         if not can_moderate:
-            match += " and (p.status='approved' or (p.status='pending' and p.member=?))"
+            match += " and " + SEEN
             match_args = match_args + [user_id or ""]
 
         pinned = []
         posts = []
         if wanted:
             if not cursor:
-                pinned = mochi.db.rows("select p.* from posts p where p.forum=?" + match + " and p.pinned!=0 order by " + order_p, forum["id"], match_args)
+                pinned = mochi.db.rows("select p.* from posts p where p.forum=?" + match + " and p.pinned!=0 order by " + order_p, [forum["id"]] + match_args)
             posts = mochi.db.rows("select p.* from posts p where p.forum=?" + match + " and p.pinned=0" + page_filter + " order by " + order_p + " limit ? offset ?",
-                forum["id"], match_args, page_args, limit + 1, position)
+                [forum["id"]] + match_args + page_args + [limit + 1, position])
 
         # Check if there are more posts (we fetched limit+1)
         has_more = len(posts) > limit
@@ -3485,7 +3781,7 @@ def action_view(a):
         page = None
         if has_more and len(posts) > 0:
             next_cursor, page = page_next(posts, scored, position, started, limit)
-        posts = unblocked(a, list(pinned) + list(posts))
+        posts = [reader_row(p, can_moderate) for p in unblocked(a, list(pinned) + list(posts))]
 
         im = get_interest_map(a)
         comment_counts, tags_by_post, votes_by_post = enrich_posts_batch(posts, user_id, can_moderate)
@@ -3686,25 +3982,36 @@ def post_create(forum_input, user_id, user_name, title, body, link, sensitive, l
     id = identifier(given)
     chosen = id == given
 
-    # A post sent again under the id its writer's client chose: while the
-    # first is still under way it is told to wait; once that one has made the
-    # post, it is answered as the first was, and nothing is done twice. Any
-    # other holder of the id refuses it. Every path saves the post's files
-    # before its row, so a create that failed saving them leaves no row to be
-    # answered with, and a resend makes the post afresh.
-    if chosen and creating(id):
-        return None, (409, "errors.still_sending")
-    if identifier_held(id):
-        place = forum["id"] if forum else forum_input
-        if chosen and post_repeat(id, place, user_id):
-            return {"id": id, "forum": place}, None
-        return None, (409, "errors.duplicate_id")
+    # A post sent again under the id its writer's client chose: once the
+    # first has made the post, it is answered as the first was, and nothing
+    # is done twice; while the first is
+    # still under way it is told to wait. Any other holder of the id refuses
+    # it. Every path saves the post's files before its row, so a create that
+    # failed saving them leaves no row to be answered with, and a resend makes
+    # the post afresh. The id is asked after again once this call holds it: a
+    # first that made the post since the test before let go of it on ending.
+    held = post_held(forum, forum_input, id, user_id, chosen)
+    if held:
+        return held
     if not chosen:
         return post_make(forum, forum_input, id, user_id, user_name, title, body, link, sensitive, language, save, mentions)
-    mochi.cache.write("creating/" + id, "1")
-    result, failure = post_make(forum, forum_input, id, user_id, user_name, title, body, link, sensitive, language, save, mentions)
-    mochi.cache.delete("creating/" + id)
-    return result, failure
+    if not creating_start(id):
+        return None, (409, "errors.still_sending")
+    held = post_held(forum, forum_input, id, user_id, chosen)
+    if held:
+        return held
+    return post_make(forum, forum_input, id, user_id, user_name, title, body, link, sensitive, language, save, mentions)
+
+# post_held(forum, forum_input, id, user_id, chosen) -> what a create under an
+# id something here holds already answers: the post a resend asks for, as the
+# first answered, or a refusal; None where nothing holds id.
+def post_held(forum, forum_input, id, user_id, chosen):
+    if not identifier_held(id):
+        return None
+    place = forum["id"] if forum else forum_input
+    if chosen and post_repeat(id, place, user_id):
+        return {"id": id, "forum": place}, None
+    return None, (409, "errors.duplicate_id")
 
 # post_make writes the post post_create has cleared to be made, under id;
 # forum is the forums row forum_input names, None where this server holds
@@ -3748,10 +4055,12 @@ def post_make(forum, forum_input, id, user_id, user_name, title, body, link, sen
             # a resend to be answered with.
             if not kept(id):
                 save(id)
+            creating_race(id, "files")
 
             card = link_card(link)
             mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, created, updated, url, thumbnail, embed, sensitive, language, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-                id, forum["id"], user_id, user_name, title, body, status, now, now, card[0], card[1], card[2], sensitive, language, mention_stored(mentions))
+                id, forum["id"], user_id, user_name, title, body, status, now, now, card[0], card[1], card[2], sensitive, language, mention_stored(mention_kept(forum["id"], body, mentions)))
+            creating_race(id, "row")
 
             mochi.db.execute("update forums set updated=? where id=?", now, forum["id"])
 
@@ -3781,6 +4090,7 @@ def post_make(forum, forum_input, id, user_id, user_name, title, body, link, sen
 
             # Save attachments locally, before the row (as for the owner's).
             attachments = kept(id) or save(id)
+            creating_race(id, "files")
 
             card = link_card(link)
             submit_data = link_fields({"id": id, "title": title, "body": body, "sensitive": sensitive, "language": language}, card)
@@ -3826,6 +4136,7 @@ def post_make(forum, forum_input, id, user_id, user_name, title, body, link, sen
 
     # Save attachments locally, before the row (as for the owner's).
     attachments = kept(id) or save(id)
+    creating_race(id, "files")
 
     # Send post to remote forum owner with attachment metadata
     card = link_card(link)
@@ -4205,14 +4516,39 @@ def action_member_search(a):
         a.error.label(403, "errors.not_allowed_to_view_this_forum")
         return
     query = (a.input("q") or "").lower().strip()
+    # The roster is the owner's: a member's copy of a forum held elsewhere
+    # holds only their own row, so the owner is asked (event_members_search),
+    # and its answer kept to members by id and name.
+    if mochi.text.valid(forum["id"], "entity") and not owned(forum["id"]):
+        response = mochi.remote.request(forum["id"], "forums", "members/search", {"query": query})
+        if response.get("error"):
+            remote_error(a, response, 403)
+            return
+        members = []
+        listed = response.get("members")
+        for member in (listed if type(listed) in ("list", "tuple") else []):
+            if len(members) >= MEMBERS_FOUND:
+                break
+            if type(member) == "dict" and mochi.text.valid(member.get("id"), "entity") and mochi.text.valid(member.get("name"), "name"):
+                members.append({"id": member["id"], "name": member["name"]})
+        return {"data": {"members": members}}
+    return {"data": {"members": members_found(forum["id"], query)}}
+
+# The most members a search answers.
+MEMBERS_FOUND = 20
+
+# members_found(forum_id, query) -> the forum's members whose name holds the
+# query, case ignored, or the first of them for no query; at most
+# MEMBERS_FOUND.
+def members_found(forum_id, query):
     if query:
         escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         members = mochi.db.rows(
-            "select id, name from members where forum=? and lower(name) like ? escape '\\'",
-            forum["id"], "%" + escaped + "%")
+            "select id, name from members where forum=? and lower(name) like ? escape '\\' limit ?",
+            forum_id, "%" + escaped + "%", MEMBERS_FOUND)
     else:
-        members = mochi.db.rows("select id, name from members where forum=?", forum["id"])
-    return {"data": {"members": members[:20]}}
+        members = mochi.db.rows("select id, name from members where forum=? limit ?", forum_id, MEMBERS_FOUND)
+    return members or []
 
 # Save forum members (deprecated - use access endpoints instead)
 # Kept for removing members from the forum
@@ -4278,10 +4614,12 @@ def action_member_asset(a):
 # Clear notifications for a specific forum
 def action_notifications_clear(a):
     if not a.user:
+        a.error.label(401, "errors.not_logged_in")
         return
     forum = get_forum(a.input("forum"))
     if forum:
         mochi.service.call("notifications", "clear/object", forum["id"])
+    return {"data": {"success": True}}
 
 # The activity notifications a user can turn on for a forum, each off until
 # they do: every new post, a reply to one of their own posts or comments, and
@@ -4438,7 +4776,7 @@ def action_sort_set_forum(a):
 # Subscribe to a forum
 # Produce a mochi://<server-peer>/<forum> share link for a forum the caller
 # owns. The link conveys location only - a private forum still requires the
-# owner to grant view access before a subscriber is accepted (#209).
+# owner to grant view access before a subscriber is accepted.
 def action_share(a): # forums_share
     if not a.user:
         a.error.label(401, "errors.not_logged_in")
@@ -4713,6 +5051,14 @@ def action_delete(a):
         a.error.label(403, "errors.only_the_owner_can_delete_this_forum")
         return
 
+    # A forum published as a community takes its group account with it, and
+    # with that what the community published and its followers, which signing
+    # in again does not bring back: step-up gated, as core gates removing a
+    # hosted account (group_unpublish).
+    if group_account(forum) and not mochi.user.session.reauthenticate(a.input("token", "")):
+        a.error.label(400, "errors.reauthentication_required")
+        return
+
     # Tell subscribers to purge their replica, while the fan-out roster and the
     # entity still exist. Without this a deleted forum lingers as live rows on
     # every far side forever (handled by event_forum_delete_event).
@@ -4974,9 +5320,10 @@ def action_post_view(a):
     # removed/shadowbanned and others' pending posts are hidden. Without this an
     # anonymous caller on a public forum (who runs as the ambient owner and so
     # loads the post from the owner's full DB) could read a removed post by id.
-    if not can_moderate and not (post["status"] == "approved" or (post["status"] == "pending" and post["member"] == user_id)):
+    if not can_moderate and not (post["status"] == "approved" or (user_id and post["member"] == user_id and status_seen(post) == "pending")):
         a.error.label(404, "errors.post_not_found")
         return
+    post = reader_row(post, can_moderate)
 
     # Get user's vote on post
     user_post_vote = ""
@@ -4992,8 +5339,9 @@ def action_post_view(a):
         all_comments = mochi.db.rows("select * from comments where forum=? and post=? order by created desc",
             forum["id"], post_id) or []
     else:
-        all_comments = mochi.db.rows("select * from comments where forum=? and post=? and (status='approved' or (status='pending' and member=?)) order by created desc",
+        all_comments = mochi.db.rows("select * from comments where forum=? and post=? and " + SEEN + " order by created desc",
             forum["id"], post_id, user_id or "") or []
+    all_comments = [reader_row(c, can_moderate) for c in all_comments]
 
     comment_votes = {}
     if a.user:
@@ -5119,8 +5467,7 @@ def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, langu
             language = post.get("language", "") if language == None else language
             mochi.db.execute("update posts set title=?, body=?, sensitive=?, language=?, updated=?, edited=? where id=?",
                 title, body, sensitive, language, now, now, post_id)
-            if mentions != None:
-                mochi.db.execute("update posts set mentions=? where id=?", mention_stored(mentions), post_id)
+            kept = mention_update("post", post_id, forum["id"], body, mentions)
             card = post_link_apply(post_id, link)
             mochi.db.execute("update forums set updated=? where id=?", now, forum["id"])
             group_publish_edit(forum, user_id, "post", {"remote": post.get("remote", ""), "title": title, "body": body, "url": card[0] if card else post.get("url", "")})
@@ -5133,8 +5480,8 @@ def post_edit(forum_input, post_id, user_id, title, body, link, sensitive, langu
                 "sensitive": sensitive,
                 "language": language,
             }, card)
-            if mentions != None:
-                post_data["mentions"] = mentions
+            if kept != None:
+                post_data["mentions"] = kept
             post_data["attachments"] = attachment_list(post_id, forum["id"])
             broadcast_event(forum["id"], "post/edit", post_data, user_id)
             mochi.db.commit.fire("posts", "update", post_id)
@@ -5382,6 +5729,38 @@ def mention_ids(value):
 def mention_stored(ids):
     return json.encode(ids) if ids != None else ""
 
+# mention_kept(forum_id, body, ids) -> mention_ids' answer cut to the ids
+# whose person the text names (mention_named, by the name people_names gives
+# them); None stays None. The forum's owner stores only these and sends its
+# members only these, so a list names no one the text does not, and every
+# reader of the column - the notices, an approval, the Lemmy interface's
+# listing - agrees with the text.
+def mention_kept(forum_id, body, ids):
+    if ids == None:
+        return None
+    names = people_names(forum_id, ids) if ids else {}
+    return [id for id in ids if mention_named(body, names.get(id))]
+
+# mention_update(kind, id, forum_id, body, mentions) -> the ids the owner's
+# edit of a post or comment leaves it mentioning, written to its column: the
+# edit's ids, or, where its client sent none, those the row held, each cut to
+# the people the new text names (mention_kept). None where it holds none.
+def mention_update(kind, id, forum_id, body, mentions):
+    if mentions == None:
+        if kind == "post":
+            row = mochi.db.row("select mentions from posts where id=?", id)
+        else:
+            row = mochi.db.row("select mentions from comments where id=?", id)
+        mentions = mention_ids(row["mentions"]) if row else None
+        if mentions == None:
+            return None
+    kept = mention_kept(forum_id, body, mentions)
+    if kind == "post":
+        mochi.db.execute("update posts set mentions=? where id=?", mention_stored(kept), id)
+    else:
+        mochi.db.execute("update comments set mentions=? where id=?", mention_stored(kept), id)
+    return kept
+
 # mention_token(name) -> the @[Name] token a composer writes for a person, a
 # backslash and a ] in the name each escaped with a backslash, as lib/web's
 # mentionToken writes it.
@@ -5397,20 +5776,21 @@ def mention_named(body, name):
     return mention_token(name).lower() in text or ("@[" + name + "]").lower() in text
 
 # mention_reaches(member, name, body, mentions) -> whether a post or comment
-# mentions the member: by id where its writer's ids came (a list, or a row's
-# stored column), else by the member's name in its text.
+# mentions the member: its text names them, and where its writer's ids came
+# (a list, or a row's stored column) they are among them. The ids choose
+# between people of one name; they never mention anyone the text does not.
 def mention_reaches(member, name, body, mentions):
+    if not mention_named(body, name):
+        return False
     ids = mention_ids(mentions) if type(mentions) == "string" else mentions
-    if ids != None:
-        return member in ids
-    return mention_named(body, name)
+    return ids == None or member in ids
 
 def notify_mentions(forum_id, post_id, body, author_id, author_name, comment="", mentions=None, before=None):
     """Notify only the @mentioned forum members via P2P. `comment` is the
-    mentioning comment, empty for the post itself. `mentions` is the ids the
-    writer picked (a list, or a row's stored column): when given, those
-    members alone are told, so two people of one name are told apart; when
-    None or '', those named in the text are. `before` is, for an edit, the
+    mentioning comment, empty for the post itself. Those the text names are
+    told (mention_reaches); `mentions` is the ids the writer picked (a list,
+    or a row's stored column): when given, of those only the members it
+    holds, so two people of one name are told apart. `before` is, for an edit, the
     text and stored mentions column as they stood (mention_before): a member
     the edit mentions is told only when it did not mention them before."""
     members = mochi.db.rows(
@@ -5472,22 +5852,30 @@ def comment_create(forum_input, post_id, parent_id, user_id, user_name, body, sa
     chosen = id == given
 
     # The comment sent again under the id its writer's client chose, as in
-    # post_create: told to wait while the first is under way, answered as the
-    # first was once it has made the comment, or refused where anything else
-    # holds the id.
-    if chosen and creating(id):
-        return None, (409, "errors.still_sending")
-    if identifier_held(id):
-        place = forum["id"] if forum else forum_input
-        if chosen and comment_repeat(id, place, post_id, user_id):
-            return {"id": id, "forum": place, "post": post_id}, None
-        return None, (409, "errors.duplicate_id")
+    # post_create: answered as the first was once it has made the comment,
+    # told to wait while the first is under way, or refused where anything
+    # else holds the id.
+    held = comment_held(forum, forum_input, id, post_id, user_id, chosen)
+    if held:
+        return held
     if not chosen:
         return comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name, body, save, attachment, mentions)
-    mochi.cache.write("creating/" + id, "1")
-    result, failure = comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name, body, save, attachment, mentions)
-    mochi.cache.delete("creating/" + id)
-    return result, failure
+    if not creating_start(id):
+        return None, (409, "errors.still_sending")
+    held = comment_held(forum, forum_input, id, post_id, user_id, chosen)
+    if held:
+        return held
+    return comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name, body, save, attachment, mentions)
+
+# comment_held(forum, forum_input, id, post_id, user_id, chosen) is post_held
+# for a comment on post_id.
+def comment_held(forum, forum_input, id, post_id, user_id, chosen):
+    if not identifier_held(id):
+        return None
+    place = forum["id"] if forum else forum_input
+    if chosen and comment_repeat(id, place, post_id, user_id):
+        return {"id": id, "forum": place, "post": post_id}, None
+    return None, (409, "errors.duplicate_id")
 
 # comment_make writes the comment comment_create has cleared to be made, under
 # id; forum is the forums row forum_input names, None where this server holds
@@ -5545,9 +5933,11 @@ def comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name,
             # The files before the row, as for a post (post_make).
             if not kept(id, "comment"):
                 save(id)
+            creating_race(id, "files")
 
             mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, created, attachment, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-                id, forum["id"], post_id, parent_id or "", user_id, user_name, body, status, now, anchor, mention_stored(mentions))
+                id, forum["id"], post_id, parent_id or "", user_id, user_name, body, status, now, anchor, mention_stored(mention_kept(forum["id"], body, mentions)))
+            creating_race(id, "row")
 
             mochi.db.execute("update posts set updated=? where id=?", now, post_id)
             recount_post_comments(post_id)
@@ -5575,6 +5965,7 @@ def comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name,
 
             # Save comment attachments locally, before the row (as for a post).
             attachments = kept(id, "comment") or save(id)
+            creating_race(id, "files")
 
             # Send comment to forum owner with attachment metadata. The
             # anchor goes as the raw claim for the OWNER to judge against
@@ -5627,6 +6018,7 @@ def comment_make(forum, forum_input, id, post_id, parent_id, user_id, user_name,
 
     # Save comment attachments locally, before the row (as for a post).
     attachments = kept(id, "comment") or save(id)
+    creating_race(id, "files")
 
     # Send comment to remote forum owner with attachment metadata; the anchor
     # is the raw claim, judged by the owner who holds the post's rows.
@@ -5718,8 +6110,7 @@ def comment_edit(forum_input, post_id, comment_id, user_id, body, order, save, m
             attachments_edit(comment_id, forum["id"], "comment", order, save)
 
             mochi.db.execute("update comments set body=?, edited=? where id=?", body, now, comment_id)
-            if mentions != None:
-                mochi.db.execute("update comments set mentions=? where id=?", mention_stored(mentions), comment_id)
+            kept = mention_update("comment", comment_id, forum["id"], body, mentions)
             mochi.db.execute("update posts set updated=? where id=?", now, comment["post"])
             mochi.db.execute("update forums set updated=? where id=?", now, forum["id"])
             group_publish_edit(forum, user_id, "comment", {"remote": comment.get("remote", ""), "body": body, "parent": comment.get("parent", ""), "post": comment["post"]})
@@ -5731,8 +6122,8 @@ def comment_edit(forum_input, post_id, comment_id, user_id, body, order, save, m
                 "edited": now,
                 "attachments": attachments_wire(comment_id, kind="comment"),
             }
-            if mentions != None:
-                comment_data["mentions"] = mentions
+            if kept != None:
+                comment_data["mentions"] = kept
             broadcast_event(forum["id"], "comment/edit", comment_data, user_id)
             mochi.db.commit.fire("comments", "update", comment_id)
             mentions_edited(forum, comment, comment["post"], comment_id, user_id, body, mentions)
@@ -7636,15 +8027,23 @@ def access_revoke(forum_input, user_id, target):
 
 
 
-# holder(object, kind, forum_id) -> the status and member of the post (kind
-# "object") or comment (kind "comment") of forum_id that an attachment row's
-# owner names, else None. A comment's row is never judged against the posts
-# table, nor a post's against the comments.
+# holder(object, kind, forum_id) -> the status, hidden mark and member of the
+# post (kind "object") or comment (kind "comment") of forum_id that an
+# attachment row's owner names, else None. A comment's row is never judged
+# against the posts table, nor a post's against the comments.
 def holder(object, kind, forum_id):
     table = {"object": "posts", "comment": "comments"}.get(kind)
     if not table:
         return None
-    return mochi.db.row("select status, member from " + table + " where id=? and forum=?", object, forum_id)
+    return mochi.db.row("select status, hidden, member from " + table + " where id=? and forum=?", object, forum_id)
+
+# holder_seen(target, viewer) -> whether viewer, who does not moderate the
+# forum, may see the files of the item holder answered target for: an approved
+# one, or their own while it is pending, which one their shadowban hid stays to
+# them (status_seen). Both attachment gates ask it, so neither tells an author
+# what the other hides.
+def holder_seen(target, viewer):
+    return target["status"] == "approved" or (status_seen(target) == "pending" and target["member"] == viewer)
 
 # Attachment routes are public so anonymous viewers can load a public forum's
 # files. attachment_serve does no access check, so serve_attachment is the gate:
@@ -7701,7 +8100,19 @@ def serve_attachment(a, variant):
             return False
         if check_access(a, forum_id, "moderate"):
             return True
-        return target["status"] == "approved" or (target["status"] == "pending" and target["member"] == user_id)
+        return holder_seen(target, user_id)
+
+    # On a forum another server owns, a file this copy holds no row for (a
+    # pending item's, which is never sent to members) or would refuse the
+    # caller (a removed or someone else's pending item, which a moderator may
+    # see though this copy carries none of the forum's rules) is relayed from
+    # the owner, whose event_attachment_fetch applies the view, moderate and
+    # pending rules to the caller. The relay asks as a signed-in caller.
+    if user_id and mochi.text.valid(forum_id, "entity") and not owned(forum_id):
+        row = attachment_row(attachment) if attachment_identifier(attachment) else None
+        if not row or not attachment_bound(row, forum_id, visible):
+            attachment_relay(a, forum_id, attachment, variant=variant)
+            return
 
     # Only the owner adopts legacy remote-provenance rows on first serve (the
     # adopt pull opens as the forum entity, which sender_check refuses for
@@ -7750,7 +8161,8 @@ def event_attachment_fetch(e):
             return True
         if check_event_access(requester, forum_id, "moderate"):
             return True
-        return target["status"] == "approved" or (target["status"] == "pending" and target["member"] == requester)
+        # The author is the signed sender, never a claim in the request.
+        return holder_seen(target, requester)
 
     attachment_respond(e, forum_id, authorize, member=visible)
 
@@ -8003,7 +8415,7 @@ def event_comment_submit_event(e):
 
     remote, claim = group_claim(forum, "comment", id, sender_id, address, remote)
     mochi.db.execute("replace into comments ( id, forum, post, parent, member, name, body, status, hidden, created, attachment, remote, claim, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-        id, forum["id"], post_id, parent, sender_id, sender_name, body, status, status_hidden(status), now, anchor, remote, claim, mention_stored(mentions))
+        id, forum["id"], post_id, parent, sender_id, sender_name, body, status, status_hidden(status), now, anchor, remote, claim, mention_stored(mention_kept(forum["id"], body, mentions)))
     if status == "approved":
         mochi.db.commit.fire("comments", "insert", id)
 
@@ -8077,11 +8489,11 @@ def event_comment_edit_submit_event(e):
     attachments_apply(e, sender_id, comment_id, forum["id"], "comment")
 
     # Update the comment. The people picked in the edited text replace the
-    # stored list; an edit from a client that sends none leaves it.
+    # stored list; an edit from a client that sends none keeps those of it
+    # the new text still names (mention_update).
     mentions = mention_ids(e.content("mentions"))
     mochi.db.execute("update comments set body=?, edited=? where id=?", body, now, comment_id)
-    if mentions != None:
-        mochi.db.execute("update comments set mentions=? where id=?", mention_stored(mentions), comment_id)
+    kept = mention_update("comment", comment_id, forum["id"], body, mentions)
     mochi.db.execute("update posts set updated=? where id=?", now, comment["post"])
     mochi.db.execute("update forums set updated=? where id=?", now, forum["id"])
 
@@ -8093,8 +8505,8 @@ def event_comment_edit_submit_event(e):
         "edited": now,
         "attachments": attachments_wire(comment_id, kind="comment"),
     }
-    if mentions != None:
-        comment_data["mentions"] = mentions
+    if kept != None:
+        comment_data["mentions"] = kept
     broadcast_event(forum["id"], "comment/edit", comment_data)
     mochi.db.commit.fire("comments", "update", comment_id)
     mentions_edited(forum, comment, comment["post"], comment_id, sender_id, body, mentions)
@@ -8546,7 +8958,7 @@ def post_land(forum, member, name, id, title, body, status, tags, exclude=None, 
     if remote and remote_held(forum["id"], remote, id):
         remote, claim = "", ""
     mochi.db.execute("replace into posts ( id, forum, member, name, title, body, status, hidden, created, updated, url, thumbnail, embed, remote, claim, sensitive, language, mentions ) values ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )",
-        id, forum["id"], member, name, title, body, status, status_hidden(status), now, now, card[0], card[1], card[2], remote, claim, sensitive, language, mention_stored(mentions))
+        id, forum["id"], member, name, title, body, status, status_hidden(status), now, now, card[0], card[1], card[2], remote, claim, sensitive, language, mention_stored(mention_kept(forum["id"], body, mentions)))
     if status == "approved":
         mochi.db.commit.fire("posts", "insert", id)
 
@@ -8642,12 +9054,12 @@ def event_post_edit_submit_event(e):
                     attachment_update(att["id"], caption, att.get("description", ""))  # attachment-ok: the post's own rows, for a sender the handler checked
 
     # Update the post. The people picked in the edited text replace the
-    # stored list; an edit from a client that sends none leaves it.
+    # stored list; an edit from a client that sends none keeps those of it
+    # the new text still names (mention_update).
     sensitive, language = marks_content(e, post)
     mentions = mention_ids(e.content("mentions"))
     mochi.db.execute("update posts set title=?, body=?, sensitive=?, language=?, updated=?, edited=? where id=?", title, body, sensitive, language, now, now, post_id)
-    if mentions != None:
-        mochi.db.execute("update posts set mentions=? where id=?", mention_stored(mentions), post_id)
+    kept = mention_update("post", post_id, forum["id"], body, mentions)
     card = None
     if e.content("url") != None:
         card = link_content(e)
@@ -8663,8 +9075,8 @@ def event_post_edit_submit_event(e):
         "sensitive": sensitive,
         "language": language,
     }, card)
-    if mentions != None:
-        post_data["mentions"] = mentions
+    if kept != None:
+        post_data["mentions"] = kept
     post_data["attachments"] = attachment_list(post_id, forum["id"])
     broadcast_event(forum["id"], "post/edit", post_data)
     mochi.db.commit.fire("posts", "update", post_id)
@@ -8905,6 +9317,11 @@ def event_tag_add_submit_event(e):
         tag_answer(forum["id"], sender, "tag/remove", {"id": tag_id, "object": post_id})
         tag_answer(forum["id"], sender, "tag/add", {"id": existing["id"], "object": post_id, "label": existing["label"], "qid": existing["qid"], "relevance": existing["relevance"], "source": existing["source"]})
         return
+    # A post holds no more than its members may give it, so one author cannot
+    # grow it without end on every member's copy.
+    if tags_full(post_id, lambda: check_event_access(sender, forum["id"], "moderate")):
+        tag_answer(forum["id"], sender, "tag/remove", {"id": tag_id, "object": post_id})
+        return
     mochi.db.execute("insert into tags (id, object, label) values (?, ?, ?)", tag_id, post_id, label)
     mochi.db.commit.fire("tags", "insert", tag_id)
     broadcast_event(forum["id"], "tag/add", {"id": tag_id, "object": post_id, "label": label, "source": "manual"}, sender)
@@ -8949,7 +9366,7 @@ def event_subscribe_event(e):
     # Private forums only accept subscribers who already hold view access via
     # an explicit ACL grant. Without this gate any peer that can reach the
     # owner could subscribe and be sent all content - knowing a forum's
-    # location (e.g. from a share link) must never grant access (#209).
+    # location (e.g. from a share link) must never grant access.
     if not check_event_access(member_id, forum["id"], "view"):
         return
 
@@ -10039,7 +10456,7 @@ def event_schema(e):
     # A private forum's full content (posts/comments) is only served to a
     # caller who holds view access. Any peer can invoke this event directly
     # with the forum id, so gating registration (event_subscribe_event) is
-    # not enough - the content dump itself must check the caller (#209).
+    # not enough - the content dump itself must check the caller.
     if not check_event_access(e.header("from"), forum_id, "view"):
         e.stream.write({"error": "errors.not_allowed"})
         return
@@ -10383,10 +10800,10 @@ def hold_keep(forum_id, named, held, pull):
             ids = list(named[name].keys())
             for start in range(0, len(ids), HOLD_BATCH):
                 batch = ids[start:start + HOLD_BATCH]
-                mochi.db.execute("delete from holdings where forum=? and pull=? and list=? and key in (" + ", ".join(["?"] * len(batch)) + ")", forum_id, pull, name, batch)
+                mochi.db.execute("delete from holdings where forum=? and pull=? and list=? and key in (" + ", ".join(["?"] * len(batch)) + ")", [forum_id, pull, name] + batch)
     for start in range(0, len(rows), HOLD_BATCH):
         batch = rows[start:start + HOLD_BATCH]
-        mochi.db.execute("insert or ignore into holdings (forum, pull, list, key) select ?, ?, column1, column2 from (values " + ", ".join(["(?, ?)"] * len(batch)) + ") where exists (select 1 from holdings where forum=? and pull=? and list='' and key=?)", forum_id, pull, [value for row in batch for value in row], forum_id, pull, HOLD_PRUNE)
+        mochi.db.execute("insert or ignore into holdings (forum, pull, list, key) select ?, ?, column1, column2 from (values " + ", ".join(["(?, ?)"] * len(batch)) + ") where exists (select 1 from holdings where forum=? and pull=? and list='' and key=?)", [forum_id, pull] + [value for row in batch for value in row] + [forum_id, pull, HOLD_PRUNE])
 
 # hold_kept(forum_id, pull) -> (held, listed): what earlier calls of the pull
 # left it to prune, and the posts they listed.
@@ -10639,9 +11056,9 @@ def event_view(e):
     # the owner to a non-moderator. Mirrors the local action_view filter -
     # filtering only status!='removed' still leaked pending pre-moderation posts.
     if can_moderate:
-        posts = mochi.db.rows("select * from posts where forum=? order by pinned desc, updated desc limit 100", forum_id)
+        posts = [reader_row(post, True) for post in mochi.db.rows("select * from posts where forum=? order by pinned desc, updated desc limit 100", forum_id) or []]
     else:
-        posts = [seen_row(post) for post in mochi.db.rows("select * from posts where forum=? and " + SEEN + " order by pinned desc, updated desc limit 100", forum_id, requester) or []]
+        posts = [reader_row(post, False) for post in mochi.db.rows("select * from posts where forum=? and " + SEEN + " order by pinned desc, updated desc limit 100", forum_id, requester) or []]
 
     # Each post carries the number of comments the requester may see, as the
     # local view does: a list of them was unbounded, and a busy post's would
@@ -10788,7 +11205,7 @@ def event_post_view(e):
         if not visible:
             e.stream.write({"error": "errors.post_not_found"})
             return
-        post = seen_row(post)
+    post = reader_row(post, can_moderate)
 
     post_data = dict(post)
     post_data["body_markdown"] = mochi.text.markdown(post["body"])
@@ -10811,7 +11228,7 @@ def event_post_view(e):
             lists, next = part_take(THREAD_SPECS, ["comments"], {"comments": [forum_id, post_id]}, part, part_budget())
         else:
             lists, next = part_take(THREAD_VISIBLE, ["comments"], {"comments": [forum_id, post_id, requester]}, part, part_budget())
-            lists["comments"] = [seen_row(c) for c in lists["comments"]]
+        lists["comments"] = [reader_row(c, can_moderate) for c in lists["comments"]]
         comments = lists["comments"]
         ids = [c["id"] for c in comments]
         votes = {}
@@ -10842,8 +11259,9 @@ def event_post_view(e):
         all_comments = mochi.db.rows("select * from comments where forum=? and post=? order by created desc",
             forum_id, post_id) or []
     else:
-        all_comments = [seen_row(c) for c in mochi.db.rows("select * from comments where forum=? and post=? and " + SEEN + " order by created desc",
-            forum_id, post_id, requester) or []]
+        all_comments = mochi.db.rows("select * from comments where forum=? and post=? and " + SEEN + " order by created desc",
+            forum_id, post_id, requester) or []
+    all_comments = [reader_row(c, can_moderate) for c in all_comments]
 
     comment_votes = {}
     for v in mochi.db.rows("select comment, vote from votes where post=? and comment!='' and voter=?", post_id, requester) or []:
@@ -10965,6 +11383,31 @@ def event_moderation_log(e):
         return
 
     e.stream.write(moderation_log_data(forum, limit, cursor))
+
+# A member on another server searching the forum's members, for a mention or
+# a restriction: their copy holds no roster, so the owner answers, to a
+# requester who may view the forum, as action_member_search answers here.
+def event_members_search(e):
+    forum_id = e.header("to")
+    requester = e.header("from")
+    if not get_forum(forum_id) or not owned(forum_id):
+        e.stream.write({"error": "errors.forum_not_found"})
+        return
+    if not check_event_access(requester, forum_id, "view"):
+        e.stream.write({"error": "errors.not_allowed_to_view_this_forum"})
+        return
+    # The roster is told only to a member or a moderator, as its callers are:
+    # the mention picker of a member's copy, and moderation. On a public forum
+    # anyone who may view it becomes a member by subscribing
+    # (event_subscribe_event), so any subscriber may search the roster; what
+    # this refuses is a viewer who has not subscribed.
+    if not mochi.db.exists("select 1 from members where forum=? and id=?", forum_id, requester) and not check_event_access(requester, forum_id, "moderate"):
+        e.stream.write({"error": "errors.not_allowed"})
+        return
+    query = e.content("query")
+    if type(query) != "string" or len(query) > 100:
+        query = ""
+    e.stream.write({"members": members_found(forum_id, query.lower().strip())})
 
 # Handle restrictions list request from delegated moderators
 def event_restrictions(e):
@@ -11151,14 +11594,15 @@ def action_rss_all(a):
         if rss_row:
             mode = rss_row["mode"]
 
-    # RSS requires absolute links (scheme + host). Mochi is served over https.
-    base = a.origin
+    # RSS requires absolute links (scheme + host), built where forums answers
+    # on the host the feed was fetched from.
+    base = a.origin + a.base
     a.header("Content-Type", "application/rss+xml; charset=utf-8")
     a.print('<?xml version="1.0" encoding="UTF-8"?>\n')
     a.print('<rss version="2.0">\n')
     a.print('<channel>\n')
     a.print('<title>' + escape_xml(mochi.app.label("rss.all_forums_title")) + '</title>\n')
-    a.print('<link>' + escape_xml(base + "/forums") + '</link>\n')
+    a.print('<link>' + escape_xml(base) + '</link>\n')
     a.print('<description>' + escape_xml(mochi.app.label("rss.all_forums_description")) + '</description>\n')
 
     # Build forum name lookup
@@ -11223,9 +11667,9 @@ def action_rss_all(a):
             title = forum_name + ": " + row["title"] if row["title"] else forum_name
 
         if row["type"] == "comment":
-            link = base + "/forums/" + forum_fp + "/" + comment_posts.get(item_id, item_id)
+            link = base + "/" + forum_fp + "/" + comment_posts.get(item_id, item_id)
         else:
-            link = base + "/forums/" + forum_fp + "/" + item_id
+            link = base + "/" + forum_fp + "/" + item_id
 
         a.print('<item>\n')
         a.print('<title>' + escape_xml(title) + '</title>\n')
@@ -11283,15 +11727,15 @@ def action_rss(a):
     forum_name = forum.get("name", mochi.app.label("moderation.forum_unknown"))
     fingerprint = forum_fingerprint(forum_id)
     # RSS requires absolute links (scheme + host); readers can't resolve relative
-    # ones. Mochi is served over https.
-    base = a.origin
+    # ones. Built where forums answers on the host the feed was fetched from.
+    base = a.origin + a.base
 
     a.header("Content-Type", "application/rss+xml; charset=utf-8")
     a.print('<?xml version="1.0" encoding="UTF-8"?>\n')
     a.print('<rss version="2.0">\n')
     a.print('<channel>\n')
     a.print('<title>' + escape_xml(forum_name) + '</title>\n')
-    a.print('<link>' + escape_xml(base + "/forums/" + fingerprint) + '</link>\n')
+    a.print('<link>' + escape_xml(base + "/" + fingerprint) + '</link>\n')
     a.print('<description>' + escape_xml(mochi.app.label("rss.feed_description", name=forum_name)) + '</description>\n')
 
     if mode == "all":
@@ -11336,10 +11780,10 @@ def action_rss(a):
                 title = mochi.app.label("rss.comment_reply", title=parent_title)
             else:
                 title = mochi.app.label("rss.comment_by", author=row["author"])
-            link = base + "/forums/" + fingerprint + "/" + comment_posts.get(item_id, item_id)
+            link = base + "/" + fingerprint + "/" + comment_posts.get(item_id, item_id)
         else:
             title = row["title"] if row["title"] else forum_name
-            link = base + "/forums/" + fingerprint + "/" + item_id
+            link = base + "/" + fingerprint + "/" + item_id
 
         a.print('<item>\n')
         a.print('<title>' + escape_xml(title) + '</title>\n')
@@ -12692,7 +13136,21 @@ def member_account():
     return accounts[0] if accounts else None
 
 def group_page(forum, domain):
-    return "https://" + domain + "/forums/" + forum_fingerprint(forum["id"])
+    """The forum's page on a domain, where forums answers there
+    (mochi.app.address): at the domain's root under a route over its whole
+    site to forums, never /forums/..., which that route hands forums as an
+    action it has none of. '' where a route sends forums' paths elsewhere or
+    the domain is not this server's, and the page is left out."""
+    base = mochi.app.address(domain) if domain else ""
+    if not base:
+        return ""
+    return base + "/" + forum_fingerprint(forum["id"])
+
+def group_post_page(forum, post_id):
+    """A post's page in the forum on the community's domain (group_page), or
+    '' where there is none."""
+    base = group_page(forum, host_of(forum["address"]))
+    return base + "/" + post_id if base else ""
 
 def group_rules(forum, subjects, operations):
     """Whether an access rule grants one of the operations to one of the
@@ -12869,11 +13327,14 @@ def action_publish_set(a):
 
 def action_publish_clear(a):
     """Withdraw the community: its followers are told it is gone, its name is
-    freed and the members told."""
+    freed and the members told. Step-up gated, as core gates removing a
+    hosted account: what it published and its followers do not come back."""
     forum = publish_forum(a)
     if not forum:
         return
     acc = group_account(forum)
+    if acc and not mochi.user.session.reauthenticate(a.input("token", "")):
+        return a.error.label(400, "errors.reauthentication_required")
     if acc:
         identifier = str(acc.get("identifier", "")).lstrip("@")
         name, _, domain = identifier.partition("@")
@@ -12934,7 +13395,9 @@ def group_publish_post(forum, member, post_id, title, body, link):
         return ("", "")
     marks = mochi.db.row("select sensitive, language from posts where id=?", post_id) or {}
     page = group_object(forum, "Page", body, title=title, link=link, sensitive=marks.get("sensitive", 0), language=marks.get("language", ""))
-    page["url"] = group_page(forum, host_of(forum["address"])) + "/" + post_id
+    address = group_post_page(forum, post_id)
+    if address:
+        page["url"] = address
     # The post's own id, so the group keys the record to the item when the
     # record arrives before the event (as feeds names a comment), and the
     # member's, so the account's own signature says whose it is (group_claim).
@@ -13194,12 +13657,12 @@ def member_digest(member, id):
 
 def group_names(object, kind, id, member):
     """Whether a member's record names the item id of kind as its own, and
-    names member as the one whose it is (member_digest): a record from a
-    server that names no member (mochi:member) is taken on the item alone."""
+    names member as the one whose it is (member_digest). A record that names
+    no member (mochi:member), as a joined account's post into a community
+    carries, names no one to hand the item to."""
     if str(object.get("mochi:" + kind, "") or "") != id:
         return False
-    named = object.get("mochi:member")
-    return named == None or named == member_digest(member, id)
+    return object.get("mochi:member") == member_digest(member, id)
 
 def group_claim(forum, kind, id, sender, address, remote):
     """What a member's submit of item id may hold of the record it says their
@@ -13663,7 +14126,9 @@ def function_activitypub_object(context, account, id):
         page = group_object(forum, "Page", post["body"], title=post["title"], link=post.get("url", ""), sensitive=post.get("sensitive", 0), language=post.get("language", ""))
         page["mochi:post"] = post["id"]
         if not is_joined(forum):
-            page["url"] = group_page(forum, host_of(forum["address"])) + "/" + post["id"]
+            address = group_post_page(forum, post["id"])
+            if address:
+                page["url"] = address
             page["mochi:member"] = member_digest(post["member"], post["id"])
         return page
     comment = mochi.db.row("select * from comments where remote=? and claim=''", id)
@@ -13699,7 +14164,6 @@ def function_activitypub_featured(context, account):
 
 JOIN_LANGUAGE = 16
 JOIN_PAGE = 50
-HISTORY_LIMIT = 30
 
 def joined_schema_create():
     """The columns of phase 21, at creation and by the migration alike: a
@@ -14641,41 +15105,3 @@ def joined_pinned(forum, remote, pinned):
         return
     mochi.db.execute("update posts set pinned=? where id=?", pinned, item["id"])
     broadcast_websocket(forum["id"], {"type": "post/pin", "forum": forum["id"], "post": item["id"], "pinned": bool(pinned)})
-
-# === A person's history, for their profile ===
-
-def history_public(forum_id, known):
-    """Whether a forum's posts may be shown on a profile: a community on
-    another network is public; a forum of ours is public by its entity; a
-    forum we subscribe to is public where the directory lists it. Answers
-    are kept in `known` across one history."""
-    if forum_id in known:
-        return known[forum_id]
-    if not mochi.text.valid(forum_id, "entity"):
-        public = True
-    else:
-        entity = mochi.entity.info(forum_id)
-        if entity:
-            public = entity.get("privacy", "public") != "private"
-        else:
-            public = mochi.directory.get(forum_id) != None
-    known[forum_id] = public
-    return public
-
-def function_history(context, person, limit=HISTORY_LIMIT):
-    """The posts and comments the person who holds this app wrote, newest
-    first, across the public forums held here, for the people app's profile:
-    each with its forum and where it is; a comment with its post's title and
-    the start of its text. Nobody else's: the profile is the person's own."""
-    if not mochi.text.valid(person, "entity") or not any([e.get("id") == person for e in mochi.entity.owned() or []]):
-        return []
-    limit = min(int(limit or HISTORY_LIMIT), 100)
-    known = {}
-    out = []
-    for row in mochi.db.rows("select p.id, p.forum, p.title, p.created, p.up, p.down, p.comments, f.name from posts p join forums f on f.id=p.forum where p.member=? and p.status='approved' order by p.created desc limit ?", person, limit * 2) or []:
-        if history_public(row["forum"], known):
-            out.append({"kind": "post", "id": row["id"], "post": row["id"], "forum": row["forum"], "forum_name": row["name"], "fingerprint": forum_fingerprint(row["forum"]), "title": row["title"], "created": row["created"], "up": row["up"], "down": row["down"], "comments": row["comments"]})
-    for row in mochi.db.rows("select c.id, c.forum, c.post, c.body, c.created, c.up, c.down, p.title, f.name from comments c join posts p on p.id=c.post and p.forum=c.forum join forums f on f.id=c.forum where c.member=? and c.status='approved' and p.status='approved' order by c.created desc limit ?", person, limit * 2) or []:
-        if history_public(row["forum"], known):
-            out.append({"kind": "comment", "id": row["id"], "post": row["post"], "forum": row["forum"], "forum_name": row["name"], "fingerprint": forum_fingerprint(row["forum"]), "title": row["title"], "body": text_cut_plain(row["body"], 300), "created": row["created"], "up": row["up"], "down": row["down"]})
-    return sorted(out, key=lambda item: -item["created"])[:limit]

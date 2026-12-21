@@ -196,6 +196,19 @@ export function ThreadDetail({
   const votePostMutation = useVotePost(forum, postId)
   const voteCommentMutation = useVoteComment(forum, postId)
   const createCommentMutation = useCreateComment(forum, postId)
+  // A draft thrown away takes its sends' ids with it: the comment box as it
+  // closes, a reply as its box closes or another comment's opens.
+  const { forget: forgetComment } = createCommentMutation
+  useEffect(() => {
+    if (!showReplyForm) forgetComment({})
+  }, [showReplyForm, forgetComment])
+  const replyDraft = useRef<string | null>(null)
+  useEffect(() => {
+    const previous = replyDraft.current
+    if (previous && previous !== replyingToComment)
+      forgetComment({ parent: previous })
+    replyDraft.current = replyingToComment
+  }, [replyingToComment, forgetComment])
   const editPostMutation = useEditPost(forum, postId)
   const deletePostMutation = useDeletePost(forum, () => {
     // Navigate back to previous forum context after deletion.
@@ -311,7 +324,7 @@ export function ThreadDetail({
   )
 
   // Rejects on failure so the box keeps its draft and attachments for Retry.
-  // mentions: the people picked in the box, by id (#2306).
+  // mentions: the people picked in the box, by id.
   const handleCommentSubmit = async (
     body: string,
     files: File[] | undefined,
@@ -620,6 +633,9 @@ export function ThreadDetail({
                         attachment,
                         mentions,
                       })
+                    }
+                    onDiscard={() =>
+                      forgetComment({ attachment: attachmentId })
                     }
                   />
                 )}

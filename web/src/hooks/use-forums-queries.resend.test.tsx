@@ -45,7 +45,8 @@ function ids(create: { mock: { calls: Array<Array<unknown>> } }) {
 
 // A create whose answer was lost has most likely been made: the same content
 // sent again goes under the same id, so the server answers with the first.
-// Once one is known made, the same content again is a new item.
+// Once one is made, or its draft thrown away, the same content again is a new
+// item.
 describe('useCreatePost resends', () => {
   const post = { forum: 'f1', title: 'A title', body: 'A body' }
 
@@ -155,9 +156,11 @@ describe('useCreateComment resends', () => {
     expect(retry).toBe(reply)
   })
 
-  // The thread shows the comment the lost answer was for, here as a reply
-  // under another: it was made, so the same words again are a new comment.
-  it('sends the same comment under a new id once the thread shows the first', async () => {
+  // The thread comes to show the comment the lost answer was for, here as a
+  // reply under another: the box still holds the draft, so its retry goes
+  // under the same id and the server answers it with the first, never a
+  // second comment.
+  it('sends a retry under the same id once the thread shows the first', async () => {
     const create = vi.mocked(forumsApi.createComment)
     create.mockImplementation(lost)
     const client = new QueryClient()
@@ -177,12 +180,43 @@ describe('useCreateComment resends', () => {
       view.result.current.mutateAsync({ body: 'Hello' }).catch(() => {})
     )
 
-    expect(ids(create)[1]).not.toBe(first)
+    expect(ids(create)[1]).toBe(first)
+  })
+
+  // A draft thrown away takes its id with it: the same words written again in
+  // a new draft are a new comment. Another box's draft keeps its own.
+  it('sends the same words under a new id once their draft is thrown away', async () => {
+    const create = vi.mocked(forumsApi.createComment)
+    create.mockImplementation(lost)
+    const view = mount(() => useCreateComment('f1', 'p1'))
+
+    await act(() =>
+      view.result.current.mutateAsync({ body: 'Hello' }).catch(() => {})
+    )
+    await act(() =>
+      view.result.current
+        .mutateAsync({ body: 'Hello', parent: 'c1' })
+        .catch(() => {})
+    )
+    act(() => view.result.current.forget({}))
+    await act(() =>
+      view.result.current.mutateAsync({ body: 'Hello' }).catch(() => {})
+    )
+    await act(() =>
+      view.result.current
+        .mutateAsync({ body: 'Hello', parent: 'c1' })
+        .catch(() => {})
+    )
+
+    const [first, reply, again, retry] = ids(create)
+    expect(again).not.toBe(first)
+    expect(retry).toBe(reply)
   })
 })
 
 // The same for a post, wherever the page shows it: a forum's list, the list
-// of every forum, or its own thread.
+// of every forum, or its own thread. The dialog still holds the draft, so its
+// retry goes under the first send's id.
 describe('useCreatePost once the page shows the post', () => {
   const post = { forum: 'f1', title: 'A title', body: 'A body' }
   const places: Array<[string, unknown[], (id: string) => unknown]> = [
@@ -204,7 +238,7 @@ describe('useCreatePost once the page shows the post', () => {
   ]
 
   it.each(places)(
-    'sends the same post under a new id once %s shows the first',
+    'sends a retry under the same id once %s shows the first',
     async (_place, key, data) => {
       const create = vi.mocked(forumsApi.createPost)
       create.mockImplementation(lost)
@@ -216,7 +250,20 @@ describe('useCreatePost once the page shows the post', () => {
       client.setQueryData(key, data(first ?? ''))
       await act(() => view.result.current.mutateAsync(post).catch(() => {}))
 
-      expect(ids(create)[1]).not.toBe(first)
+      expect(ids(create)[1]).toBe(first)
     }
   )
+
+  it('sends the same post under a new id once its dialog closes', async () => {
+    const create = vi.mocked(forumsApi.createPost)
+    create.mockImplementation(lost)
+    const view = mount(() => useCreatePost('f1'))
+
+    await act(() => view.result.current.mutateAsync(post).catch(() => {}))
+    act(() => view.result.current.forget())
+    await act(() => view.result.current.mutateAsync(post).catch(() => {}))
+
+    const [first, again] = ids(create)
+    expect(again).not.toBe(first)
+  })
 })
