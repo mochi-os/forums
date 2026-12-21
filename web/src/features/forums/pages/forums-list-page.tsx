@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react/macro'
 import {
@@ -15,7 +15,6 @@ import {
   useAuthStore,
 } from '@mochi/web'
 import { Rss } from 'lucide-react'
-import type { Forum } from '@/api/types/forums'
 import { forumServer } from '@/lib/community'
 import { forumPath } from '@/lib/forum-path'
 import { useSidebarContext } from '@/context/sidebar-context'
@@ -23,22 +22,19 @@ import {
   useForumsList,
   selectForums,
   selectPosts,
-  selectDefaultSort,
+  useForumsInfo,
   useSetDefaultSort,
 } from '@/hooks/use-forums-queries'
-import { setLastForum } from '@/hooks/use-forums-storage'
 import { OptionsMenu } from '@/components/options-menu'
-import { useForumSorts } from '@/features/forums/sorts'
+import { initialSort, useForumSorts } from '@/features/forums/sorts'
 import { ForumOverview } from '../components/forum-overview'
 
 interface ForumsListPageProps {
-  forums?: Forum[]
   loaderError?: string | null
   onRetryLoader?: () => void
 }
 
 export function ForumsListPage({
-  forums: _initialForums,
   loaderError,
   onRetryLoader,
 }: ForumsListPageProps) {
@@ -46,41 +42,34 @@ export function ForumsListPage({
   usePageTitle(t`Forums`)
   const isLoggedIn = useAuthStore((state) => state.isAuthenticated)
 
-  // Store "all forums" as the last location (authenticated users only)
-  useEffect(() => {
-    if (isLoggedIn) setLastForum(null)
-  }, [isLoggedIn])
-
   const { openForumDialog } = useSidebarContext()
 
   const navigate = useNavigate()
 
-  // The user's session override. Initially null so we adopt the server's
-  // saved default once it loads.
+  // The user's choice this session, else the saved default the layout's
+  // information query holds: derived before the list is asked for, so it is
+  // asked for once, in that order, as the forum page asks for its posts.
   const [userSort, setUserSort] = useState<SortType | null>(null)
+  const { data: forumsInfo, isLoading: isLoadingInfo } = useForumsInfo()
+  const sort = initialSort(
+    userSort,
+    forumsInfo?.data?.settings?.sort,
+    isLoggedIn
+  )
 
   // Queries
   const {
     data: forumsData,
-    isLoading,
+    isLoading: isLoadingList,
     error: forumsError,
     refetch: refetchForums,
-  } = useForumsList(userSort ?? undefined)
+  } = useForumsList(sort, !isLoadingInfo)
+  const isLoading = isLoadingInfo || isLoadingList
   const forums = useMemo(() => selectForums(forumsData), [forumsData])
   const allPosts = useMemo(() => selectPosts(forumsData), [forumsData])
   const hasAi = !!forumsData?.data?.hasAi
-  const defaultSort = selectDefaultSort(forumsData)
   const setDefaultSortMutation = useSetDefaultSort()
 
-  // Adopt the server's saved default once it arrives, unless the user has
-  // already overridden it this session.
-  useEffect(() => {
-    if (userSort === null && defaultSort && isLoggedIn) {
-      setUserSort(defaultSort as SortType)
-    }
-  }, [defaultSort, userSort, isLoggedIn])
-
-  const sort: SortType = userSort ?? 'new'
   const setSort = (value: SortType) => {
     setUserSort(value)
     setDefaultSortMutation.mutate(value)

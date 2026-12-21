@@ -117,15 +117,16 @@ export interface GetModerationQueueResponse {
 export interface GetModerationLogParams {
   forum: string
   limit?: number
-  before?: number
+  // The page before's `next`: where this page starts.
+  before?: string
 }
 
 export interface GetModerationLogResponse {
   data: {
-    forum: Forum
     entries: ModerationLogEntry[]
-    hasMore: boolean
-    nextCursor: number | null
+    // Whether older entries follow, and the cursor that asks for them.
+    more: boolean
+    next?: string
   }
 }
 

@@ -57,9 +57,25 @@ msgstr "(דו)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[נישט געשטעלט]"
+
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} בלאָקירונג} other {{blocks} בלאָקירונגען}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} קהילה} other {{communities} קהילות}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} אויפֿגעהיטענער אַרײַנשרײַב} other {{saved} אויפֿגעהיטענע אַרײַנשרײַבן}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -76,7 +92,7 @@ msgstr "{0, plural, one {# נײַער אַרײַנשרײַב} other {# נײַע 
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, one {# רעזולטאַט} other {# רעזולטאַטן}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedPosts.size + selectedComments.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -123,15 +139,19 @@ msgstr "{count, plural, one {#וואָך} other {#וואָך}}"
 msgid "{day}, {from} to {to}"
 msgstr "{day}, {from} ביז {to}"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "{entityLabel} נאָמען"
-
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{from} to {to}"
 msgstr "{from} ביז {to}"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "{label}: <0>{before}</0> → <1>{value}</1>"
+msgstr "{label}: <0>{before}</0> ← <1>{value}</1>"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "{label}: <0>{value}</0>"
+msgstr "{label}: <0>{value}</0>"
 
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "{n, plural, one {Approved # item} other {Approved # items}}"
@@ -365,6 +385,7 @@ msgstr "אַדרעס"
 
 #: ../../../lib/web/src/components/ui/sort-selector.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
 msgid "AI"
 msgstr "AI"
 
@@ -385,7 +406,6 @@ msgstr "אַלע קאָמענטאַרן"
 msgid "All day"
 msgstr "אַ גאַנצן טאָג"
 
-#: src/components/layout/data/sidebar-data.ts
 #: src/components/layout/forums-layout.tsx
 msgid "All forums"
 msgstr "אַלע פֿאָרומען"
@@ -398,10 +418,6 @@ msgstr "אַלע פּאָסטן און קאָמענטאַרן זענען איב�
 msgid "All replies"
 msgstr "אַלע ענטפֿערס"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "דערלויב יעדן צו זוכן {entityLabel}"
-
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Allow anyone to search for forum"
 msgstr "דערלויבן עמעצן צו זוכן פֿאַר פֿאָרום"
@@ -413,6 +429,11 @@ msgstr "דערלויבן סאָרטירן לויט"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Also posted in"
 msgstr "אויך אַרויסגעשטעלט אין"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "בורשטין"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -596,11 +617,15 @@ msgstr "באַנער באַנײַט"
 msgid "Binary file not shown"
 msgstr "בינארע טעקע ווערט נישט געוויזן"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "שוואַרץ"
+
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Block"
 msgstr "בלאָקירן"
 
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "בלאָקיר {name}"
@@ -618,6 +643,10 @@ msgstr "בלאָקירן דעם מחבר"
 msgid "Block community"
 msgstr "בלאָקירן די קהילה"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "בלאָקיר מיטגליד"
+
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Block server"
@@ -628,6 +657,7 @@ msgstr "בלאָקירן דעם סערווער"
 msgid "Blocked"
 msgstr "בלאָקירט"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocked by"
@@ -638,9 +668,15 @@ msgstr "געבלאָקירט פֿון"
 msgid "Blocked navigation to untrusted link"
 msgstr "געבלאָקירט נאַוויגאַציע צו אומגעטרויטן לינק"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "בלאָקירט"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "בלוי"
 
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
@@ -659,12 +695,12 @@ msgstr "ראַנד פֿאַרב"
 msgid "Browser notifications"
 msgstr "בראָוזער נאָטיפֿיקאַציעס"
 
-#. placeholder {0}: report.author_name ?? t`Unknown`
+#. placeholder {0}: report.author_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "by {0}"
 msgstr "פֿון {0}"
 
-#. placeholder {0}: restriction.moderator_name ?? restriction.moderator
+#. placeholder {0}: restriction.moderator_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "By {0}"
 msgstr "פֿון {0}"
@@ -742,6 +778,10 @@ msgstr "געענדערט"
 msgid "Changed {field}"
 msgstr "געענדערט {field}"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Changed class"
+msgstr "קלאַס געביטן"
+
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 msgid "Changed occurrence"
@@ -776,9 +816,15 @@ msgstr "קלײַבט אַ צײַט"
 msgid "Choose language"
 msgstr "קלײַבט שפּראַך"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "קלאַס"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -787,7 +833,6 @@ msgstr "קלײַבט שפּראַך"
 msgid "Clear"
 msgstr "רייניקן"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: src/features/forums/pages/saved-page.tsx
 #: src/features/forums/pages/saved-page.tsx
 msgid "Clear all"
@@ -816,13 +861,9 @@ msgstr "פֿאַרמאַכן"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "פֿאַרמאַכן נאַוויגאַציע"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "פֿאַרמאַכן פּאַנעל"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -961,6 +1002,10 @@ msgstr "קאָנפֿיגורירן זעהן אײַנשטעלונגען"
 msgid "Confirm"
 msgstr "באַשטעטיקן"
 
+#: src/lib/use-step-up.tsx
+msgid "Confirm it's you"
+msgstr "באַשטעטיק אַז דאָס זײַט איר"
+
 #: ../../../lib/web/src/lib/chat-ui.ts
 msgid "Connected"
 msgstr "פֿאַרבונדן"
@@ -991,10 +1036,6 @@ msgstr "אינהאַלט נישט געפֿונען."
 msgid "Content not modified"
 msgstr "אינהאַלט נישט מאָדיפֿיצירט"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "קאָנטעקסטועלע אינפֿאָרמאַציע און פּרטים."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "ממשיך"
@@ -1021,6 +1062,7 @@ msgid "Copied"
 msgstr "קאָפּירט"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copied to clipboard"
 msgstr "קאָפּירט צו קליפּברעט"
@@ -1035,6 +1077,10 @@ msgstr "קאָפּירט צו קליפּברעט"
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copy"
 msgstr "קאָפּירן"
+
+#: src/lib/share-labels.ts
+msgid "Copy link"
+msgstr "קאָפּירן לינק"
 
 #: src/features/forums/components/lemmy-accounts.tsx
 msgid "Could not add the communities"
@@ -1093,10 +1139,6 @@ msgstr "מע האָט נישט געקענט באַשטעטיקן מיט יענע
 msgid "Create"
 msgstr "באַשאַפֿן"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "שאַף {entityLabel}"
-
 #: src/features/forums/components/forum-overview.tsx
 msgid "Create a new forum"
 msgstr "באַשאַפֿן אַ נײַעם פֿאָרום"
@@ -1106,6 +1148,7 @@ msgid "Create a new post"
 msgstr "באַשאַפֿן אַ נײַעם פּאָסט"
 
 #: src/components/layout/forums-layout.tsx
+#: src/features/forums/components/create-forum-dialog.tsx
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Create forum"
 msgstr "באַשאַפֿן פֿאָרום"
@@ -1128,14 +1171,15 @@ msgstr "באַשאַפֿן {field}"
 msgid "Creating forum..."
 msgstr "באַשאַפֿן פֿאָרום..."
 
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "איצטיקער אָרט"
-
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "אָנגעפּאַסט"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "ציאַן"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1274,10 +1318,6 @@ msgstr "באַשרײַבונג"
 msgid "Details (required)"
 msgstr "פּרטים (פֿאָדערן)"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "פּרטים פּאַנעל"
-
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1325,6 +1365,11 @@ msgstr "אָפּוואַרפֿן"
 msgid "Dismiss banner"
 msgstr "אַראָפּזאָגן באַנער"
 
+#: src/routes/_authenticated/$forum_.moderation.tsx
+msgctxt "report outcome"
+msgid "Dismissed"
+msgstr "אַראָפּגעזאָגט"
+
 #: ../../../lib/web/src/components/ui/sidebar.tsx
 msgid "Displays the mobile sidebar."
 msgstr "ווײַזט די מאָבילע סײַדבאַר."
@@ -1353,6 +1398,11 @@ msgstr "אַראָפּלאָדן"
 msgid "Download failed"
 msgstr "אַראָפּלאָדן דורכגעפֿאַלן"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "געטאָפּלט פֿון"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
 msgstr "טאָפּלען"
@@ -1486,6 +1536,7 @@ msgid "Failed to clear saved posts"
 msgstr "ניט געלונגען צו רייניקן די געהיטענע אַרײַנשרײַבן"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
 msgid "Failed to copy"
@@ -1495,8 +1546,13 @@ msgstr "ניט געלונגען צו קאָפּירן"
 msgid "Failed to create forum"
 msgstr "ניט געקענט באַשאַפֿן פֿאָרום"
 
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "ניט געלונגען צו שאַפֿן פּונקט"
+
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
-#: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "ניט געלונגען צו שאַפֿן לינק"
 
@@ -1528,10 +1584,6 @@ msgstr "ניט געלונגען צו באַקומען RSS־טאָקען"
 msgid "Failed to load"
 msgstr "ניט געלונגען צו לאָדן"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load access rules"
-msgstr "ניט געלונגען צו לאָדן צוטריט־כּללים"
-
 #: ../../../lib/web/src/components/banner-section.tsx
 msgid "Failed to load banner"
 msgstr "נישט געקאָנט לאָדן דעם באַנער"
@@ -1541,17 +1593,11 @@ msgstr "נישט געקאָנט לאָדן דעם באַנער"
 msgid "Failed to load forum"
 msgstr "ניט געלונגען צו לאָדן פֿאָרום"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load forum settings"
-msgstr "ניט געלונגען צו לאָדן פֿאָרום־הגדרות"
-
+#: src/components/layout/forums-layout.tsx
+#: src/components/layout/forums-layout.tsx
 #: src/routes/_authenticated/index.tsx
 msgid "Failed to load forums"
 msgstr "ניט געלונגען צו לאָדן פֿאָרומס"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load groups"
-msgstr "ניט געלונגען צו לאָדן גרופּעס"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "Failed to load history"
@@ -1567,22 +1613,6 @@ msgstr "נישט געקאָנט לאָדן דאָס בילד"
 msgid "Failed to load item"
 msgstr "ניט געלונגען צו לאָדן פּונקט"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load members"
-msgstr "ניט געלונגען צו לאָדן מיטגלידער"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation log"
-msgstr "ניט געלונגען צו לאָדן מאָדעראַציע־לאָג"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation queue"
-msgstr "ניט געלונגען צו לאָדן מאָדעראַציע־ריי"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load moderation settings"
-msgstr "ניט געלונגען צו לאָדן מאָדעראַציע־הגדרות"
-
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "Failed to load notification categories"
 msgstr "ניט געלונגען צו לאָדן מעלדונג קאַטעגאָריעס"
@@ -1595,14 +1625,6 @@ msgstr "ניט געלונגען צו לאָדן פּראָמפּטן"
 #: src/features/forums/components/recommended-forums.tsx
 msgid "Failed to load recommended forums"
 msgstr "ניט געלונגען צו לאָדן רעקאָמענדירטע פֿאָרומס"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load reports"
-msgstr "ניט געלונגען צו לאָדן באַריכטן"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load restrictions"
-msgstr "ניט געלונגען צו לאָדן באַגרענעצונגען"
 
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Failed to load video"
@@ -1677,10 +1699,6 @@ msgstr "ניט געלונגען אויפֿצוהיטן פּראָמפּט"
 #: src/features/forums/components/inline-forum-search.tsx
 msgid "Failed to search forums"
 msgstr "ניט געלונגען צו זוכן פֿאָרומס"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to search users"
-msgstr "ניט געלונגען צו זוכן באַניצערס"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Failed to set access level"
@@ -1765,10 +1783,6 @@ msgstr "פלאַך"
 msgid "Follow thread"
 msgstr "פֿאָלג נאָך דעם פֿאָדעם"
 
-#: src/features/forums/components/create-forum-dialog.tsx
-msgid "forum"
-msgstr "פֿאָרום"
-
 #: src/features/forums/components/forum-gone.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -1788,10 +1802,6 @@ msgstr "פֿאָרום אויסגעמעקט"
 #: src/hooks/use-forum-websocket.ts
 msgid "Forum is no longer available"
 msgstr "פֿאָרום איז מער נישט פֿאַראַן"
-
-#: src/components/options-menu.tsx
-msgid "Forum link"
-msgstr "פֿאָרום לינק"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Forum name is required"
@@ -1850,6 +1860,11 @@ msgstr "פֿון טעמע"
 msgid "Go back"
 msgstr "צוריק"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "גרין"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "גרופּע"
@@ -1873,6 +1888,10 @@ msgstr "באַלעסטיקונג"
 msgid "Hate speech"
 msgstr "האַס־רעדע"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "העקס־קאָד"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "היסטאָריע"
@@ -1889,6 +1908,8 @@ msgid "Hot"
 msgstr "הייס"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "ID"
 
@@ -1909,19 +1930,13 @@ msgstr "אימפּעריאַל"
 msgid "Import settings"
 msgstr "אימפּאָרטירן אײַנשטעלונגען"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "אימפּאָרטירט {0} קהילות, {1} בלאָקירונגען און {2} אויפֿגעהיטענע אַרײַנשרײַבן"
+msgid "Imported {imported}"
+msgstr "אימפּאָרטירט {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "ביז איצט אימפּאָרטירט {0} קהילות, {1} בלאָקירונגען און {2} אויפֿגעהיטענע אַרײַנשרײַבן; די רעשט קומט נאָך"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "ביז איצט אימפּאָרטירט {imported}; די רעשט קומט נאָך"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"
@@ -1998,6 +2013,10 @@ msgstr "גרויס"
 msgid "Layout"
 msgstr "אויסשטעל"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "נאָר אותיות, נומערן, מקפֿן און אונטערשטריכן"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "בלויז אותיות, ציפֿערן, ליידיקע ערטער, בינדשטריכן און שראָגשטריכן"
@@ -2006,13 +2025,15 @@ msgstr "בלויז אותיות, ציפֿערן, ליידיקע ערטער, בי
 msgid "Light"
 msgstr "ליכטיק"
 
-#: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/edit-post-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Link"
 msgstr "לינק"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "לינקס"
@@ -2110,6 +2131,7 @@ msgid "Members"
 msgstr "מיטגלידער"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "מעניו"
 
@@ -2165,6 +2187,11 @@ msgstr "מאָנטיק"
 msgid "Month"
 msgstr "חודש"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "מער האַנדלונגען"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -2176,13 +2203,14 @@ msgctxt "sort order"
 msgid "Most comments"
 msgstr "מערסטע קאָמענטאַרן"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "באַוועגן צו"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
 msgstr "אַריבערגעפֿירט"
-
-#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-msgid "Moved {field}"
-msgstr "אַריבערגעפֿירט {field}"
 
 #. placeholder {0}: dayName(dragging.day)
 #. placeholder {0}: dayName(opening(current, format.zonedDay))
@@ -2220,6 +2248,7 @@ msgstr "פֿאַרשטילט"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Name"
 msgstr "נאָמען"
@@ -2264,7 +2293,6 @@ msgstr "נײַ שפּיל"
 
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
-#: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
 msgid "New post"
 msgstr "נײַער פּאָסט"
@@ -2293,6 +2321,10 @@ msgstr "קומענדיקער חודש"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Next year"
 msgstr "קומענדיקער יאָר"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "No"
+msgstr "ניין"
 
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 msgid "No {parentClassNames} to add to"
@@ -2385,10 +2417,6 @@ msgstr "קיין באַגרענעצונגען"
 msgid "No results found"
 msgstr "קײן רעזולטאַטן נישט געפֿונען"
 
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "No results found."
-msgstr "קיין רעזולטאַטן ניט געפֿונען."
-
 #: ../../../lib/web/src/components/timezone-select.tsx
 msgid "No time zone found."
 msgstr "קיין צײַט זאָנע ניט געפֿונען."
@@ -2417,6 +2445,7 @@ msgstr "קיין קוקן"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2496,10 +2525,6 @@ msgctxt "sort order"
 msgid "Old"
 msgstr "עלטסטע"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "אָן"
-
 #. placeholder {0}: comment.attachment_name
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "On image: {0}"
@@ -2526,7 +2551,6 @@ msgstr "עפֿענען אַקציעס"
 msgid "Open menu"
 msgstr "עפֿן מעניו"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "עפֿן נאַוויגאַציע"
@@ -2557,6 +2581,11 @@ msgstr "אָפּציע נאָמען"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "אָפּציעס"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "מאַראַנץ"
 
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 #: src/features/forums/components/report-dialog.tsx
@@ -2630,6 +2659,11 @@ msgstr "בילדער און ווידעאָס"
 msgid "Pin"
 msgstr "פֿעסטמאַכן"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "ראָזע"
+
 #: src/features/forums/components/thread/thread-content.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Pinned"
@@ -2699,6 +2733,10 @@ msgstr "פּאָסט אַראָפּגענומען"
 msgid "Post restored"
 msgstr "פּאָסט אויפֿגעשטעלט"
 
+#: src/lib/share-labels.ts
+msgid "Post to a feed"
+msgstr "פּובליקירן אין אַ פֿיד"
+
 #: src/hooks/use-forums-queries.ts
 msgid "Post unlocked"
 msgstr "פּאָסט אויפֿגעשלאָסן"
@@ -2762,6 +2800,10 @@ msgid "Processing…"
 msgstr "פּראָצעסירונג…"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "פּראָמפּט צוריקגעזעצט צו פֿאַרשטעלונג"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
 msgstr "פּראָמפּט אויפֿגעהיט"
 
@@ -2805,10 +2847,9 @@ msgstr "רעגיסטרירט איבער אײַערע פּאַסקייס אויף
 msgid "Reason:"
 msgstr "סיבה:"
 
-#. placeholder {0}: entry.reason
 #: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Reason: {0}"
-msgstr "סיבה: {0}"
+msgid "Reason: {reason}"
+msgstr "סיבה: {reason}"
 
 #: ../../../lib/web/src/components/search-entity-page.tsx
 msgid "Recommended"
@@ -2830,6 +2871,11 @@ msgstr "די רעקאָרדירונג איז דורכגעפֿאַלן. ביטע 
 msgid "Recording produced no audio"
 msgstr "די רעקאָרדירונג האָט קיין קלאַנג נישט"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "רויט"
+
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
 msgstr "רעדירעקטירן צו לאָגן."
@@ -2848,6 +2894,7 @@ msgstr "אָפּוואַרפֿן"
 msgid "Rejected"
 msgstr "אָפּגעזאָגט"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Relates"
 msgstr "פֿאַרבונדן"
@@ -2875,6 +2922,7 @@ msgstr "דערמאָנונג"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
@@ -2887,14 +2935,7 @@ msgstr "דערמאָנונג"
 msgid "Remove"
 msgstr "אַראָפּנעמען"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "אַראָפּנעמען {0} פֿילטער"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2942,6 +2983,10 @@ msgstr "אַראָפּנעמען עלעמענט"
 msgid "Remove link"
 msgstr "אַראָפּנעמען לינק"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "אַראָפּנעמען מיטגליד"
+
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Remove post"
 msgstr "אַראָפּנעמען פּאָסט"
@@ -2953,6 +2998,7 @@ msgstr "אַראָפּנעמען דעם פֿאָרום פֿון אײַער זײ�
 #: src/features/forums/components/post-card.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Removed"
 msgstr "אַראָפּגענומען"
@@ -3001,6 +3047,7 @@ msgstr "ענטפֿערס צו אײַך"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -3009,7 +3056,6 @@ msgid "Reply"
 msgstr "ענטפֿער"
 
 #. placeholder {0}: comment.name
-#. placeholder {0}: comment.name || comment.author
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 msgid "Reply to {0}"
@@ -3037,7 +3083,7 @@ msgstr "באַריכט אויפֿגעלייזט"
 msgid "Report submitted"
 msgstr "באַריכט אײַנגעגעבן"
 
-#. placeholder {0}: report.reporter_name ?? report.reporter
+#. placeholder {0}: report.reporter_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Reported by {0}"
 msgstr "באַריכטעט פֿון {0}"
@@ -3077,6 +3123,10 @@ msgstr "רעזיגנירן"
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 msgid "Resign game?"
 msgstr "רעזיגנירן שפּיל?"
+
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr "ענדערן די גרייס פֿון זײַטנשטאַנג"
 
 #: src/routes/_authenticated/$forum_.moderation.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
@@ -3142,12 +3192,9 @@ msgid "RSS access revoked"
 msgstr "RSS צוטריט צוריקגענומען"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "RSS פֿיד"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "RSS URL קאָפּירט צו קלעמברעט"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Saturday"
@@ -3204,18 +3251,20 @@ msgstr "צאָל פּראָמפּט"
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/search-entity-page.tsx
-#: ../../../lib/web/src/components/search.tsx
 msgid "Search"
 msgstr "זוך"
 
 #: src/routes/_authenticated/find.tsx
 msgid "Search by name, ID, fingerprint, or URL"
 msgstr "זוך לויט נאָמען, ID, פֿינגערפּרינט, אָדער URL"
+
+#: src/routes/_authenticated/find.tsx
+msgid "Search by name, ID, fingerprint, URL, or {example}"
+msgstr "זוך לויט נאָמען, ID, פֿינגערפּרינט, URL, אָדער {example}"
 
 #: ../../../lib/web/src/components/ui/command.tsx
 msgid "Search for a command to run..."
@@ -3321,6 +3370,10 @@ msgstr "שיקן ווידער"
 msgid "Send email"
 msgstr "שיק בליצפּאָסט"
 
+#: src/lib/share-labels.ts
+msgid "Send in a chat"
+msgstr "שיקן אין אַ שמועס"
+
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Send message"
@@ -3357,6 +3410,10 @@ msgstr "די סעסיע איז אויסגעגאַנגען. ביטע לאָגט �
 msgid "Set origin and destination"
 msgstr "שטעל אָנהייב און ציל"
 
+#: src/features/forums/components/join-community.tsx
+msgid "Set up"
+msgstr "שטעל אויף"
+
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/options-menu.tsx
@@ -3373,6 +3430,7 @@ msgstr "בסוד פֿאַרבאָטן"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Share"
 msgstr "טיילן"
 
@@ -3421,6 +3479,11 @@ msgstr "ארויסמעלדן זיך..."
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Single line of text only"
 msgstr "בלויז איין שורה טעקסט"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "שיפֿער־גרוי"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
@@ -3546,6 +3609,11 @@ msgstr "טאַגן"
 #: src/features/forums/pages/saved-page.tsx
 msgid "Tap the bookmark on any post to save it here for later."
 msgstr "טאַפּ דעם לייענצייכן אויף וועלכן עס איז אַרײַנשרײַב צו היטן עס דאָ אויף שפּעטער."
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr "בלוי־גרין"
 
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
@@ -3708,13 +3776,6 @@ msgstr "צו"
 msgid "Toggle section"
 msgstr "עפֿן/פֿאַרמאַך אָפּטייל"
 
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "טאָגלען זייט באַר"
-
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
 msgstr "ביט בליק־אָפּציעס"
@@ -3728,8 +3789,13 @@ msgid "Too many requests"
 msgstr "צו פֿיל בקשות"
 
 #: ../../../lib/web/src/components/ui/sort-selector.tsx
+msgctxt "sort order"
 msgid "Top"
 msgstr "בעסטע"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Top level"
+msgstr "אויבער־ניוואָ"
 
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Travelling"
@@ -3752,10 +3818,6 @@ msgstr "דינסטיק"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Type"
 msgstr "טיפּ"
-
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "Type a command or search"
-msgstr "טיפּט אַ באַפֿעל אָדער זוכט"
 
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Type a message"
@@ -3797,14 +3859,30 @@ msgid "United States"
 msgstr "פֿאַראייניקטע שטאַטן"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
 #: src/features/forums/components/forum-overview.tsx
 #: src/features/forums/pages/forums-list-page.tsx
+msgid "Unknown"
+msgstr "אומבאַקאַנט"
+
 #: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+msgctxt "person"
 msgid "Unknown"
 msgstr "אומבאַקאַנט"
 
@@ -3946,6 +4024,11 @@ msgstr "זען דאָס בילד וועגן וועלכן דער קאָמענטא
 msgid "Violence"
 msgstr "גוואַלד"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr "פֿיאָלעט"
+
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Voice recording is not supported in this browser"
 msgstr "קול רעקאָרדירונג ווערט נישט געשטיצט אין דעם בלעטערער"
@@ -3960,7 +4043,6 @@ msgid "Watch"
 msgstr "נאָכקוק"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "נאָכגעקוקט"
 
@@ -3977,6 +4059,11 @@ msgstr "מיר האָבן געשיקט אַ באַשטעטיקונג־קאָד �
 msgid "Wednesday"
 msgstr "מיטוואָך"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "ווײַס"
+
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Window duration"
 msgstr "פֿענצטער־דויערונג"
@@ -3988,6 +4075,10 @@ msgstr "צוריקציִען"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
 msgstr "יאָר"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Yes"
+msgstr "יאָ"
 
 #: src/features/forums/components/inline-forum-search.tsx
 #: src/features/forums/components/join-community.tsx

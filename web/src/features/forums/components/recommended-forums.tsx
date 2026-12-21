@@ -17,13 +17,9 @@ import { forumsKeys } from '@/hooks/use-forums-queries'
 
 interface RecommendedForumsProps {
   subscribedIds: Set<string>
-  onSubscribe?: () => void
 }
 
-export function RecommendedForums({
-  subscribedIds,
-  onSubscribe,
-}: RecommendedForumsProps) {
+export function RecommendedForums({ subscribedIds }: RecommendedForumsProps) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
 
@@ -55,7 +51,6 @@ export function RecommendedForums({
       toast.success(t`Subscribed to ${forum.name}`)
     }
     void queryClient.invalidateQueries({ queryKey: forumsKeys.all })
-    onSubscribe?.()
   }
 
   return (

@@ -57,9 +57,25 @@ msgstr "(sinä)"
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-board-container.tsx
+#: ../../../lib/web/src/components/entity/entity-board-container.tsx
 #: ../../../lib/web/src/components/entity/entity-tree-view.tsx
 msgid "[not set]"
 msgstr "[ei asetettu]"
+
+#. placeholder {0}: answer.blocks
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{blocks} block} other {{blocks} blocks}}"
+msgstr "{0, plural, one {{blocks} estetty palvelin} other {{blocks} estettyä palvelinta}}"
+
+#. placeholder {0}: answer.communities
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{communities} community} other {{communities} communities}}"
+msgstr "{0, plural, one {{communities} yhteisö} other {{communities} yhteisöä}}"
+
+#. placeholder {0}: answer.saved
+#: src/features/forums/components/lemmy-accounts.tsx
+msgid "{0, plural, one {{saved} saved post} other {{saved} saved posts}}"
+msgstr "{0, plural, one {{saved} tallennettu julkaisu} other {{saved} tallennettua julkaisua}}"
 
 #. placeholder {0}: files.length
 #: ../../../lib/web/src/components/diff-viewer.tsx
@@ -76,7 +92,7 @@ msgstr "{0, plural, one {# uusi julkaisu} other {# uutta julkaisua}}"
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, one {# tulos} other {# tulosta}}"
 
-#. placeholder {0}: displayInfo.count
+#. placeholder {0}: displayInfo.rest
 #. placeholder {0}: selectedIds.length
 #. placeholder {0}: selectedPosts.size + selectedComments.size
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -123,15 +139,19 @@ msgstr "{count, plural, one {#vk} other {#vk}}"
 msgid "{day}, {from} to {to}"
 msgstr "{day}, {from}–{to}"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "{entityLabel} name"
-msgstr "{entityLabel}: nimi"
-
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 #: ../../../lib/web/src/components/calendar/tooltip.ts
 msgid "{from} to {to}"
 msgstr "{from}–{to}"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "{label}: <0>{before}</0> → <1>{value}</1>"
+msgstr "{label}: <0>{before}</0> → <1>{value}</1>"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "{label}: <0>{value}</0>"
+msgstr "{label}: <0>{value}</0>"
 
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "{n, plural, one {Approved # item} other {Approved # items}}"
@@ -365,6 +385,7 @@ msgstr "Osoite"
 
 #: ../../../lib/web/src/components/ui/sort-selector.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
 msgid "AI"
 msgstr "Tekoäly"
 
@@ -385,7 +406,6 @@ msgstr "Kaikki kommentit"
 msgid "All day"
 msgstr "Koko päivä"
 
-#: src/components/layout/data/sidebar-data.ts
 #: src/components/layout/forums-layout.tsx
 msgid "All forums"
 msgstr "Kaikki foorumit"
@@ -398,10 +418,6 @@ msgstr "Kaikki julkaisut ja kommentit on käsitelty"
 msgid "All replies"
 msgstr "Kaikki vastaukset"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Allow anyone to search for {entityLabel}"
-msgstr "Salli kaikkien etsiä {entityLabel}"
-
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Allow anyone to search for forum"
 msgstr "Salli kenen tahansa hakea foorumia"
@@ -413,6 +429,11 @@ msgstr "Salli järjestäminen"
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Also posted in"
 msgstr "Julkaistu myös"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Amber"
+msgstr "Meripihka"
 
 #: ../../../lib/web/src/lib/api-response-interceptors.ts
 msgid "An error occurred"
@@ -596,11 +617,15 @@ msgstr "Banneri päivitetty"
 msgid "Binary file not shown"
 msgstr "Binääritiedostoa ei näytetä"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Black"
+msgstr "Musta"
+
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Block"
 msgstr "Estä"
 
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 msgid "Block {name}"
 msgstr "Estä {name}"
@@ -618,6 +643,10 @@ msgstr "Estä kirjoittaja"
 msgid "Block community"
 msgstr "Estä yhteisö"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Block member"
+msgstr "Estä jäsen"
+
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Block server"
@@ -628,6 +657,7 @@ msgstr "Estä palvelin"
 msgid "Blocked"
 msgstr "Estetty"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocked by"
@@ -638,9 +668,15 @@ msgstr "Estää"
 msgid "Blocked navigation to untrusted link"
 msgstr "Estetty siirtyminen epäluotettavaan linkkiin"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Blocks"
 msgstr "Estää"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Blue"
+msgstr "Sininen"
 
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "Board"
@@ -659,12 +695,12 @@ msgstr "Reunan väri"
 msgid "Browser notifications"
 msgstr "Selaimen ilmoitukset"
 
-#. placeholder {0}: report.author_name ?? t`Unknown`
+#. placeholder {0}: report.author_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "by {0}"
 msgstr "kirjoittaja: {0}"
 
-#. placeholder {0}: restriction.moderator_name ?? restriction.moderator
+#. placeholder {0}: restriction.moderator_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "By {0}"
 msgstr "Tekijä: {0}"
@@ -742,6 +778,10 @@ msgstr "Muutettu"
 msgid "Changed {field}"
 msgstr "{field} muutettu"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Changed class"
+msgstr "Luokka vaihdettu"
+
 #: ../../../lib/web/src/components/calendar/month-grid.tsx
 #: ../../../lib/web/src/components/calendar/time-grid.tsx
 msgid "Changed occurrence"
@@ -776,9 +816,15 @@ msgstr "Valitse kellonaika"
 msgid "Choose language"
 msgstr "Valitse kieli"
 
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+msgid "Class"
+msgstr "Luokka"
+
 #: ../../../lib/web/src/components/banner-section.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
+#: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
 #: ../../../lib/web/src/components/travelling-picker.tsx
@@ -787,7 +833,6 @@ msgstr "Valitse kieli"
 msgid "Clear"
 msgstr "Tyhjennä"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: src/features/forums/pages/saved-page.tsx
 #: src/features/forums/pages/saved-page.tsx
 msgid "Clear all"
@@ -816,13 +861,9 @@ msgstr "Sulje"
 
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
 #: ../../../lib/web/src/components/layout/app-sidebar.tsx
+#: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Close navigation"
 msgstr "Sulje navigointi"
-
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Close panel"
-msgstr "Sulje paneeli"
 
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Close panel / cancel"
@@ -961,6 +1002,10 @@ msgstr "Määritä näkymän asetukset"
 msgid "Confirm"
 msgstr "Vahvista"
 
+#: src/lib/use-step-up.tsx
+msgid "Confirm it's you"
+msgstr "Vahvista henkilöllisyytesi"
+
 #: ../../../lib/web/src/lib/chat-ui.ts
 msgid "Connected"
 msgstr "Yhdistetty"
@@ -991,10 +1036,6 @@ msgstr "Sisältöä ei löytynyt."
 msgid "Content not modified"
 msgstr "Sisältöä ei muokattu"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Contextual information and details."
-msgstr "Asiayhteyteen liittyvät tiedot ja yksityiskohdat."
-
 #: ../../../lib/web/src/components/responsive-confirm-dialog.tsx
 msgid "Continue"
 msgstr "Jatka"
@@ -1021,6 +1062,7 @@ msgid "Copied"
 msgstr "Kopioitu"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copied to clipboard"
 msgstr "Kopioitu leikepöydälle"
@@ -1035,6 +1077,10 @@ msgstr "Kopioitu leikepöydälle"
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 msgid "Copy"
 msgstr "Kopioi"
+
+#: src/lib/share-labels.ts
+msgid "Copy link"
+msgstr "Kopioi linkki"
 
 #: src/features/forums/components/lemmy-accounts.tsx
 msgid "Could not add the communities"
@@ -1093,10 +1139,6 @@ msgstr "Vahvistaminen tällä tilillä ei onnistunut. Yritä uudelleen."
 msgid "Create"
 msgstr "Luo"
 
-#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
-msgid "Create {entityLabel}"
-msgstr "Luo {entityLabel}"
-
 #: src/features/forums/components/forum-overview.tsx
 msgid "Create a new forum"
 msgstr "Luo uusi foorumi"
@@ -1106,6 +1148,7 @@ msgid "Create a new post"
 msgstr "Luo uusi julkaisu"
 
 #: src/components/layout/forums-layout.tsx
+#: src/features/forums/components/create-forum-dialog.tsx
 #: src/features/forums/components/create-forum-dialog.tsx
 msgid "Create forum"
 msgstr "Luo foorumi"
@@ -1128,14 +1171,15 @@ msgstr "{field} luotu"
 msgid "Creating forum..."
 msgstr "Luodaan foorumia..."
 
-#: ../../../lib/web/src/components/map-view.tsx
-msgid "Current location"
-msgstr "Nykyinen sijainti"
-
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
 #: ../../../lib/web/src/components/colour-picker.tsx
 msgid "Custom"
 msgstr "Mukautettu"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Cyan"
+msgstr "Syaani"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Dark"
@@ -1274,10 +1318,6 @@ msgstr "Kuvaus"
 msgid "Details (required)"
 msgstr "Tiedot (pakollinen)"
 
-#: ../../../lib/web/src/components/layout/right-panel.tsx
-msgid "Details Panel"
-msgstr "Tietopaneeli"
-
 #: ../../../lib/web/src/components/language-picker.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
 #: ../../../lib/web/src/components/timezone-select.tsx
@@ -1325,6 +1365,11 @@ msgstr "Hylkää"
 msgid "Dismiss banner"
 msgstr "Hylkää banneri"
 
+#: src/routes/_authenticated/$forum_.moderation.tsx
+msgctxt "report outcome"
+msgid "Dismissed"
+msgstr "Hylätty"
+
 #: ../../../lib/web/src/components/ui/sidebar.tsx
 msgid "Displays the mobile sidebar."
 msgstr "Näyttää mobiilisivupalkin."
@@ -1353,6 +1398,11 @@ msgstr "Lataa"
 msgid "Download failed"
 msgstr "Lataus epäonnistui"
 
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+msgid "Duplicated by"
+msgstr "Duplikoinut"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Duplicates"
 msgstr "Duplikoi"
@@ -1486,6 +1536,7 @@ msgid "Failed to clear saved posts"
 msgstr "Tallennettujen julkaisujen tyhjentäminen epäonnistui"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 #: ../../../lib/web/src/components/ui/copy-button.tsx
 #: ../../../lib/web/src/lib/toast-utils.ts
 msgid "Failed to copy"
@@ -1495,8 +1546,13 @@ msgstr "Kopiointi epäonnistui"
 msgid "Failed to create forum"
 msgstr "Foorumin luominen epäonnistui"
 
+#: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+msgid "Failed to create item"
+msgstr "Kohteen luominen epäonnistui"
+
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
-#: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Failed to create link"
 msgstr "Linkin luominen epäonnistui"
 
@@ -1528,10 +1584,6 @@ msgstr "RSS-tunnisteen hakeminen epäonnistui"
 msgid "Failed to load"
 msgstr "Lataus epäonnistui"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load access rules"
-msgstr "Käyttöoikeussääntöjen lataus epäonnistui"
-
 #: ../../../lib/web/src/components/banner-section.tsx
 msgid "Failed to load banner"
 msgstr "Bannerin lataus epäonnistui"
@@ -1541,17 +1593,11 @@ msgstr "Bannerin lataus epäonnistui"
 msgid "Failed to load forum"
 msgstr "Foorumin lataus epäonnistui"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load forum settings"
-msgstr "Foorumin asetusten lataaminen epäonnistui"
-
+#: src/components/layout/forums-layout.tsx
+#: src/components/layout/forums-layout.tsx
 #: src/routes/_authenticated/index.tsx
 msgid "Failed to load forums"
 msgstr "Foorumien lataus epäonnistui"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load groups"
-msgstr "Ryhmien lataaminen epäonnistui"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "Failed to load history"
@@ -1567,22 +1613,6 @@ msgstr "Kuvan lataus epäonnistui"
 msgid "Failed to load item"
 msgstr "Kohteen lataus epäonnistui"
 
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load members"
-msgstr "Jäsenten lataus epäonnistui"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation log"
-msgstr "Moderointilokin lataus epäonnistui"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load moderation queue"
-msgstr "Moderointijonon lataaminen epäonnistui"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to load moderation settings"
-msgstr "Moderointiasetusten lataaminen epäonnistui"
-
 #: ../../../lib/web/src/hooks/use-notification-category-picker.ts
 msgid "Failed to load notification categories"
 msgstr "Ilmoitusluokkien lataus epäonnistui"
@@ -1595,14 +1625,6 @@ msgstr "Kehotteiden lataus epäonnistui"
 #: src/features/forums/components/recommended-forums.tsx
 msgid "Failed to load recommended forums"
 msgstr "Suositeltujen foorumien lataaminen epäonnistui"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load reports"
-msgstr "Ilmoitusten lataus epäonnistui"
-
-#: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Failed to load restrictions"
-msgstr "Rajoitusten lataaminen epäonnistui"
 
 #: ../../../lib/web/src/components/ui/image-lightbox.tsx
 msgid "Failed to load video"
@@ -1677,10 +1699,6 @@ msgstr "Kehotteen tallennus epäonnistui"
 #: src/features/forums/components/inline-forum-search.tsx
 msgid "Failed to search forums"
 msgstr "Foorumien haku epäonnistui"
-
-#: src/routes/_authenticated/$forum_.settings.tsx
-msgid "Failed to search users"
-msgstr "Käyttäjien hakeminen epäonnistui"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Failed to set access level"
@@ -1765,10 +1783,6 @@ msgstr "Litteä"
 msgid "Follow thread"
 msgstr "Seuraa ketjua"
 
-#: src/features/forums/components/create-forum-dialog.tsx
-msgid "forum"
-msgstr "foorumi"
-
 #: src/features/forums/components/forum-gone.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
@@ -1788,10 +1802,6 @@ msgstr "Foorumi poistettu"
 #: src/hooks/use-forum-websocket.ts
 msgid "Forum is no longer available"
 msgstr "Foorumi ei ole enää käytettävissä"
-
-#: src/components/options-menu.tsx
-msgid "Forum link"
-msgstr "Foorumin linkki"
 
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Forum name is required"
@@ -1850,6 +1860,11 @@ msgstr "Teemasta"
 msgid "Go back"
 msgstr "Takaisin"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Green"
+msgstr "Vihreä"
+
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 msgid "Group"
 msgstr "Ryhmä"
@@ -1873,6 +1888,10 @@ msgstr "Häirintä"
 msgid "Hate speech"
 msgstr "Vihapuhe"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgid "Hex code"
+msgstr "Heksakoodi"
+
 #: ../../../lib/web/src/components/audit-timeline.tsx
 msgid "History"
 msgstr "Historia"
@@ -1889,6 +1908,8 @@ msgid "Hot"
 msgstr "Kuuma"
 
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-tree-view.tsx
+#: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
 msgid "ID"
 msgstr "Tunnus"
 
@@ -1909,19 +1930,13 @@ msgstr "Brittiläinen"
 msgid "Import settings"
 msgstr "Tuo asetukset"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts"
-msgstr "Tuotiin {0} yhteisöä, {1} estettyä palvelinta ja {2} tallennettua julkaisua"
+msgid "Imported {imported}"
+msgstr "Tuotiin {imported}"
 
-#. placeholder {0}: answer.communities
-#. placeholder {1}: answer.blocks
-#. placeholder {2}: answer.saved
 #: src/features/forums/components/lemmy-accounts.tsx
-msgid "Imported {0} communities, {1} blocks and {2} saved posts so far; the rest follow"
-msgstr "Tähän mennessä tuotiin {0} yhteisöä, {1} estettyä palvelinta ja {2} tallennettua julkaisua; loput tulevat perässä"
+msgid "Imported {imported} so far; the rest follow"
+msgstr "Tähän mennessä tuotiin {imported}; loput tulevat perässä"
 
 #: ../../../lib/web/src/features/access/types.ts
 msgid "Including anonymous users"
@@ -1998,6 +2013,10 @@ msgstr "Suuri"
 msgid "Layout"
 msgstr "Asettelu"
 
+#: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
+msgid "Letters, numbers, hyphens, and underscores only"
+msgstr "Vain kirjaimia, numeroita, yhdysviivoja ja alaviivoja"
+
 #: ../../../lib/web/src/components/post-tags.tsx
 msgid "Letters, numbers, spaces, hyphens, and slashes only"
 msgstr "Vain kirjaimet, numerot, välilyönnit, yhdysmerkit ja kauttaviivat"
@@ -2006,13 +2025,15 @@ msgstr "Vain kirjaimet, numerot, välilyönnit, yhdysmerkit ja kauttaviivat"
 msgid "Light"
 msgstr "Vaalea"
 
-#: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/edit-post-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Link"
 msgstr "Linkki"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
+#: ../../../lib/web/src/components/entity/entity-object-links.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Links"
 msgstr "Linkit"
@@ -2110,6 +2131,7 @@ msgid "Members"
 msgstr "Jäsenet"
 
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
+#: ../../../lib/web/src/components/layout/mochi-menu.tsx
 msgid "Menu"
 msgstr "Valikko"
 
@@ -2165,6 +2187,11 @@ msgstr "Maanantai"
 msgid "Month"
 msgstr "Kuukausi"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "More actions"
+msgstr "Lisää toimintoja"
+
 #: ../../../lib/web/src/components/options-menu.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -2176,13 +2203,14 @@ msgctxt "sort order"
 msgid "Most comments"
 msgstr "Eniten kommentteja"
 
+#: ../../../lib/web/src/components/entity/entity-board-card.tsx
+#: ../../../lib/web/src/components/tree-row.tsx
+msgid "Move to"
+msgstr "Siirrä kohteeseen"
+
 #: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 msgid "Moved"
 msgstr "Siirretty"
-
-#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
-msgid "Moved {field}"
-msgstr "{field} siirretty"
 
 #. placeholder {0}: dayName(dragging.day)
 #. placeholder {0}: dayName(opening(current, format.zonedDay))
@@ -2220,6 +2248,7 @@ msgstr "Mykistetty"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-option-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-view-sheet.tsx
+#: ../../../lib/web/src/components/ui/create-entity-dialog.tsx
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Name"
 msgstr "Nimi"
@@ -2264,7 +2293,6 @@ msgstr "Uusi peli"
 
 #: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/components/create-post-dialog.tsx
-#: src/features/forums/components/create-post-dialog.tsx
 #: src/features/forums/pages/entity-forum-page.tsx
 msgid "New post"
 msgstr "Uusi julkaisu"
@@ -2293,6 +2321,10 @@ msgstr "Seuraava kuukausi"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Next year"
 msgstr "Seuraava vuosi"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "No"
+msgstr "Ei"
 
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 msgid "No {parentClassNames} to add to"
@@ -2385,10 +2417,6 @@ msgstr "Ei rajoituksia"
 msgid "No results found"
 msgstr "Tuloksia ei löytynyt"
 
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "No results found."
-msgstr "Tuloksia ei löytynyt."
-
 #: ../../../lib/web/src/components/timezone-select.tsx
 msgid "No time zone found."
 msgstr "Aikavyöhykettä ei löytynyt."
@@ -2417,6 +2445,7 @@ msgstr "Ei näkymiä"
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
+#: ../../../lib/web/src/components/entity/entity-field-editor.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
 #: ../../../lib/web/src/components/entity/entity-object-detail-panel.tsx
@@ -2496,10 +2525,6 @@ msgctxt "sort order"
 msgid "Old"
 msgstr "Vanhimmat"
 
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "On"
-msgstr "Päällä"
-
 #. placeholder {0}: comment.attachment_name
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "On image: {0}"
@@ -2526,7 +2551,6 @@ msgstr "Avaa toiminnot"
 msgid "Open menu"
 msgstr "Avaa valikko"
 
-#: ../../../lib/web/src/components/layout/top-bar.tsx
 #: ../../../lib/web/src/components/layout/top-bar.tsx
 msgid "Open navigation"
 msgstr "Avaa navigointi"
@@ -2557,6 +2581,11 @@ msgstr "Vaihtoehdon nimi"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Options"
 msgstr "Vaihtoehdot"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Orange"
+msgstr "Oranssi"
 
 #: ../../../lib/web/src/features/access/access-dialog.tsx
 #: src/features/forums/components/report-dialog.tsx
@@ -2630,6 +2659,11 @@ msgstr "Kuvat ja videot"
 msgid "Pin"
 msgstr "Kiinnitä"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Pink"
+msgstr "Vaaleanpunainen"
+
 #: src/features/forums/components/thread/thread-content.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Pinned"
@@ -2699,6 +2733,10 @@ msgstr "Julkaisu poistettu"
 msgid "Post restored"
 msgstr "Julkaisu palautettu"
 
+#: src/lib/share-labels.ts
+msgid "Post to a feed"
+msgstr "Julkaise syötteeseen"
+
 #: src/hooks/use-forums-queries.ts
 msgid "Post unlocked"
 msgstr "Julkaisun lukitus poistettu"
@@ -2762,6 +2800,10 @@ msgid "Processing…"
 msgstr "Käsitellään…"
 
 #: ../../../lib/web/src/components/ai-prompts-editor.tsx
+msgid "Prompt reset to default"
+msgstr "Kehote palautettu oletukseksi"
+
+#: ../../../lib/web/src/components/ai-prompts-editor.tsx
 msgid "Prompt saved"
 msgstr "Kehote tallennettu"
 
@@ -2805,10 +2847,9 @@ msgstr "Rekisteröi avainkoodisi uudelleen tällä palvelimella"
 msgid "Reason:"
 msgstr "Syy:"
 
-#. placeholder {0}: entry.reason
 #: src/routes/_authenticated/$forum_.moderation.tsx
-msgid "Reason: {0}"
-msgstr "Syy: {0}"
+msgid "Reason: {reason}"
+msgstr "Syy: {reason}"
 
 #: ../../../lib/web/src/components/search-entity-page.tsx
 msgid "Recommended"
@@ -2830,6 +2871,11 @@ msgstr "Tallennus epäonnistui. Yritä uudelleen."
 msgid "Recording produced no audio"
 msgstr "Tallenne ei sisältänyt ääntä"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Red"
+msgstr "Punainen"
+
 #: ../../../lib/web/src/components/layout/authenticated-layout.tsx
 msgid "Redirecting to login."
 msgstr "Uudelleenohjataan kirjautumiseen."
@@ -2848,6 +2894,7 @@ msgstr "Hylkää"
 msgid "Rejected"
 msgstr "Hylätty"
 
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
 #: ../../../lib/web/src/components/entity/entity-object-links.tsx
 msgid "Relates"
 msgstr "Liittyy"
@@ -2875,6 +2922,7 @@ msgstr "Muistutus"
 
 #: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/attachment-composer.tsx
+#: ../../../lib/web/src/components/attachment-composer.tsx
 #: ../../../lib/web/src/components/entity/add-field-dialog.tsx
 #: ../../../lib/web/src/features/access/access-list.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
@@ -2887,14 +2935,7 @@ msgstr "Muistutus"
 msgid "Remove"
 msgstr "Poista"
 
-#. placeholder {0}: filter.label
-#: ../../../lib/web/src/components/filter-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
-msgid "Remove {0} filter"
-msgstr "Poista suodatin {0}"
-
 #: ../../../lib/web/src/components/entity/entity-create-object-dialog.tsx
-#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
@@ -2942,6 +2983,10 @@ msgstr "Poista kohde"
 msgid "Remove link"
 msgstr "Poista linkki"
 
+#: ../../../lib/web/src/components/member-list.tsx
+msgid "Remove member"
+msgstr "Poista jäsen"
+
 #: src/features/forums/components/thread/thread-content.tsx
 msgid "Remove post"
 msgstr "Poista julkaisu"
@@ -2953,6 +2998,7 @@ msgstr "Poista tämä foorumi sivupalkistasi."
 #: src/features/forums/components/post-card.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Removed"
 msgstr "Poistettu"
@@ -3001,6 +3047,7 @@ msgstr "Vastaukset sinulle"
 
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 #: src/features/forums/components/thread/thread-content.tsx
@@ -3009,7 +3056,6 @@ msgid "Reply"
 msgstr "Vastaa"
 
 #. placeholder {0}: comment.name
-#. placeholder {0}: comment.name || comment.author
 #: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: src/features/forums/components/thread/thread-comment.tsx
 msgid "Reply to {0}"
@@ -3037,7 +3083,7 @@ msgstr "Ilmoitus ratkaistu"
 msgid "Report submitted"
 msgstr "Ilmoitus lähetetty"
 
-#. placeholder {0}: report.reporter_name ?? report.reporter
+#. placeholder {0}: report.reporter_name || t({ message: 'Unknown', context: 'person' })
 #: src/routes/_authenticated/$forum_.moderation.tsx
 msgid "Reported by {0}"
 msgstr "Ilmoittaja: {0}"
@@ -3077,6 +3123,10 @@ msgstr "Luovuta"
 #: ../../../lib/web/src/components/game/game-end-dialogs.tsx
 msgid "Resign game?"
 msgstr "Luovutatko pelin?"
+
+#: ../../../lib/web/src/components/ui/sidebar.tsx
+msgid "Resize sidebar"
+msgstr "Muuta sivupalkin kokoa"
 
 #: src/routes/_authenticated/$forum_.moderation.tsx
 #: src/routes/_authenticated/$forum_.moderation.tsx
@@ -3142,12 +3192,9 @@ msgid "RSS access revoked"
 msgstr "RSS-käyttöoikeus mitätöity"
 
 #: ../../../lib/web/src/components/options-menu.tsx
+#: ../../../lib/web/src/components/options-menu.tsx
 msgid "RSS feed"
 msgstr "RSS-syöte"
-
-#: ../../../lib/web/src/components/options-menu.tsx
-msgid "RSS URL copied to clipboard"
-msgstr "RSS-URL kopioitu leikepöydälle"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 msgid "Saturday"
@@ -3204,18 +3251,20 @@ msgstr "Pisteytyskehote"
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 #: ../../../lib/web/src/components/header-search.tsx
 #: ../../../lib/web/src/components/inline-entity-search.tsx
 #: ../../../lib/web/src/components/person-picker.tsx
 #: ../../../lib/web/src/components/search-entity-page.tsx
-#: ../../../lib/web/src/components/search.tsx
 msgid "Search"
 msgstr "Haku"
 
 #: src/routes/_authenticated/find.tsx
 msgid "Search by name, ID, fingerprint, or URL"
 msgstr "Hae nimellä, tunnuksella, sormenjäljellä tai URL-osoitteella"
+
+#: src/routes/_authenticated/find.tsx
+msgid "Search by name, ID, fingerprint, URL, or {example}"
+msgstr "Hae nimellä, tunnuksella, sormenjäljellä, URL-osoitteella tai osoitteella {example}"
 
 #: ../../../lib/web/src/components/ui/command.tsx
 msgid "Search for a command to run..."
@@ -3321,6 +3370,10 @@ msgstr "Lähetä uudelleen"
 msgid "Send email"
 msgstr "Lähetä sähköposti"
 
+#: src/lib/share-labels.ts
+msgid "Send in a chat"
+msgstr "Lähetä keskusteluun"
+
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Send message"
@@ -3357,6 +3410,10 @@ msgstr "Istunto on vanhentunut. Kirjaudu sisään uudelleen."
 msgid "Set origin and destination"
 msgstr "Aseta lähtöpaikka ja määränpää"
 
+#: src/features/forums/components/join-community.tsx
+msgid "Set up"
+msgstr "Aseta"
+
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/layout/mochi-menu.tsx
 #: ../../../lib/web/src/components/options-menu.tsx
@@ -3373,6 +3430,7 @@ msgstr "Varjoestetty"
 
 #: ../../../lib/web/src/components/comment-share-button.tsx
 #: ../../../lib/web/src/components/comment-share-button.tsx
+#: ../../../lib/web/src/components/share-menu.tsx
 msgid "Share"
 msgstr "Jaa"
 
@@ -3421,6 +3479,11 @@ msgstr "Kirjaudutaan ulos..."
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Single line of text only"
 msgstr "Vain yksi tekstirivi"
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Slate"
+msgstr "Liuskeenharmaa"
 
 #: ../../../lib/web/src/lib/preference-utils.ts
 #: ../../../lib/web/src/lib/preference-utils.ts
@@ -3546,6 +3609,11 @@ msgstr "Tunnisteet"
 #: src/features/forums/pages/saved-page.tsx
 msgid "Tap the bookmark on any post to save it here for later."
 msgstr "Tallenna julkaisu tähän myöhemmäksi napauttamalla sen kirjanmerkkiä."
+
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Teal"
+msgstr "Sinivihreä"
 
 #: ../../../lib/web/src/components/calendar/status.ts
 msgctxt "event status"
@@ -3708,13 +3776,6 @@ msgstr "Määränpää"
 msgid "Toggle section"
 msgstr "Näytä tai piilota osio"
 
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-#: ../../../lib/web/src/components/ui/sidebar.tsx
-msgid "Toggle sidebar"
-msgstr "Vaihda sivupalkkia"
-
 #: ../../../lib/web/src/components/entity/keyboard-shortcuts-help.tsx
 msgid "Toggle view options"
 msgstr "Vaihda näkymäasetuksia"
@@ -3728,8 +3789,13 @@ msgid "Too many requests"
 msgstr "Liikaa pyyntöjä"
 
 #: ../../../lib/web/src/components/ui/sort-selector.tsx
+msgctxt "sort order"
 msgid "Top"
 msgstr "Parhaat"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Top level"
+msgstr "Ylin taso"
 
 #: ../../../lib/web/src/components/travelling-picker.tsx
 msgid "Travelling"
@@ -3752,10 +3818,6 @@ msgstr "Tiistai"
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
 msgid "Type"
 msgstr "Tyyppi"
-
-#: ../../../lib/web/src/components/command-menu.tsx
-msgid "Type a command or search"
-msgstr "Kirjoita komento tai hae"
 
 #: ../../../lib/web/src/components/game/game-chat-input.tsx
 msgid "Type a message"
@@ -3797,14 +3859,30 @@ msgid "United States"
 msgstr "Yhdysvallat"
 
 #: ../../../lib/web/src/components/audit-timeline.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+#: ../../../lib/web/src/components/entity/entity-comment-thread.tsx
 #: ../../../lib/web/src/components/entity/entity-field-dialog.tsx
-#: ../../../lib/web/src/components/tree-row.tsx
+#: ../../../lib/web/src/components/entity/entity-queries.ts
+#: ../../../lib/web/src/components/member-list.tsx
 #: ../../../lib/web/src/components/tree-row.tsx
 #: ../../../lib/web/src/components/tree-table-header.tsx
 #: ../../../lib/web/src/features/accounts/types.ts
 #: src/features/forums/components/forum-overview.tsx
 #: src/features/forums/pages/forums-list-page.tsx
+msgid "Unknown"
+msgstr "Tuntematon"
+
 #: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.moderation.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+#: src/routes/_authenticated/$forum_.settings.tsx
+msgctxt "person"
 msgid "Unknown"
 msgstr "Tuntematon"
 
@@ -3946,6 +4024,11 @@ msgstr "Näytä kuva, jota tämä kommentti koskee"
 msgid "Violence"
 msgstr "Väkivalta"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "Violet"
+msgstr "Violetti"
+
 #: ../../../lib/web/src/lib/shell-errors.ts
 msgid "Voice recording is not supported in this browser"
 msgstr "Äänitallennusta ei tueta tässä selaimessa"
@@ -3960,7 +4043,6 @@ msgid "Watch"
 msgstr "Seuraa"
 
 #: ../../../lib/web/src/components/entity/entity-view-options-bar.tsx
-#: ../../../lib/web/src/components/filter-bar.tsx
 msgid "Watched"
 msgstr "Seurattu"
 
@@ -3977,6 +4059,11 @@ msgstr "Lähetimme vahvistuskoodin osoitteeseen <0>{0}</0>. Syötä koodi alle v
 msgid "Wednesday"
 msgstr "Keskiviikko"
 
+#: ../../../lib/web/src/components/colour-picker.tsx
+msgctxt "colour"
+msgid "White"
+msgstr "Valkoinen"
+
 #: src/routes/_authenticated/$forum_.settings.tsx
 msgid "Window duration"
 msgstr "Ikkunan kesto"
@@ -3988,6 +4075,10 @@ msgstr "Vedä pois"
 #: ../../../lib/web/src/components/calendar/date-header.tsx
 msgid "Year"
 msgstr "Vuosi"
+
+#: ../../../lib/web/src/components/entity/entity-activity-list.tsx
+msgid "Yes"
+msgstr "Kyllä"
 
 #: src/features/forums/components/inline-forum-search.tsx
 #: src/features/forums/components/join-community.tsx

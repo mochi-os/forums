@@ -20,6 +20,21 @@ PASS=0; FAIL=0
 pass() { echo -e "${GREEN}✓ PASS${NC}: $1"; PASS=$((PASS+1)); }
 fail() { echo -e "${RED}✗ FAIL${NC}: $1 (expected HTTP $2, got $3)"; FAIL=$((FAIL+1)); }
 
+# Sessions and tokens go to curl in a 0600 config file, off its command line
+# (curl-secret.sh).
+. "$SCRIPTS/curl-secret.sh"
+
+# curl with $1 as the bearer token (empty: anonymous), then curl's own arguments.
+request() {
+    local tok="$1"
+    shift
+    if [ -n "$tok" ]; then
+        secret_curl -H "Authorization: Bearer $tok" -- "$@"
+    else
+        curl "$@"
+    fi
+}
+
 # App-scoped JWT for a role's session (non-public POST actions need it; reads
 # accept it too). Falls back cleanly if the session/token cannot be minted.
 app_token() {
@@ -27,7 +42,7 @@ app_token() {
     local session
     session=$("$SCRIPTS/get-token.sh" "$role" 1 2>/dev/null)
     [ -z "$session" ] && return 1
-    curl -s -b "session=$session" -X POST "$BASE/_/token" \
+    secret_curl -b "session=$session" -- -s -X POST "$BASE/_/token" \
         -H "Content-Type: application/json" -d '{"app":"forums"}' \
         | python3 -c "import sys,json;print(json.load(sys.stdin).get('token',''))" 2>/dev/null
 }
@@ -35,11 +50,7 @@ app_token() {
 # HTTP status for a GET, optionally with a bearer token ($2 empty = anonymous).
 get_code() {
     local url="$1" tok="$2"
-    if [ -n "$tok" ]; then
-        curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $tok" "$url"
-    else
-        curl -s -o /dev/null -w "%{http_code}" "$url"
-    fi
+    request "$tok" -s -o /dev/null -w "%{http_code}" "$url"
 }
 
 check() { # label url token expected
@@ -60,7 +71,7 @@ check_denied() { # label url token
 check_no_config() { # label url token
     local label="$1" url="$2" tok="$3"
     local leaked
-    leaked=$(curl -s ${tok:+-H "Authorization: Bearer $tok"} "$url" | python3 -c "
+    leaked=$(request "$tok" -s "$url" | python3 -c "
 import sys,json
 try:
     f=json.load(sys.stdin)['data']['forum']
@@ -82,23 +93,23 @@ echo "Forums private-read access-control tests"
 echo "========================================"
 
 # --- Seed a private forum with a post, and a public forum with a post ---
-PRIV=$(curl -s -X POST "$BASE/forums/-/create" -H "Authorization: Bearer $OWNER" \
+PRIV=$(request "$OWNER" -s -X POST "$BASE/forums/-/create" \
     -F "name=PrivReadTest" -F "privacy=private" \
     | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['id'])" 2>/dev/null)
-PRIV_POST=$(curl -s -X POST "$BASE/forums/-/post/create" -H "Authorization: Bearer $OWNER" \
+PRIV_POST=$(request "$OWNER" -s -X POST "$BASE/forums/-/post/create" \
     -F "forum=$PRIV" -F "title=Secret" -F "body=secret body" \
     | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['id'])" 2>/dev/null)
-PUB=$(curl -s -X POST "$BASE/forums/-/create" -H "Authorization: Bearer $OWNER" \
+PUB=$(request "$OWNER" -s -X POST "$BASE/forums/-/create" \
     -F "name=PubReadTest" -F "privacy=public" \
     | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['id'])" 2>/dev/null)
-PUB_POST=$(curl -s -X POST "$BASE/forums/-/post/create" -H "Authorization: Bearer $OWNER" \
+PUB_POST=$(request "$OWNER" -s -X POST "$BASE/forums/-/post/create" \
     -F "forum=$PUB" -F "title=Open" -F "body=open body" \
     | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['id'])" 2>/dev/null)
 
 if [ -z "$PRIV" ] || [ -z "$PRIV_POST" ] || [ -z "$PUB" ] || [ -z "$PUB_POST" ]; then
     echo "error: failed to seed forums/posts" >&2
-    [ -n "$PRIV" ] && curl -s -o /dev/null -X POST -H "Authorization: Bearer $OWNER" "$BASE/forums/$PRIV/-/delete"
-    [ -n "$PUB" ] && curl -s -o /dev/null -X POST -H "Authorization: Bearer $OWNER" "$BASE/forums/$PUB/-/delete"
+    [ -n "$PRIV" ] && request "$OWNER" -s -o /dev/null -X POST"$BASE/forums/$PRIV/-/delete"
+    [ -n "$PUB" ] && request "$OWNER" -s -o /dev/null -X POST"$BASE/forums/$PUB/-/delete"
     exit 2
 fi
 
@@ -117,10 +128,10 @@ check "anonymous reads public posts"       "$BASE/forums/$PUB/-/posts" ""      2
 check "anonymous reads public thread"      "$BASE/forums/$PUB/-/$PUB_POST" ""  200
 
 # --- Removed post on a public forum: hidden from non-moderators ---
-REMOVED_POST=$(curl -s -X POST "$BASE/forums/-/post/create" -H "Authorization: Bearer $OWNER" \
+REMOVED_POST=$(request "$OWNER" -s -X POST "$BASE/forums/-/post/create" \
     -F "forum=$PUB" -F "title=Removed" -F "body=removed body" \
     | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['id'])" 2>/dev/null)
-curl -s -o /dev/null -X POST -H "Authorization: Bearer $OWNER" \
+request "$OWNER" -s -o /dev/null -X POST\
     "$BASE/forums/$PUB/-/$REMOVED_POST/remove" -F "forum=$PUB" -F "post=$REMOVED_POST"
 
 echo -e "\n${YELLOW}Removed post on a public forum (non-moderators must not see it)${NC}"
@@ -143,7 +154,7 @@ check_no_config "posts list omits config"           "$BASE/forums/$PUB/-/posts" 
 check_no_config "thread view omits config"          "$BASE/forums/$PUB/-/$PUB_POST"   "$OWNER"
 
 # --- Post tags endpoint: forum-scoping + privacy/status gates ---
-curl -s -o /dev/null -X POST -H "Authorization: Bearer $OWNER" \
+request "$OWNER" -s -o /dev/null -X POST\
     "$BASE/forums/$PUB/-/$PUB_POST/tags/add" -F "forum=$PUB" -F "post=$PUB_POST" -F "label=opentag"
 
 echo -e "\n${YELLOW}Post tags endpoint (:forum/-/:post/tags)${NC}"
@@ -156,12 +167,12 @@ check        "cross-forum post tags rejected"       "$BASE/forums/$PRIV/-/$PUB_P
 # --- Removed post's attachments must not be served to non-moderators ---
 ATTFILE="$(dirname "${BASH_SOURCE[0]}")/.att-tmp"
 printf 'attachment-bytes' > "$ATTFILE"
-ATT_POST=$(curl -s -X POST "$BASE/forums/-/post/create" -H "Authorization: Bearer $OWNER" \
+ATT_POST=$(request "$OWNER" -s -X POST "$BASE/forums/-/post/create" \
     -F "forum=$PUB" -F "title=WithAtt" -F "body=b" -F "files=@$ATTFILE" \
     | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['id'])" 2>/dev/null)
-ATT_ID=$(curl -s -H "Authorization: Bearer $OWNER" "$BASE/forums/$PUB/-/$ATT_POST" \
+ATT_ID=$(request "$OWNER" -s "$BASE/forums/$PUB/-/$ATT_POST" \
     | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['post']['attachments'][0]['id'])" 2>/dev/null)
-curl -s -o /dev/null -X POST -H "Authorization: Bearer $OWNER" \
+request "$OWNER" -s -o /dev/null -X POST\
     "$BASE/forums/$PUB/-/$ATT_POST/remove" -F "forum=$PUB" -F "post=$ATT_POST"
 rm -f "$ATTFILE"
 
@@ -170,8 +181,8 @@ check "owner (moderator) fetches attachment" "$BASE/forums/$PUB/-/attachments/$A
 check "anonymous removed attachment hidden"  "$BASE/forums/$PUB/-/attachments/$ATT_ID?forum=$PUB" ""       404
 
 # --- Clean up seeded data ---
-curl -s -o /dev/null -X POST -H "Authorization: Bearer $OWNER" "$BASE/forums/$PRIV/-/delete"
-curl -s -o /dev/null -X POST -H "Authorization: Bearer $OWNER" "$BASE/forums/$PUB/-/delete"
+request "$OWNER" -s -o /dev/null -X POST"$BASE/forums/$PRIV/-/delete"
+request "$OWNER" -s -o /dev/null -X POST"$BASE/forums/$PUB/-/delete"
 
 echo ""
 echo "========================================"

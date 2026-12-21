@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { parseForumParams } from '@/config/routes'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   Button,
@@ -19,6 +20,7 @@ import {
   AccessList,
   coerceObjectArray,
   type AccessLevel,
+  type Account,
   type AccessRule,
   getErrorMessage,
   toast,
@@ -45,6 +47,8 @@ import {
   type AiPromptType,
   DISALLOWED_NAME_CHARS,
   MemberList,
+  path,
+  tryPath,
 } from '@mochi/web'
 import {
   Plus,
@@ -58,8 +62,10 @@ import {
   UserMinus,
 } from 'lucide-react'
 import forumsApi from '@/api/forums'
-import { toError, getErrorStatus } from '@/lib/errors'
+import type { Forum, InfoEntityResponse } from '@/api/types/forums'
+import { getErrorStatus } from '@/lib/errors'
 import { forumPath } from '@/lib/forum-path'
+import { useStepUp } from '@/lib/use-step-up'
 import {
   forumsKeys,
   useBlockForumMember,
@@ -80,6 +86,7 @@ type SettingsSearch = {
 }
 
 export const Route = createFileRoute('/_authenticated/$forum_/settings')({
+  params: { parse: parseForumParams },
   validateSearch: (search: Record<string, unknown>): SettingsSearch => ({
     tab:
       search.tab === 'general' ||
@@ -91,17 +98,26 @@ export const Route = createFileRoute('/_authenticated/$forum_/settings')({
   component: ForumSettingsPage,
 })
 
-interface ForumData {
-  id: string
-  name: string
+// The forum as the information answer sends it, with the fingerprint and the
+// caller's manage permission beside it: built from the answer's whole forum,
+// so a field added to the answer (its address, its sensitive mark) cannot be
+// lost here.
+type ForumData = Forum & {
   fingerprint: string
   can_manage: boolean
   ai_mode: string
   ai_account: string
-  // The community's id on the fediverse, where the forum is published as one.
-  address?: string
-  // Whether every post of the forum is sensitive.
-  sensitive?: number
+}
+
+// The page's forum, from the information answer (read by the page's test).
+export function settingsForum(answer: InfoEntityResponse['data']): ForumData {
+  return {
+    ...answer.forum,
+    fingerprint: answer.fingerprint,
+    can_manage: answer.permissions.manage,
+    ai_mode: answer.forum.ai_mode ?? '',
+    ai_account: answer.forum.ai_account ?? '',
+  }
 }
 
 interface Tab {
@@ -168,29 +184,19 @@ function ForumSettingsPage() {
 
   const queryClient = useQueryClient()
 
-  const deleteForum = useDeleteForum(() => {
+  const removal = useForumRemoval(() => {
     void navigate({ to: '/' })
   })
 
   const selectedForum: ForumData | null = useMemo(
-    () =>
-      forumInfoData?.data
-        ? {
-            id: forumInfoData.data.forum.id,
-            name: forumInfoData.data.forum.name,
-            fingerprint: forumInfoData.data.fingerprint,
-            can_manage: forumInfoData.data.permissions.manage,
-            ai_mode: forumInfoData.data.forum.ai_mode ?? '',
-            ai_account: forumInfoData.data.forum.ai_account ?? '',
-          }
-        : null,
+    () => (forumInfoData?.data ? settingsForum(forumInfoData.data) : null),
     [forumInfoData]
   )
 
   const forumInfoStatus = getErrorStatus(forumInfoErrorRaw)
   const forumLookupError =
     forumInfoErrorRaw && forumInfoStatus !== 403 && forumInfoStatus !== 404
-      ? toError(forumInfoErrorRaw, t`Failed to load forum settings`)
+      ? forumInfoErrorRaw
       : null
   const forumNotFound =
     !selectedForum &&
@@ -223,11 +229,9 @@ function ForumSettingsPage() {
     }
   }, [selectedForum, isUnsubscribing, queryClient, navigate, t])
 
-  const handleDelete = useCallback(() => {
-    if (!selectedForum || !selectedForum.can_manage || deleteForum.isPending)
-      return
-    deleteForum.mutate(selectedForum.id)
-  }, [selectedForum, deleteForum])
+  const handleDelete = () => {
+    if (selectedForum) removal.remove(selectedForum)
+  }
 
   const handleRename = useCallback(
     async (name: string) => {
@@ -339,7 +343,7 @@ function ForumSettingsPage() {
                 forum={selectedForum}
                 canUnsubscribe={canUnsubscribe}
                 isUnsubscribing={isUnsubscribing}
-                isDeleting={deleteForum.isPending}
+                isDeleting={removal.isPending}
                 showDeleteDialog={showDeleteDialog}
                 setShowDeleteDialog={setShowDeleteDialog}
                 onUnsubscribe={handleUnsubscribe}
@@ -357,8 +361,27 @@ function ForumSettingsPage() {
           </div>
         </Tabs>
       </Main>
+      {removal.dialog}
     </>
   )
+}
+
+// Deleting a forum. One published as a community takes the community with
+// it, with what it published and its followers, which signing in again does
+// not bring back, so the user first confirms it is them. Exported for its
+// test; not a route entry point.
+export function useForumRemoval(onDeleted: () => void) {
+  const deleteForum = useDeleteForum(onDeleted)
+  const stepUp = useStepUp()
+  const remove = (forum: ForumData) => {
+    if (!forum.can_manage || deleteForum.isPending) return
+    if (forum.hosted) {
+      stepUp.request((token) => deleteForum.mutate({ forum: forum.id, token }))
+      return
+    }
+    deleteForum.mutate({ forum: forum.id })
+  }
+  return { remove, isPending: deleteForum.isPending, dialog: stepUp.dialog }
 }
 
 interface GeneralTabProps {
@@ -557,6 +580,7 @@ export function CommunitySection({
 }) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
+  const stepUp = useStepUp()
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['forums', 'publish', forumId],
     queryFn: () => forumsApi.getPublish(forumId),
@@ -568,6 +592,13 @@ export function CommunitySection({
   const state = data?.data
   const domains = state?.domains ?? []
   const chosen = domain || domains[0] || ''
+
+  // Nothing where the server hosts no accounts on the fediverse, unless the
+  // forum is a community already and may be withdrawn; nothing while that is
+  // asked, so a server that offers none never shows the section at all.
+  if (!error && (isLoading || !state || (!state.published && !state.offered))) {
+    return null
+  }
 
   const changed = async () => {
     await queryClient.invalidateQueries({
@@ -590,17 +621,28 @@ export function CommunitySection({
     }
   }
 
-  const withdraw = async () => {
+  // The community goes with what it published and its followers, which
+  // signing in again does not bring back, so the user confirms it is them.
+  const withdraw = () => {
     setBusy(true)
-    try {
-      await forumsApi.clearPublish(forumId)
-      toast.success(t`Community withdrawn`)
-      await changed()
-    } catch (err) {
-      toast.error(getErrorMessage(err, t`Could not withdraw the community`))
-    } finally {
-      setBusy(false)
-    }
+    stepUp.request(
+      (token) => {
+        void (async () => {
+          try {
+            await forumsApi.clearPublish(forumId, token)
+            toast.success(t`Community withdrawn`)
+            await changed()
+          } catch (err) {
+            toast.error(
+              getErrorMessage(err, t`Could not withdraw the community`)
+            )
+          } finally {
+            setBusy(false)
+          }
+        })()
+      },
+      () => setBusy(false)
+    )
   }
 
   return (
@@ -612,7 +654,7 @@ export function CommunitySection({
             variant='outline'
             size='sm'
             loading={busy}
-            onClick={() => void withdraw()}
+            onClick={withdraw}
           >
             <Trans>Withdraw</Trans>
           </Button>
@@ -621,9 +663,7 @@ export function CommunitySection({
     >
       {error ? (
         <GeneralError error={error} minimal mode='inline' reset={refetch} />
-      ) : isLoading || !state ? (
-        <Skeleton className='h-9 w-full' />
-      ) : state.published ? (
+      ) : state?.published ? (
         <div className='divide-y-0'>
           <FieldRow label={t`Address`}>
             <DataChip value={state.identifier} />
@@ -665,11 +705,13 @@ export function CommunitySection({
           </Button>
         </div>
       )}
+      {stepUp.dialog}
     </Section>
   )
 }
 
-function AiSettingsSection({
+// Exported for its test; not a route entry point.
+export function AiSettingsSection({
   forumId,
   aiMode,
   aiAccount,
@@ -681,6 +723,55 @@ function AiSettingsSection({
   onSave: () => void
 }) {
   const { t } = useLingui()
+  // The owner's own AI settings, read before anything is offered: the forum
+  // row leaves the account out, and a mode change sends the account held
+  // here, so a choice made from the row set the account back to the default.
+  // A server that does not send them leaves the row's values in place.
+  const { data, error, refetch } = useQuery({
+    queryKey: ['forums', 'ai', forumId],
+    queryFn: () => forumsApi.getAiPrompts(forumId),
+    retry: false,
+  })
+  const { accounts, isLoading } = useAccounts(getAppPath(), 'ai')
+
+  if (!isLoading && accounts.length === 0) return null
+  if (error) {
+    return (
+      <Section title={t`AI`}>
+        <GeneralError error={error} minimal mode='inline' reset={refetch} />
+      </Section>
+    )
+  }
+  if (!data) return null
+  return (
+    <AiSettingsForm
+      forumId={forumId}
+      aiMode={data.mode ?? aiMode}
+      aiAccount={data.account ?? aiAccount}
+      accounts={accounts}
+      isLoading={isLoading}
+      onSave={onSave}
+    />
+  )
+}
+
+function AiSettingsForm({
+  forumId,
+  aiMode,
+  aiAccount,
+  accounts,
+  isLoading,
+  onSave,
+}: {
+  forumId: string
+  aiMode: string
+  aiAccount: string
+  accounts: Account[]
+  isLoading: boolean
+  onSave: () => void
+}) {
+  const { t } = useLingui()
+  const queryClient = useQueryClient()
   const normalizeMode = (m: string) => {
     if (m === 'score') return 'tag'
     return m || 'off'
@@ -690,15 +781,22 @@ function AiSettingsSection({
   const DEFAULT_ACCOUNT = 'default'
   const isDefaultAccount = (id: string) => id === '' || id === '0'
   const [account, setAccount] = useState(aiAccount)
-  const { accounts, isLoading } = useAccounts(getAppPath(), 'ai')
 
-  if (!isLoading && accounts.length === 0) return null
+  // What was saved, so the section opened again starts from it rather than
+  // from the answer cached before the change.
+  const remember = (savedMode: string, savedAccount: string) =>
+    queryClient.setQueryData(
+      ['forums', 'ai', forumId],
+      (old: Awaited<ReturnType<typeof forumsApi.getAiPrompts>> | undefined) =>
+        old ? { ...old, mode: savedMode, account: savedAccount } : old
+    )
 
   const handleModeChange = async (val: string) => {
     const apiMode = val === 'off' ? '' : val
     try {
       await forumsApi.setAiSettings(forumId, apiMode, account)
       setMode(val)
+      remember(apiMode, account)
       onSave()
     } catch (error) {
       toast.error(getErrorMessage(error, t`Failed to update AI settings`))
@@ -711,6 +809,7 @@ function AiSettingsSection({
     try {
       await forumsApi.setAiSettings(forumId, apiMode, newAccount)
       setAccount(newAccount)
+      remember(apiMode, newAccount)
       onSave()
     } catch (error) {
       toast.error(getErrorMessage(error, t`Failed to update AI settings`))
@@ -850,25 +949,19 @@ function AccessTab({ forumId }: AccessTabProps) {
         owner: item.owner,
       }))
   }, [accessData])
-  const rulesError = rulesErrorRaw
-    ? toError(rulesErrorRaw, t`Failed to load access rules`)
-    : null
+  const rulesError = rulesErrorRaw ?? null
   const userSearchError =
     userSearchQuery.length >= 1 && userSearchErrorRaw
-      ? toError(userSearchErrorRaw, t`Failed to search users`)
+      ? userSearchErrorRaw
       : null
-  const groupsError = groupsErrorRaw
-    ? toError(groupsErrorRaw, t`Failed to load groups`)
-    : null
+  const groupsError = groupsErrorRaw ?? null
   const canManageRules = !rulesError && !isLoadingRules && !!accessData
   const userSearchResults = coerceObjectArray<{ id: string; name: string }>(
     userSearchData?.data?.results
   )
-  const groups = coerceObjectArray<{
-    id: string
-    name: string
-    description?: string
-  }>(groupsData?.data?.groups)
+  // Read as the list it is typed as: a wrong shape fails visibly rather than
+  // becoming one nameless row.
+  const groups = groupsData?.data?.groups ?? []
 
   const handleAdd = async (
     subject: string,
@@ -1016,8 +1109,12 @@ export function MembersSection({
 
   const busy = removeMember.isPending || blockMember.isPending
   const name = pending?.name ?? ''
+  // A member id that cannot be one path segment gives no address: initials.
   const assetUrl = (id: string, asset: 'avatar' | 'style') =>
-    `${getAppPath()}/${forumPath(forumId)}/-/members/${encodeURIComponent(id)}/asset/${asset}`
+    tryPath(
+      () =>
+        `${getAppPath()}/${path`${forumPath(forumId)}/-/members/${id}/asset/${asset}`}`
+    ) ?? ''
 
   return (
     <Section title={t`Members`}>
@@ -1037,7 +1134,8 @@ export function MembersSection({
             ? (member) =>
                 setPending({
                   id: member.id,
-                  name: member.name || member.id,
+                  name:
+                    member.name || t({ message: 'Unknown', context: 'person' }),
                   kind: 'remove',
                 })
             : undefined
@@ -1047,14 +1145,15 @@ export function MembersSection({
             ? (member) =>
                 setPending({
                   id: member.id,
-                  name: member.name || member.id,
+                  name:
+                    member.name || t({ message: 'Unknown', context: 'person' }),
                   kind: 'block',
                 })
             : undefined
         }
         disabled={busy}
         isLoading={isLoading}
-        error={error ? toError(error, t`Failed to load members`) : null}
+        error={error ?? null}
         onRetry={() => {
           void refetch()
         }}
@@ -1102,7 +1201,7 @@ interface ModerationTabProps {
 export function ModerationTab({ forumId }: ModerationTabProps) {
   const { t } = useLingui()
   const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<Error | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [settings, setSettings] = useState({
     moderation_posts: false,
     moderation_comments: false,
@@ -1112,6 +1211,10 @@ export function ModerationTab({ forumId }: ModerationTabProps) {
     comment_limit: 0,
     limit_window: 3600,
   })
+  // The settings as the server last stored them: what a refused save rolls
+  // back to. Not `settings`, which a number field's keystrokes have already
+  // changed to the value being refused.
+  const saved = useRef(settings)
 
   const loadSettings = useCallback(async () => {
     setIsLoading(true)
@@ -1119,30 +1222,32 @@ export function ModerationTab({ forumId }: ModerationTabProps) {
     try {
       const response = await forumsApi.getModerationSettings({ forum: forumId })
       if (response.data?.settings) {
+        saved.current = response.data.settings
         setSettings(response.data.settings)
       }
     } catch (error) {
-      setLoadError(toError(error, t`Failed to load moderation settings`))
+      setLoadError(error)
     } finally {
       setIsLoading(false)
     }
-  }, [forumId, t])
+  }, [forumId])
 
   useEffect(() => {
     void loadSettings()
   }, [loadSettings])
 
   const saveSettings = useCallback(
-    async (newSettings: typeof settings, previous: typeof settings) => {
+    async (newSettings: typeof settings) => {
       try {
         await forumsApi.saveModerationSettings({
           forum: forumId,
           ...newSettings,
         })
+        saved.current = newSettings
       } catch (error) {
-        // The server rejected the change: roll the optimistic value back so the
-        // UI reflects what is actually stored, not the value that failed.
-        setSettings(previous)
+        // The server rejected the change: roll back to what is stored so the
+        // UI reflects it, not the value that failed.
+        setSettings(saved.current)
         toast.error(
           getErrorMessage(error, t`Failed to save moderation settings`)
         )
@@ -1159,12 +1264,11 @@ export function ModerationTab({ forumId }: ModerationTabProps) {
       key === 'limit_window'
         ? (clampLimitWindow(value as number) as (typeof settings)[K])
         : value
-    const previous = settings
-    const next = { ...previous, [key]: nextValue }
+    const next = { ...settings, [key]: nextValue }
     // Apply optimistically, then fire the network save OUTSIDE the state
     // updater: the updater must stay a pure function React can call twice.
     setSettings(next)
-    void saveSettings(next, previous)
+    void saveSettings(next)
   }
 
   if (isLoading) {

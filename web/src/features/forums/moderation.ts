@@ -18,23 +18,27 @@ export function moderationActionLabel(
   return labels[action] ?? action.replace(/_/g, ' ')
 }
 
-// Who a log entry was about. The backend already resolves `author_name` from
-// the members table (for user restrictions the target IS the subject, so
-// author_name carries the target's name). When no name resolved, fall back to
-// the raw id — never `target.slice(0, 8)`, which renders a meaningless 8-char
-// prefix that reads like a fingerprint but is not one.
+// Who a log entry was about. The server resolves `author_name` (for user
+// restrictions the target IS the subject, so author_name carries the target's
+// name) from the members table, the directory or the person's own posts; an
+// entry it could name by none of them shows as unknown, never as a raw id.
 export function moderationTargetName(
-  entry: Pick<ModerationLogEntry, 'author_name' | 'author' | 'target'>
+  entry: Pick<ModerationLogEntry, 'author_name'>,
+  unknown: string
 ): string {
-  return entry.author_name || entry.author || entry.target
+  return entry.author_name || unknown
 }
 
-// A raw entity id has no client-side name to resolve to, so display it
-// middle-truncated (recognisable as a full-id reference) rather than showing
-// an arbitrary head-slice. Names pass through untouched.
-export function truncateMiddle(value: string, head = 8, tail = 4): string {
-  if (value.length <= head + tail + 1) return value
-  return `${value.slice(0, head)}…${value.slice(-tail)}`
+// A log entry's reason as shown: a report reason settled by removal is stored
+// as its code (spam, hate, ...), a resolved report's as the decision (removed
+// or ignored); each is shown by its label, and other text as written.
+export function moderationLogReason(
+  entry: Pick<ModerationLogEntry, 'action' | 'reason'>,
+  reasons: Record<string, string>,
+  decisions: Record<string, string>
+): string {
+  const labels = entry.action === 'resolve_report' ? decisions : reasons
+  return labels[entry.reason] ?? entry.reason
 }
 
 export interface BulkResult {

@@ -51,23 +51,28 @@ export function ReportDialog({
   const [reason, setReason] = useState('')
   const [details, setDetails] = useState('')
 
+  // Each opening starts empty, however it was opened and closed: the parent
+  // opens and closes the dialog through its own state (a report sent, the
+  // next comment reported), which never reaches onOpenChange.
+  const [shown, setShown] = useState(open)
+  if (open !== shown) {
+    setShown(open)
+    if (open) {
+      setReason('')
+      setDetails('')
+    }
+  }
+
   const handleSubmit = () => {
     if (!reason) return
     // Send the value (e.g., "hate") which the backend validates
     onSubmit(reason, details || undefined)
   }
 
-  const handleOpenChange = (newOpen: boolean) => {
-    // Reset state when dialog opens or closes
-    setReason('')
-    setDetails('')
-    onOpenChange(newOpen)
-  }
-
   const isValid = reason && (reason !== 'other' || details.trim())
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={handleOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
@@ -124,7 +129,7 @@ export function ReportDialog({
         </div>
 
         <ResponsiveDialogFooter>
-          <Button variant='outline' onClick={() => handleOpenChange(false)}>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>
             <Trans>Cancel</Trans>
           </Button>
           <Button

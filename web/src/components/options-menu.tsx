@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
+import { useRouter } from '@tanstack/react-router'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   DropdownMenuCheckboxItem,
@@ -10,10 +11,12 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   OptionsMenu as SharedOptionsMenu,
+  absoluteRouteUrl,
 } from '@mochi/web'
 import { Bell, ShieldOff } from 'lucide-react'
 import forumsApi from '@/api/forums'
 import type { NotificationKind } from '@/api/types/forums'
+import { useShareLabels } from '@/lib/share-labels'
 import {
   useForumNotifications,
   useSetForumNotification,
@@ -26,8 +29,10 @@ interface OptionsMenuProps {
   onSettings?: () => void
   onUnsubscribe?: () => void
   unsubscribePending?: boolean
-  /** Show the 'Link' share-link dialog entry - owner only (the share action is owner-gated). */
+  /** Show Share - owner only (the share action is owner-gated). */
   canShare?: boolean
+  /** The forum's name, which a post of it in a feed starts with. */
+  name?: string
   /** A forum the user holds, whose activity notifications the menu offers. */
   notificationsForum?: string
   /** Block a community on another network, which leaves it. */
@@ -48,15 +53,28 @@ const revokeRssToken = async (entity: string) => {
 export function OptionsMenu({
   notificationsForum,
   onBlock,
+  name,
   ...props
 }: OptionsMenuProps) {
   // Read the notification settings with the page rather than when the menu
   // opens, so the submenu opens with its ticks already in place.
   useForumNotifications(notificationsForum ?? '', !!notificationsForum)
+  const router = useRouter()
+  const shareLabels = useShareLabels()
+  const { entityId } = props
   return (
     <SharedOptionsMenu
       {...props}
-      linkTitle={<Trans>Forum link</Trans>}
+      shareLabels={shareLabels}
+      shareName={name}
+      shareUrl={() =>
+        entityId
+          ? absoluteRouteUrl(router, {
+              to: '/$forum',
+              params: { forum: entityId },
+            })
+          : ''
+      }
       createShareLink={createShareLink}
       createRssToken={createRssToken}
       revokeRssToken={revokeRssToken}

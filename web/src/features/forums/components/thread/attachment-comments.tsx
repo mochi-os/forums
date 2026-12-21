@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CommentBox, CommentThreadProvider } from '@mochi/web'
@@ -24,6 +24,7 @@ export function AttachmentComments({
   commentProps,
   canComment,
   onAddComment,
+  onDiscard,
 }: {
   comments: ThreadCommentType[]
   attachmentId: string
@@ -33,12 +34,20 @@ export function AttachmentComments({
   onAddComment?: (
     body: string,
     files: File[] | undefined,
-    attachment: string
+    attachment: string,
+    mentions: string[]
   ) => Promise<unknown>
+  /** The panel closed, throwing its draft away. */
+  onDiscard?: () => void
 }) {
   const { t } = useLingui()
   const [showAll, setShowAll] = useState(false)
   const [draft, setDraft] = useState('')
+  const discard = useRef(onDiscard)
+  useEffect(() => {
+    discard.current = onDiscard
+  }, [onDiscard])
+  useEffect(() => () => discard.current?.(), [])
 
   // Anchors live on top-level comments; a reply inherits its parent's context.
   const anchored = useMemo(
@@ -100,8 +109,8 @@ export function AttachmentComments({
           value={draft}
           onValueChange={setDraft}
           // Rejects on failure so the box keeps the draft and files for Retry.
-          onSubmit={async (body, files) => {
-            await onAddComment(body, files, attachmentId)
+          onSubmit={async (body, files, mentions) => {
+            await onAddComment(body, files, attachmentId, mentions)
             setDraft('')
           }}
           onSearchPeople={commentProps.onSearchPeople}

@@ -35,6 +35,12 @@ describe('sanitizeHtml', () => {
     expect(rel).toBe('noopener noreferrer')
   })
 
+  it('makes a named target a new tab with the safe rel, since a named window keeps the opener', () => {
+    const html = sanitizeHtml('<a href="https://evil.example" target="w">x</a>')
+    expect(html).toContain('target="_blank"')
+    expect(html.match(/rel="([^"]*)"/)?.[1]).toBe('noopener noreferrer')
+  })
+
   it('forces referrerpolicy on images, so a posted pixel cannot collect readers', () => {
     const html = sanitizeHtml(
       '<img src="https://attacker.example/pixel.gif" alt="x">'

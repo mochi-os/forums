@@ -42,6 +42,8 @@ interface ForumOverviewProps {
   isCreatingPost?: boolean
   isPostCreated?: boolean
   isPostFailed?: boolean
+  /** The create-post dialog closed, throwing its draft away */
+  onCreatePostClose?: () => void
   /** Byte progress of the create-post upload, when the caller tracks it */
   createPostProgress?: Upload | null
   hasNextPage?: boolean
@@ -62,6 +64,7 @@ export function ForumOverview({
   isCreatingPost = false,
   isPostCreated = false,
   isPostFailed = false,
+  onCreatePostClose,
   createPostProgress,
   hasNextPage = false,
   isFetchingNextPage = false,
@@ -108,7 +111,6 @@ export function ForumOverview({
                 onInterestDown={onInterestDown}
                 onInterestRemove={onInterestRemove}
                 isLoggedIn={isLoggedIn}
-                variant='card'
                 avatars={avatars}
               />
             ))}
@@ -180,13 +182,13 @@ export function ForumOverview({
           {forum.can_post && (
             <CreatePostDialog
               forumId={forum.id}
-              forumName={forum.name}
               destination={forum.destination}
               onCreate={onCreatePost}
               isPending={isCreatingPost}
               isSuccess={isPostCreated}
               isError={isPostFailed}
               progress={createPostProgress}
+              onClose={onCreatePostClose}
             />
           )}
         </EmptyState>

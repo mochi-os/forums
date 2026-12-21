@@ -6,9 +6,9 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   clampLimitWindow,
   moderationActionLabel,
+  moderationLogReason,
   moderationTargetName,
   runBulk,
-  truncateMiddle,
 } from './moderation'
 
 describe('moderationActionLabel', () => {
@@ -30,31 +30,51 @@ describe('moderationActionLabel', () => {
 
 describe('moderationTargetName', () => {
   it('prefers the server-resolved name', () => {
-    expect(
-      moderationTargetName({
-        author_name: 'Alice',
-        author: 'a-id',
-        target: 't-id',
-      })
-    ).toBe('Alice')
+    expect(moderationTargetName({ author_name: 'Alice' }, 'Unknown')).toBe(
+      'Alice'
+    )
   })
 
-  it('falls back to the full id, never a slice(0, 8)', () => {
-    const target = '1sfEACmTnQhBVgquGhaCs8Jw4SXKF9XY2apnUwJ63duq2QSxh5'
-    // Negative control: the old code rendered target.slice(0, 8) = "1sfEACmT".
-    expect(moderationTargetName({ target })).toBe(target)
-    expect(moderationTargetName({ target })).not.toBe(target.slice(0, 8))
+  it('shows a person the server could not name as unknown, never by their id', () => {
+    expect(moderationTargetName({ author_name: '' }, 'Unknown')).toBe('Unknown')
+    expect(moderationTargetName({}, 'Unknown')).toBe('Unknown')
   })
 })
 
-describe('truncateMiddle', () => {
-  it('keeps short values whole', () => {
-    expect(truncateMiddle('Alice')).toBe('Alice')
+// A log entry's reason is often a stored code: a report reason, or a
+// resolved report's decision. Each is shown by its label.
+describe('moderationLogReason', () => {
+  const reasons = { offtopic: 'Off-topic', spam: 'Spam' }
+  const decisions = { removed: 'Removed', ignored: 'Dismissed' }
+
+  it('labels a report reason code', () => {
+    expect(
+      moderationLogReason(
+        { action: 'remove', reason: 'offtopic' },
+        reasons,
+        decisions
+      )
+    ).toBe('Off-topic')
   })
 
-  it('middle-ellipsises a long id', () => {
-    const id = '1sfEACmTnQhBVgquGhaCs8Jw4SXKF9XY2apnUwJ63duq2QSxh5'
-    expect(truncateMiddle(id)).toBe('1sfEACmT…Sxh5')
+  it("labels a resolved report's decision", () => {
+    expect(
+      moderationLogReason(
+        { action: 'resolve_report', reason: 'ignored' },
+        reasons,
+        decisions
+      )
+    ).toBe('Dismissed')
+  })
+
+  it('shows other text as written', () => {
+    expect(
+      moderationLogReason(
+        { action: 'remove', reason: 'Repeated off-topic posts' },
+        reasons,
+        decisions
+      )
+    ).toBe('Repeated off-topic posts')
   })
 })
 

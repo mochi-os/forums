@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
+import { useCallback, useRef } from 'react'
 import {
   type QueryClient,
   useMutation,
@@ -22,18 +23,24 @@ import {
   textUnchanged,
   useUploadProgress,
   type MutationFnResult,
+  useAuthStore,
+  isDomainEntityRouting,
+  fileKey,
+  useResend,
 } from '@mochi/web'
 import forumsApi from '@/api/forums'
-import type { EditCommentResponse } from '@/api/types/comments'
+import type { Comment, EditCommentResponse } from '@/api/types/comments'
 import type {
   Forum,
+  InfoClassResponse,
+  InfoEntityResponse,
   NotificationKind,
   NotificationSettingsResponse,
   Post,
 } from '@/api/types/forums'
 import type {
+  CreatePostRequest,
   EditPostResponse,
-  ViewPostComment,
   ViewPostResponse,
 } from '@/api/types/posts'
 import {
@@ -62,11 +69,15 @@ export const forumsKeys = {
 // Queries
 // ============================================================================
 
-export function useForumsList(sort?: string) {
+// The posts of every forum held, in sort; asked for only once enabled, so a
+// page that derives its sort from the information query asks once, in that
+// sort, rather than in the server's default and then again.
+export function useForumsList(sort: string, enabled = true) {
   return useQuery({
     queryKey: [...forumsKeys.list(), sort],
     queryFn: () => forumsApi.listForums(sort),
     refetchOnWindowFocus: false,
+    enabled,
   })
 }
 
@@ -94,20 +105,44 @@ export function forumsInfoQueryOptions() {
   }
 }
 
+// forumsInfoAsked() -> whether the information query can answer here: for a
+// signed-in reader, or on a forum's own domain, where -/information is the
+// forum's public entity action. On the app's path it is a class action an
+// anonymous visitor is always refused.
+export function forumsInfoAsked(signedIn: boolean): boolean {
+  return signedIn || isDomainEntityRouting()
+}
+
 export function useForumsInfo() {
-  return useQuery(forumsInfoQueryOptions())
+  const signedIn = useAuthStore((state) => state.isAuthenticated)
+  return useQuery({
+    ...forumsInfoQueryOptions(),
+    enabled: forumsInfoAsked(signedIn),
+  })
 }
 
 // Whether this user holds the forum, and the default sort, from the
 // information query the layout already holds. Not the list query: that one
 // renders up to a hundred posts across every subscribed forum to answer the
-// same question.
+// same question. On a forum's own domain the query is the forum's entity
+// action, which says itself whether the signed-in caller holds it.
 export function useForumMembership(forumId: string) {
   const { data, isLoading } = useForumsInfo()
-  const forums = data?.data?.forums ?? []
+  const answer = data?.data as
+    | InfoClassResponse['data']
+    | InfoEntityResponse['data']
+    | undefined
+  if (answer?.entity) {
+    return {
+      isSubscribed: answer.held === true && answer.forum?.id === forumId,
+      defaultSort: answer.settings?.sort ?? '',
+      isLoading,
+    }
+  }
+  const forums = answer?.forums ?? []
   return {
     isSubscribed: forums.some((f) => f.id === forumId),
-    defaultSort: data?.data?.settings?.sort ?? '',
+    defaultSort: answer?.settings?.sort ?? '',
     isLoading,
   }
 }
@@ -207,8 +242,9 @@ export function useDeleteForum(onDeleted?: () => void) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (forumId: string) =>
-      toastAction(forumsApi.deleteForum(forumId), {
+    // token: the step-up's proof, for a forum published as a community.
+    mutationFn: ({ forum, token }: { forum: string; token?: string }) =>
+      toastAction(forumsApi.deleteForum(forum, token), {
         loading: t`Deleting forum...`,
         success: t`Forum deleted`,
         error: (e) => getErrorMessage(e, t`Failed to delete forum`),
@@ -220,18 +256,52 @@ export function useDeleteForum(onDeleted?: () => void) {
   })
 }
 
+// What a post sends, as useResend compares it: the same post sent again goes
+// under the same id.
+function postSent(input: Omit<CreatePostRequest, 'id'>) {
+  return {
+    forum: input.forum,
+    title: input.title,
+    body: input.body,
+    url: input.url,
+    sensitive: input.sensitive,
+    language: input.language,
+    files: input.attachments?.map(fileKey) ?? [],
+    captions: input.captions,
+  }
+}
+
 export function useCreatePost(forumId: string | null) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
   const { progress, upload } = useUploadProgress()
+  // A post whose answer was lost was most likely made: the same post sent
+  // again goes under the same id, and the server answers with it, for as long
+  // as the draft lasts, whatever the page has come to show meanwhile. The
+  // draft's sends are forgotten when it goes: published, or thrown away
+  // (forget, which the dialog calls as it closes).
+  const resend = useResend()
+  const drafted = useRef<unknown[]>([])
+  const forget = useCallback(() => {
+    for (const content of drafted.current) resend.done(content)
+    drafted.current = []
+  }, [resend])
   const mutation = useMutation({
-    mutationFn: (payload: Parameters<typeof forumsApi.createPost>[0]) =>
-      payload.attachments?.length
+    // What was sent, kept for onSuccess as it was when sent.
+    onMutate: (input: Omit<CreatePostRequest, 'id'>) => postSent(input),
+    mutationFn: (input: Omit<CreatePostRequest, 'id'>) => {
+      const content = postSent(input)
+      drafted.current.push(content)
+      const payload = { ...input, id: resend.id(content) }
+      return payload.attachments?.length
         ? upload((onProgress) => forumsApi.createPost(payload, onProgress), {
             sizes: payload.attachments.map((file) => file.size),
           })
-        : forumsApi.createPost(payload),
-    onSuccess: () => {
+        : forumsApi.createPost(payload)
+    },
+    onSuccess: (_data, _input, sent) => {
+      resend.done(sent)
+      forget()
       toast.success(t`Post published.`)
       queryClient.invalidateQueries({ queryKey: forumsKeys.list() })
       if (forumId) {
@@ -241,7 +311,7 @@ export function useCreatePost(forumId: string | null) {
     },
     onError: handleServerError,
   })
-  return { ...mutation, progress }
+  return { ...mutation, progress, forget }
 }
 
 export function useSubscribeForum(onSubscribed?: (forumId: string) => void) {
@@ -312,13 +382,20 @@ export function useSetForumSort(forumId: string) {
   })
 }
 
-export function useForumNotifications(forumId: string, enabled: boolean) {
-  return useQuery({
+// Shared by the forum route's loader, which starts it beside the posts, and
+// the page's options menu. The staleTime keeps the loader's answer fresh
+// across the page mounting; a change made here sets it from the answer.
+export function forumNotificationsQueryOptions(forumId: string) {
+  return {
     queryKey: forumsKeys.notifications(forumId),
     queryFn: () => forumsApi.getNotifications(forumId),
-    enabled,
+    staleTime: 30_000,
     refetchOnWindowFocus: false,
-  })
+  }
+}
+
+export function useForumNotifications(forumId: string, enabled: boolean) {
+  return useQuery({ ...forumNotificationsQueryOptions(forumId), enabled })
 }
 
 // The tick moves on the click and goes back if the server refuses. The
@@ -405,10 +482,10 @@ const onPost = (forumId: string, postId: string): FieldsPlace<Post>[] => [
 ]
 
 function editComments(
-  comments: ViewPostComment[],
+  comments: Comment[],
   id: string,
-  change: (comment: ViewPostComment) => ViewPostComment
-): ViewPostComment[] {
+  change: (comment: Comment) => Comment
+): Comment[] {
   let changed = false
   const next = comments.map((comment) => {
     const updated = comment.id === id ? change(comment) : comment
@@ -423,10 +500,7 @@ function editComments(
 }
 
 // A comment anywhere in the post's thread.
-const onComment = (
-  forumId: string,
-  postId: string
-): FieldsPlace<ViewPostComment>[] => [
+const onComment = (forumId: string, postId: string): FieldsPlace<Comment>[] => [
   {
     filters: { queryKey: forumsKeys.post(forumId, postId) },
     edit: (old: ViewPostResponse, id, change) => {
@@ -487,7 +561,7 @@ export function useVoteComment(forumId: string, postId: string) {
     places: onComment(forumId, postId),
     id: ({ commentId }: { commentId: string; vote: Vote }) => commentId,
     fields: VOTE_FIELDS,
-    apply: (comment: ViewPostComment, { vote }) => applyVote(comment, vote),
+    apply: (comment: Comment, { vote }) => applyVote(comment, vote),
   })
   return useMutation({
     mutationFn: ({ commentId, vote }: { commentId: string; vote: Vote }) =>
@@ -505,22 +579,64 @@ export function useVoteComment(forumId: string, postId: string) {
   })
 }
 
+type CommentInput = {
+  body: string
+  parent?: string
+  files?: File[]
+  attachment?: string
+  mentions?: string[]
+}
+
+// What a comment or reply sends, as useResend compares it: the same comment
+// sent again goes under the same id.
+function commentSent(forum: string, post: string, input: CommentInput) {
+  return {
+    forum,
+    post,
+    parent: input.parent,
+    body: input.body,
+    files: input.files?.map(fileKey) ?? [],
+    attachment: input.attachment,
+    mentions: input.mentions,
+  }
+}
+
+// The draft a comment is written in, as a thread holds them: its comment box,
+// the reply to one comment, or the comment on one image.
+export type CommentDraft = { parent?: string; attachment?: string }
+
+function commentDraft(forum: string, post: string, draft: CommentDraft) {
+  return JSON.stringify([forum, post, draft.parent ?? '', draft.attachment ?? ''])
+}
+
 export function useCreateComment(forumId: string, postId: string) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
   const { progress, upload } = useUploadProgress()
+  // A comment whose answer was lost was most likely made: the same comment
+  // sent again goes under the same id, and the server answers with it, for as
+  // long as its draft lasts, whatever the thread has come to show meanwhile.
+  // A draft's sends are forgotten when it goes: posted, or thrown away
+  // (forget, which the thread calls as a box closes).
+  const resend = useResend()
+  const drafted = useRef(new Map<string, unknown[]>())
+  const forget = useCallback(
+    (draft: CommentDraft, forum = forumId, post = postId) => {
+      const key = commentDraft(forum, post, draft)
+      for (const content of drafted.current.get(key) ?? []) resend.done(content)
+      drafted.current.delete(key)
+    },
+    [resend, forumId, postId]
+  )
   const mutation = useMutation({
-    mutationFn: ({
-      body,
-      parent,
-      files,
-      attachment,
-    }: {
-      body: string
-      parent?: string
-      files?: File[]
-      attachment?: string
-    }) => {
+    // What was sent, kept for onSuccess as it was when sent: the thread may
+    // have moved to another post by the time the answer comes.
+    onMutate: (input: CommentInput) => commentSent(forumId, postId, input),
+    mutationFn: (input: CommentInput) => {
+      const { body, parent, files, attachment, mentions } = input
+      const content = commentSent(forumId, postId, input)
+      const key = commentDraft(forumId, postId, input)
+      drafted.current.set(key, [...(drafted.current.get(key) ?? []), content])
       const payload = {
         forum: forumId,
         post: postId,
@@ -528,6 +644,8 @@ export function useCreateComment(forumId: string, postId: string) {
         parent,
         files,
         attachment,
+        mentions,
+        id: resend.id(content),
       }
       return files?.length
         ? upload((onProgress) => forumsApi.createComment(payload, onProgress), {
@@ -535,7 +653,9 @@ export function useCreateComment(forumId: string, postId: string) {
           })
         : forumsApi.createComment(payload)
     },
-    onSuccess: () => {
+    onSuccess: (_data, input, sent) => {
+      resend.done(sent)
+      forget(input, sent.forum, sent.post)
       queryClient.invalidateQueries({
         queryKey: forumsKeys.post(forumId, postId),
       })
@@ -543,7 +663,7 @@ export function useCreateComment(forumId: string, postId: string) {
     },
     onError: handleServerError,
   })
-  return { ...mutation, progress }
+  return { ...mutation, progress, forget }
 }
 
 export function useEditPost(forumId: string, postId: string) {
@@ -641,9 +761,10 @@ export function useEditComment(forumId: string, postId: string) {
       commentId: string
       body: string
       originalBody: string
+      mentions?: string[]
     }
   >({
-    mutationFn: async ({ commentId, body, originalBody }) => {
+    mutationFn: async ({ commentId, body, originalBody, mentions }) => {
       if (textUnchanged(body, originalBody)) {
         return MUTATION_SKIPPED
       }
@@ -652,6 +773,7 @@ export function useEditComment(forumId: string, postId: string) {
         post: postId,
         comment: commentId,
         body,
+        mentions,
       })
     },
     onSuccess: (result) => {
@@ -701,12 +823,6 @@ export function selectPosts(
   return (data?.data?.posts || []).filter(
     (p): p is Post => 'title' in p && !!p.title
   )
-}
-
-export function selectDefaultSort(
-  data: Awaited<ReturnType<typeof forumsApi.listForums>> | undefined
-): string {
-  return data?.data?.settings?.sort ?? ''
 }
 
 // ============================================================================

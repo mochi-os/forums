@@ -9,6 +9,10 @@ import {
   type SidebarData,
   type NavItem,
   naturalCompare,
+  isDomainEntityRouting,
+  useAuthStore,
+  getErrorMessage,
+  toast,
 } from '@mochi/web'
 import { Bookmark, Hash, Plus, RefreshCw, Search } from 'lucide-react'
 import type { Forum } from '@/api/types/forums'
@@ -16,7 +20,10 @@ import { loadSaved } from '@/lib/saved'
 import { SidebarProvider, useSidebarContext } from '@/context/sidebar-context'
 import { useForumsInfo, useCreatePost } from '@/hooks/use-forums-queries'
 import { CreateForumDialog } from '@/features/forums/components/create-forum-dialog'
-import { CreatePostDialog } from '@/features/forums/components/create-post-dialog'
+import {
+  CreatePostDialog,
+  usePreloadPostForm,
+} from '@/features/forums/components/create-post-dialog'
 
 function ForumsLayoutInner() {
   const { t } = useLingui()
@@ -38,23 +45,23 @@ function ForumsLayoutInner() {
   } = useForumsInfo()
   const forums = useMemo(() => data?.data?.forums ?? [], [data?.data?.forums])
 
-  // Hydrate the saved-posts mirror so bookmarks reflect server state
+  // Hydrate the saved-posts mirror so bookmarks reflect server state: for a
+  // signed-in reader on the app's own path, the only place -/saved/list
+  // answers (a class action: not an anonymous visitor's, and a forum's domain
+  // routes -/x to the forum's own actions, which have no saved list).
+  const signedIn = useAuthStore((state) => state.isAuthenticated)
   useEffect(() => {
-    void loadSaved()
-  }, [])
+    if (signedIn && !isDomainEntityRouting()) void loadSaved()
+  }, [signedIn])
 
-  // Find forums for dialog
-  const dialogForum = useMemo(() => {
-    if (!postDialogForum) return null
-    return (
-      forums.find(
-        (f) => f.id === postDialogForum || f.fingerprint === postDialogForum
-      ) ?? null
-    )
-  }, [forums, postDialogForum])
+  // The forum the dialog writes in, as the page opening it gave it: a forum
+  // previewed here is not in the held list.
+  const dialogForum = postDialogForum
+  // The dialog mounts only as it opens, so its form is asked for here.
+  usePreloadPostForm()
 
   // Create post mutation
-  const createPostMutation = useCreatePost(postDialogForum)
+  const createPostMutation = useCreatePost(postDialogForum?.id ?? null)
 
   const handleCreatePost = useCallback(
     (data: {
@@ -119,9 +126,22 @@ function ForumsLayoutInner() {
               {
                 id: 'retry-forums-load',
                 title: t`Retry forums load`,
+                // The server's reason, beside the item and whole in its
+                // tooltip, which the row's width would cut short; a retry
+                // pressed that fails again says it as it fails.
+                meta: getErrorMessage(
+                  forumsInfoError,
+                  t`Failed to load forums`
+                ),
+                tooltipAlways: true,
                 icon: RefreshCw,
                 onClick: () => {
-                  void refetchForumsInfo()
+                  void refetchForumsInfo().then((result) => {
+                    if (result.error)
+                      toast.error(
+                        getErrorMessage(result.error, t`Failed to load forums`)
+                      )
+                  })
                 },
                 className: 'text-destructive',
               },
@@ -157,13 +177,13 @@ function ForumsLayoutInner() {
       {dialogForum && (
         <CreatePostDialog
           forumId={dialogForum.id}
-          forumName={dialogForum.name}
           destination={dialogForum.destination}
           onCreate={handleCreatePost}
           isPending={createPostMutation.isPending}
           isSuccess={createPostMutation.isSuccess}
           isError={createPostMutation.isError}
           progress={createPostMutation.progress}
+          onClose={createPostMutation.forget}
           open={postDialogOpen}
           onOpenChange={(open) => {
             if (!open) {

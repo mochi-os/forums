@@ -15,8 +15,13 @@ const api = vi.hoisted(() => ({
   addCommunities: vi.fn(),
   importCommunities: vi.fn(),
 }))
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
 vi.mock('@/api/forums', () => ({ default: api }))
+vi.mock('@mochi/web', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@mochi/web')>()),
+  toast: toasts,
+}))
 
 function renderAccounts() {
   const client = new QueryClient({
@@ -37,9 +42,34 @@ describe('LemmyAccounts', () => {
   beforeEach(() => {
     i18n.load('en', {})
     i18n.activate('en')
+    toasts.success.mockClear()
     api.listAccounts.mockResolvedValue([
       { id: 'l1', type: 'lemmy', identifier: 'me@lemmy.example' },
     ])
+  })
+
+  // Each count agrees with its own noun, in the user's number format, and the
+  // three are joined as the language joins a list.
+  it.each([
+    [false, 'Imported 1 community, 2 blocks, and 1,234 saved posts'],
+    [
+      true,
+      'Imported 1 community, 2 blocks, and 1,234 saved posts so far; the rest follow',
+    ],
+  ])('tells of an import, more to come: %s', async (more, told) => {
+    api.importCommunities.mockResolvedValue({
+      communities: 1,
+      blocks: 2,
+      saved: 1234,
+      more,
+    })
+    const user = userEvent.setup()
+    renderAccounts()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Import settings' })
+    )
+    await vi.waitFor(() => expect(toasts.success).toHaveBeenCalledWith(told))
   })
 
   it.each([

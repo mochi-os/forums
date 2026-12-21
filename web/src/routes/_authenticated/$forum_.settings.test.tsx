@@ -2,18 +2,48 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
+import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
+import { useAccounts } from '@mochi/web'
 import forumsApi from '@/api/forums'
 import {
+  AiSettingsSection,
   CommunitySection,
   MembersSection,
   SensitiveSection,
+  settingsForum,
+  useForumRemoval,
 } from './$forum_.settings'
+
+// The page's forum is the information answer's whole forum: its sensitive
+// mark and address reach the Content and Identity sections.
+describe('settingsForum', () => {
+  it('carries the forum as answered, with the fingerprint and manage beside it', () => {
+    const forum = settingsForum({
+      entity: true,
+      forum: {
+        id: 'f1',
+        fingerprint: '',
+        name: 'Books',
+        members: 0,
+        updated: 0,
+        sensitive: 1,
+        address: 'https://example.com/~books',
+      },
+      permissions: { view: true, post: true, manage: true },
+      fingerprint: 'abcdefghi',
+    } as never)
+    expect(forum.sensitive).toBe(1)
+    expect(forum.address).toBe('https://example.com/~books')
+    expect(forum.fingerprint).toBe('abcdefghi')
+    expect(forum.can_manage).toBe(true)
+  })
+})
 
 vi.mock('@/api/forums', () => ({
   default: {
@@ -23,14 +53,34 @@ vi.mock('@/api/forums', () => ({
     getPublish: vi.fn(),
     setPublish: vi.fn(),
     clearPublish: vi.fn(),
+    deleteForum: vi.fn(),
     setSensitive: vi.fn(),
+    getAiPrompts: vi.fn(),
+    setAiPrompt: vi.fn(),
+    setAiSettings: vi.fn(),
   },
 }))
 
 vi.mock('@mochi/web', async (original) => ({
   ...(await original<typeof import('@mochi/web')>()),
   toast: { success: vi.fn(), error: vi.fn() },
+  useAccounts: vi.fn(),
 }))
+
+// The step-up dialog stands in as its request: a test settles it with a proof
+// or dismisses it.
+const stepUp = vi.hoisted(() => ({ request: vi.fn() }))
+vi.mock('@/lib/use-step-up', () => ({
+  useStepUp: () => ({ request: stepUp.request, dialog: null }),
+}))
+
+// Radix's select reads pointer capture and scrolls its item into view, which
+// jsdom has not got.
+beforeAll(() => {
+  Element.prototype.hasPointerCapture ??= () => false
+  Element.prototype.releasePointerCapture ??= () => {}
+  Element.prototype.scrollIntoView ??= () => {}
+})
 
 function renderCommunity(onChanged = vi.fn()) {
   const client = new QueryClient({
@@ -49,6 +99,7 @@ function renderCommunity(onChanged = vi.fn()) {
 const unpublished = {
   data: {
     published: false,
+    offered: true,
     address: '',
     identifier: '',
     domains: ['example.com'],
@@ -85,15 +136,58 @@ describe('CommunitySection', () => {
     expect(onChanged).toHaveBeenCalled()
   })
 
-  it('withdraws a published community', async () => {
+  it('withdraws a published community once the user confirms it is them', async () => {
     vi.mocked(forumsApi.getPublish).mockResolvedValue(published as never)
     vi.mocked(forumsApi.clearPublish).mockResolvedValue(unpublished as never)
+    stepUp.request.mockReset()
+    stepUp.request.mockImplementation((run: (token: string) => void) => run('proof'))
     const user = userEvent.setup()
     renderCommunity()
     await screen.findByText('@books@example.com')
     expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Withdraw' }))
-    await waitFor(() => expect(forumsApi.clearPublish).toHaveBeenCalledWith('f1'))
+    expect(stepUp.request).toHaveBeenCalled()
+    await waitFor(() =>
+      expect(forumsApi.clearPublish).toHaveBeenCalledWith('f1', 'proof')
+    )
+  })
+
+  it('withdraws nothing when the step-up is dismissed', async () => {
+    vi.mocked(forumsApi.getPublish).mockResolvedValue(published as never)
+    vi.mocked(forumsApi.clearPublish).mockReset()
+    stepUp.request.mockReset()
+    stepUp.request.mockImplementation(
+      (_run: (token: string) => void, cancel?: () => void) => cancel?.()
+    )
+    const user = userEvent.setup()
+    renderCommunity()
+    await screen.findByText('@books@example.com')
+    await user.click(screen.getByRole('button', { name: 'Withdraw' }))
+    expect(stepUp.request).toHaveBeenCalled()
+    expect(forumsApi.clearPublish).not.toHaveBeenCalled()
+    // The button is offered again, not left spinning.
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeEnabled()
+  })
+
+  it('shows nothing where the server hosts no fediverse accounts', async () => {
+    vi.mocked(forumsApi.getPublish).mockResolvedValue({
+      data: { ...unpublished.data, offered: false },
+    } as never)
+    renderCommunity()
+    await waitFor(() => expect(forumsApi.getPublish).toHaveBeenCalled())
+    // Settled: the answer has been read and still nothing shows.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(screen.queryByText('Community')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Community name')).not.toBeInTheDocument()
+  })
+
+  it('still shows a published community to withdraw where the server has stopped hosting them', async () => {
+    vi.mocked(forumsApi.getPublish).mockResolvedValue({
+      data: { ...published.data, offered: false },
+    } as never)
+    renderCommunity()
+    expect(await screen.findByText('@books@example.com')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeInTheDocument()
   })
 
   it('offers the domain where the owner may take names on several', async () => {
@@ -102,6 +196,62 @@ describe('CommunitySection', () => {
     } as never)
     renderCommunity()
     expect(await screen.findByLabelText('Domain')).toBeInTheDocument()
+  })
+})
+
+// Deleting a forum published as a community takes the community with it, so
+// the user confirms it is them first; a forum that is no community goes as it
+// did.
+describe('useForumRemoval', () => {
+  function removal() {
+    const client = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    })
+    return renderHook(() => useForumRemoval(vi.fn()), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <I18nProvider i18n={i18n}>
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        </I18nProvider>
+      ),
+    }).result
+  }
+
+  beforeEach(() => {
+    vi.mocked(forumsApi.deleteForum).mockReset()
+    vi.mocked(forumsApi.deleteForum).mockResolvedValue({ data: {} } as never)
+    stepUp.request.mockReset()
+  })
+
+  it('asks for the step-up before deleting a forum published as a community', async () => {
+    stepUp.request.mockImplementation((run: (token: string) => void) => run('proof'))
+    const result = removal()
+    act(() =>
+      result.current.remove({ id: 'f1', hosted: 'g1', can_manage: true } as never)
+    )
+    expect(stepUp.request).toHaveBeenCalled()
+    await waitFor(() =>
+      expect(forumsApi.deleteForum).toHaveBeenCalledWith('f1', 'proof')
+    )
+  })
+
+  it('deletes nothing when the step-up is dismissed', () => {
+    stepUp.request.mockImplementation(() => {})
+    const result = removal()
+    act(() =>
+      result.current.remove({ id: 'f1', hosted: 'g1', can_manage: true } as never)
+    )
+    expect(forumsApi.deleteForum).not.toHaveBeenCalled()
+  })
+
+  it('deletes a forum that is no community with no step-up', async () => {
+    const result = removal()
+    act(() =>
+      result.current.remove({ id: 'f2', hosted: '', can_manage: true } as never)
+    )
+    expect(stepUp.request).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(forumsApi.deleteForum).toHaveBeenCalledWith('f2', undefined)
+    )
   })
 })
 
@@ -262,5 +412,66 @@ describe('SensitiveSection', () => {
     const toggle = screen.getByRole('switch', { name: 'Sensitive' })
     await user.click(toggle)
     await waitFor(() => expect(toggle).not.toBeChecked())
+  })
+})
+
+describe('AiSettingsSection', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(useAccounts).mockReturnValue({
+      accounts: [
+        { id: 'a1', label: 'First', identifier: '' },
+        { id: 'a2', label: 'Second', identifier: '' },
+      ],
+      isLoading: false,
+    } as never)
+    vi.mocked(forumsApi.setAiSettings).mockResolvedValue({} as never)
+  })
+
+  function renderAi() {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={client}>
+          {/* The forum row as the owner is shown it: no account. */}
+          <AiSettingsSection
+            forumId='f1'
+            aiMode='tag'
+            aiAccount=''
+            onSave={vi.fn()}
+          />
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+  }
+
+  it('shows the account the forum holds, and a mode change keeps it', async () => {
+    vi.mocked(forumsApi.getAiPrompts).mockResolvedValue({
+      prompts: {},
+      defaults: { tag: 'T', score: 'S' },
+      mode: 'tag',
+      account: 'a2',
+    })
+    const user = userEvent.setup()
+    renderAi()
+    // The owner's own answer names the account the row leaves out.
+    expect(await screen.findByText('Second')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('combobox')[0])
+    await user.click(await screen.findByRole('option', { name: 'Disabled' }))
+    await waitFor(() =>
+      expect(forumsApi.setAiSettings).toHaveBeenCalledWith('f1', '', 'a2')
+    )
+  })
+
+  it('takes the forum row from a server that does not answer its own', async () => {
+    vi.mocked(forumsApi.getAiPrompts).mockResolvedValue({
+      prompts: {},
+      defaults: { tag: 'T', score: 'S' },
+    })
+    renderAi()
+    expect(await screen.findByText('Default account')).toBeInTheDocument()
+    expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Tag')
   })
 })

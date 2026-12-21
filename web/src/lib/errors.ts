@@ -4,11 +4,6 @@
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
 import { ApiError } from '@mochi/web'
 
-export function toError(error: unknown, fallback: string): Error {
-  if (error instanceof Error) return error
-  return new Error(fallback)
-}
-
 export function getErrorStatus(error: unknown): number | undefined {
   if (error instanceof ApiError) {
     return error.status

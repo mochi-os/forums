@@ -8,15 +8,13 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import {
   ThemeProvider,
-  SearchProvider,
   createQueryClient,
-  getRouterBasepath,
+  getAppBasepath,
   I18nProvider,
   startRoutePrefetch,
   RouteError,
   type Catalogs,
 } from '@mochi/web'
-import { ForumsCommandMenu } from './components/layout/forums-command-menu'
 // Generated Routes
 import { routeTree } from './routeTree.gen'
 // Styles
@@ -184,13 +182,18 @@ const catalogs: Catalogs = {
 
 const queryClient = createQueryClient()
 
+// getAppBasepath leaves the fingerprint out of the basepath, as the routes
+// carry it as $forum: a signed-out visitor's /forums/<fingerprint>, which core
+// marks with the forum's fingerprint, opened the class-level index instead,
+// and its information is refused to anyone not signed in. On a domain route
+// it is the route's own path, where the index shows the routed forum.
 // A route without its own errorComponent gets no boundary at all, so a page
 // error climbed to __root and replaced the sidebar along with it. The default
 // gives every route its own boundary, so the error stays in the content pane.
 const router = createRouter({
   routeTree,
   context: { queryClient },
-  basepath: getRouterBasepath(),
+  basepath: getAppBasepath(),
   defaultPreload: false,
   defaultErrorComponent: RouteError,
 })
@@ -214,10 +217,7 @@ if (!rootElement.innerHTML) {
       <QueryClientProvider client={queryClient}>
         <I18nProvider catalogs={catalogs}>
           <ThemeProvider>
-            <SearchProvider>
-              <RouterProvider router={router} />
-              <ForumsCommandMenu />
-            </SearchProvider>
+            <RouterProvider router={router} />
           </ThemeProvider>
         </I18nProvider>
       </QueryClientProvider>

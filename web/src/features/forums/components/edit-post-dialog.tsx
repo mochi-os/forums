@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This file is part of Mochi, licensed under the GNU AGPL v3 with the
 // Mochi Application Interface Exception - see license.txt and license-exception.md.
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -22,8 +22,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  getAppPath,
-  authenticatedUrl,
   AttachmentComposer,
   AttachmentAddTile,
   cn,
@@ -42,7 +40,7 @@ import {
 } from '@mochi/web'
 import { Check } from 'lucide-react'
 import type { Post, Attachment as AttachmentData } from '@/api/types/posts'
-import { forumPath } from '@/lib/forum-path'
+import { attachmentUrl } from '@/features/forums/attachment-url'
 import {
   buildForumPostEditDraft,
   forumPostEditOriginalFromPost,
@@ -91,14 +89,17 @@ export function EditPostDialog({
   progress,
 }: EditPostDialogProps) {
   const { t } = useLingui()
-  const appPath = getAppPath()
   const [items, setItems] = useState<EditingAttachment[]>([])
   // Keyed by attachment id (existing) or pendingFileKey (new), so neither
   // removal nor reorder can re-attach a caption to the wrong item.
   const [captions, setCaptions] = useState<Record<string, string>>({})
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const postSchema = usePostSchema()
+  // How many attachments the post keeps, as the schema reads it when it
+  // validates: a post with attachments, or a link, needs no body.
+  const fileCount = useRef(0)
+  const countFiles = useCallback(() => fileCount.current, [])
+  const postSchema = usePostSchema(countFiles)
 
   const form = useForm<EditPostFormValues>({
     resolver: zodResolver(postSchema),
@@ -110,6 +111,13 @@ export function EditPostDialog({
       language: post.language ?? '',
     },
   })
+
+  // The attachments changed outside the form's fields: check the body again.
+  useEffect(() => {
+    if (fileCount.current === items.length) return
+    fileCount.current = items.length
+    void form.trigger('body')
+  }, [items.length, form])
 
   // Reset the draft when the dialog opens, or when it is switched to a
   // different post. Keyed on post.id (via the ref guard), NOT the post object:
@@ -162,12 +170,16 @@ export function EditPostDialog({
   const watchedBody = form.watch('body')
   const watchedSensitive = form.watch('sensitive')
   const watchedLanguage = form.watch('language')
+  // The link too: left out, a link added on its own changed nothing the memo
+  // saw, and a post with a link read as changed from the moment it opened.
+  const watchedUrl = form.watch('url')
   const hasChanges = useMemo(() => {
     const draft = buildForumPostEditDraft(
       items,
       {
         title: watchedTitle,
         body: watchedBody,
+        url: watchedUrl,
         sensitive: watchedSensitive,
         language: watchedLanguage,
       },
@@ -180,6 +192,7 @@ export function EditPostDialog({
     items,
     watchedTitle,
     watchedBody,
+    watchedUrl,
     watchedSensitive,
     watchedLanguage,
     captions,
@@ -225,9 +238,7 @@ export function EditPostDialog({
             size: att.size,
             type: att.type ?? '',
             previewUrl: att.type?.startsWith('image/')
-              ? authenticatedUrl(
-                  `${appPath}/${forumPath(post.forum)}/-/attachments/${att.id}/thumbnail`
-                )
+              ? (attachmentUrl(post.forum, att.id, 'thumbnail') ?? null)
               : null,
             caption: captions[att.id],
             // Saved attachments are not part of the save's upload, so they
@@ -259,7 +270,7 @@ export function EditPostDialog({
           progress: progress?.slices?.[newFiles.indexOf(file)],
         }
       }),
-    [items, captions, appPath, post.forum, urlByNewFile, newFiles, progress]
+    [items, captions, post.forum, urlByNewFile, newFiles, progress]
   )
 
   // One staging path for the picker and for a drop. The list mixes saved

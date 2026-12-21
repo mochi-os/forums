@@ -75,6 +75,36 @@ describe('EditPostDialog draft persistence', () => {
   })
 })
 
+// The preview of an image already on the post is the forum's own attachment
+// route, through attachmentUrl: the id encoded as one segment, and an id that
+// cannot be one shown as a file rather than fetched from another path.
+describe('EditPostDialog previews', () => {
+  const image = (id: string, name: string) =>
+    ({ id, name, type: 'image/png', size: 1 }) as unknown as NonNullable<
+      Post['attachments']
+    >[number]
+
+  it('previews an image from its encoded id, and nothing for an id that is no segment', () => {
+    renderHarness(
+      makePost({
+        attachments: [
+          image('a?b', 'cat.png'),
+          image('../x', 'climb.png'),
+          image('..', 'evil.png'),
+        ],
+      })
+    )
+    expect(screen.getByAltText('cat.png').getAttribute('src')).toBe(
+      '/f1/-/attachments/a%3Fb/thumbnail'
+    )
+    expect(screen.getByAltText('climb.png').getAttribute('src')).toBe(
+      '/f1/-/attachments/..%2Fx/thumbnail'
+    )
+    expect(screen.queryByAltText('evil.png')).toBeNull()
+    expect(screen.getByText('evil.png')).toBeInTheDocument()
+  })
+})
+
 describe('EditPostDialog marks', () => {
   it('carries the language and a changed sensitive mark', async () => {
     const user = userEvent.setup()
@@ -105,5 +135,52 @@ describe('EditPostDialog marks', () => {
       sensitive: false,
       language: 'fr',
     })
+  })
+})
+
+// The link is part of what the dialog compares: one added on its own is a
+// change, and an untouched post with a link is none.
+describe('EditPostDialog link', () => {
+  it('enables Save when only a link is added', async () => {
+    const user = userEvent.setup()
+    renderHarness(makePost())
+    const save = screen.getByRole('button', { name: 'Save changes' })
+    expect(save).toBeDisabled()
+    await user.type(screen.getByLabelText('Link'), 'https://example.com/a')
+    expect(save).toBeEnabled()
+  })
+
+  it('reports no change for a post that has a link, edited back as it was', async () => {
+    const user = userEvent.setup()
+    renderHarness(makePost({ url: 'https://example.com/a' }))
+    // Typed and taken back, so the form has validated and only the compare
+    // decides whether Save is offered.
+    const title = screen.getByDisplayValue('Original title')
+    await user.type(title, 'x')
+    await user.type(title, '{Backspace}')
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+  })
+})
+
+// A body is required only of a post with no link and no attachment, as the
+// server requires it: a link post made with no words (as a Lemmy app makes
+// one) can be edited.
+describe('EditPostDialog body', () => {
+  it('saves a link post that has no body', async () => {
+    const user = userEvent.setup()
+    renderHarness(makePost({ body: '', url: 'https://example.com/a' }))
+    const title = screen.getByDisplayValue('Original title')
+    await user.type(title, ' again')
+    expect(
+      await screen.findByRole('button', { name: 'Save changes' })
+    ).toBeEnabled()
+  })
+
+  it('still requires a body of a post with no link and no attachment', async () => {
+    const user = userEvent.setup()
+    renderHarness(makePost())
+    const body = screen.getByDisplayValue('Original body')
+    await user.clear(body)
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
   })
 })

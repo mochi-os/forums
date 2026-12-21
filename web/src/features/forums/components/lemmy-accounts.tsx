@@ -16,6 +16,7 @@ import {
   naturalCompare,
   providerName,
   toast,
+  useFormat,
 } from '@mochi/web'
 import { Download, Plus } from 'lucide-react'
 import forumsApi from '@/api/forums'
@@ -23,6 +24,7 @@ import { forumsKeys } from '@/hooks/use-forums-queries'
 
 export function LemmyAccounts() {
   const { t } = useLingui()
+  const { formatNumber, formatList } = useFormat()
   const queryClient = useQueryClient()
   // Which account's action is running: that button spins, and the account's
   // other one waits, as both write its communities.
@@ -63,10 +65,29 @@ export function LemmyAccounts() {
     setBusy({ account, action: 'import' })
     try {
       const answer = await forumsApi.importCommunities(account)
+      // Each count agrees with its own noun, and the three are joined as
+      // the language joins a list.
+      const communities = formatNumber(answer.communities)
+      const blocks = formatNumber(answer.blocks)
+      const saved = formatNumber(answer.saved)
+      const imported = formatList([
+        plural(answer.communities, {
+          one: `${communities} community`,
+          other: `${communities} communities`,
+        }),
+        plural(answer.blocks, {
+          one: `${blocks} block`,
+          other: `${blocks} blocks`,
+        }),
+        plural(answer.saved, {
+          one: `${saved} saved post`,
+          other: `${saved} saved posts`,
+        }),
+      ])
       toast.success(
         answer.more
-          ? t`Imported ${answer.communities} communities, ${answer.blocks} blocks and ${answer.saved} saved posts so far; the rest follow`
-          : t`Imported ${answer.communities} communities, ${answer.blocks} blocks and ${answer.saved} saved posts`
+          ? t`Imported ${imported} so far; the rest follow`
+          : t`Imported ${imported}`
       )
       await queryClient.invalidateQueries({ queryKey: forumsKeys.all })
     } catch (err) {

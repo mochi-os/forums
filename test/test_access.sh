@@ -15,6 +15,9 @@ set +e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CURL="$SCRIPT_DIR/../../../claude/scripts/curl.sh"
+# The session goes to curl in a 0600 config file, off its command line
+# (curl-secret.sh).
+. "$SCRIPT_DIR/../../../claude/scripts/curl-secret.sh"
 
 FORUM_ID=$($CURL -i 1 -a admin -X POST -H "Content-Type: application/json" \
     -d '{"name":"Access Test Forum","access":"post"}' "/forums/-/create" \
@@ -23,7 +26,7 @@ POST_ID=$($CURL -i 1 -a admin -X POST -F "forum=$FORUM_ID" -F "title=Access Test
     -F "body=Access test post" "/forums/-/post/create" \
     | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['id'])" 2>/dev/null)
 SUBSCRIBER_SESSION=$("$SCRIPT_DIR/../../../claude/scripts/get-token.sh" admin 2 2>/dev/null)
-SUBSCRIBER_ID=$(curl -s -b "session=$SUBSCRIBER_SESSION" "http://localhost:8082/_/identity" \
+SUBSCRIBER_ID=$(secret_curl -b "session=$SUBSCRIBER_SESSION" -- -s "http://localhost:8082/_/identity" \
     | python3 -c "import sys,json; print(json.load(sys.stdin)['identity']['id'])" 2>/dev/null)
 
 if [ -z "$FORUM_ID" ] || [ -z "$POST_ID" ] || [ -z "$SUBSCRIBER_ID" ]; then
