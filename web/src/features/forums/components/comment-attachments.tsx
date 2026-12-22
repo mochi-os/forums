@@ -26,14 +26,18 @@ export function CommentAttachments({
   // The addresses carry the viewer's token, as the post gallery's do: inside
   // the sandboxed shell iframe an <img> sends no cookies, so a private
   // container's attachment would 401 and the thumbnail never appear.
+  // A gap of its own above the files: the text above ends on its line
+  // height alone, which leaves a one-line comment's image too close.
   return (
-    <AttachmentGallery
-      attachments={shown}
-      getUrl={(att) => attachmentUrl(forumId, att.id, '', server) ?? ''}
-      getThumbnailUrl={(att) =>
-        attachmentUrl(forumId, att.id, 'thumbnail', server) ?? ''
-      }
-      rowHeight={80}
-    />
+    <div className='mt-2'>
+      <AttachmentGallery
+        attachments={shown}
+        getUrl={(att) => attachmentUrl(forumId, att.id, '', server) ?? ''}
+        getThumbnailUrl={(att) =>
+          attachmentUrl(forumId, att.id, 'thumbnail', server) ?? ''
+        }
+        rowHeight={80}
+      />
+    </div>
   )
 }
