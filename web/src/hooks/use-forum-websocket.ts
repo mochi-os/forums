@@ -36,6 +36,7 @@ interface ForumWebsocketEvent {
     | 'tag/add'
     | 'tag/remove'
     | 'forum/update'
+    | 'forum/resynced'
     | 'forum/removed'
     | 'forum/deleted'
   forum: string
@@ -150,6 +151,19 @@ export function useForumWebsocket(
 
       const forumId = data.forum
 
+      // Reload this forum's lists of posts, keyed by fingerprint or entity id.
+      const reloadList = () =>
+        void queryClient.invalidateQueries({
+          queryKey: ['forum-posts'],
+          predicate: (query) => {
+            const key = query.queryKey
+            if (key[0] !== 'forum-posts') return false
+            const queryForumId = key[1] as string | undefined
+            if (!queryForumId) return false
+            return queryForumId === forumKey || queryForumId === forumId
+          },
+        })
+
       // A brand-new top-level post: queue it behind the "new posts available"
       // pill instead of injecting it into the list under the reader. Other post
       // events (edit/delete/lock/pin/...) still flow through to live-update
@@ -171,16 +185,7 @@ export function useForumWebsocket(
         case 'post/status': // our own submission's outcome: clears the "Pending approval" badge
         case 'tag/add':
         case 'tag/remove':
-          void queryClient.invalidateQueries({
-            queryKey: ['forum-posts'],
-            predicate: (query) => {
-              const key = query.queryKey
-              if (key[0] !== 'forum-posts') return false
-              const queryForumId = key[1] as string | undefined
-              if (!queryForumId) return false
-              return queryForumId === forumKey || queryForumId === forumId
-            },
-          })
+          reloadList()
           if (data.post) {
             void queryClient.invalidateQueries({
               queryKey: forumsKeys.post(forumId, data.post),
@@ -215,16 +220,7 @@ export function useForumWebsocket(
           // deleted the optimistic pending row. Surface the reason and refresh
           // the post list so the row disappears from the UI.
           toast.error(rejectMessage(data.reason, 'post'))
-          void queryClient.invalidateQueries({
-            queryKey: ['forum-posts'],
-            predicate: (query) => {
-              const key = query.queryKey
-              if (key[0] !== 'forum-posts') return false
-              const queryForumId = key[1] as string | undefined
-              if (!queryForumId) return false
-              return queryForumId === forumKey || queryForumId === forumId
-            },
-          })
+          reloadList()
           break
         case 'comment/reject':
           // Same shape as post/reject: the owner refused the comment and the
@@ -246,6 +242,21 @@ export function useForumWebsocket(
           // The owner finished pushing a fresh subscriber's initial content
           // (server flipped `populated`); re-run the route loader so the board
           // leaves its loading state and renders the now-complete forum.
+          onSyncRef.current?.()
+          break
+        case 'forum/resynced':
+          // This server pulled the whole forum from its owner again, so any
+          // post or thread on the page may be out of date: the list, every
+          // open thread of the forum and the route loader all load again.
+          reloadList()
+          void queryClient.invalidateQueries({
+            queryKey: [...forumsKeys.all, 'post', forumId],
+          })
+          if (forumKey && forumKey !== forumId) {
+            void queryClient.invalidateQueries({
+              queryKey: [...forumsKeys.all, 'post', forumKey],
+            })
+          }
           onSyncRef.current?.()
           break
       }
