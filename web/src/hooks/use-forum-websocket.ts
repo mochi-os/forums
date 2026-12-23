@@ -11,6 +11,7 @@ import {
   entityWebsocketManager,
   type EntityWebsocketEvent,
 } from '@mochi/web'
+import { applyFrame, isListed } from '@/lib/patch'
 import { forumsKeys, forumsInfoQueryOptions } from './use-forums-queries'
 
 interface ForumWebsocketEvent {
@@ -95,7 +96,9 @@ export type ForumGoneReason = 'removed' | 'deleted'
 
 /**
  * Subscribe to a forum's websocket events. With `onNewPost`, `post/create`
- * events go to the callback instead of invalidating the posts list. `onGone`
+ * events go to the callback instead of invalidating the posts list, as does a
+ * restored post the list does not hold; `onPostGone` fires when a post is
+ * deleted or removed, so one still waiting is no longer counted. `onGone`
  * fires when the owner removes this user from the forum or deletes it.
  * `onResync` fires when a resync reloads the list, so posts the page counts as
  * new are in it; `onSync` alone does not say so, as forum/update reloads only
@@ -107,7 +110,8 @@ export function useForumWebsocket(
   onNewPost?: (postId?: string) => void,
   onSync?: () => void,
   onGone?: (reason: ForumGoneReason) => void,
-  onResync?: () => void
+  onResync?: () => void,
+  onPostGone?: (postId: string) => void
 ) {
   const queryClient = useQueryClient()
   const authReady = useAuthStore((state) => state.isInitialized)
@@ -127,6 +131,8 @@ export function useForumWebsocket(
   onGoneRef.current = onGone
   const onResyncRef = useRef(onResync)
   onResyncRef.current = onResync
+  const onPostGoneRef = useRef(onPostGone)
+  onPostGoneRef.current = onPostGone
 
   useEffect(() => {
     if (!authReady) return
@@ -172,11 +178,21 @@ export function useForumWebsocket(
 
       // A brand-new top-level post: queue it behind the "new posts available"
       // pill instead of injecting it into the list under the reader. Other post
-      // events (edit/delete/lock/pin/...) still flow through to live-update
-      // already-visible rows.
+      // events (edit/delete/lock/pin/...) change the post they name where it
+      // stands, so the queued ones stay out of the list until asked for.
       if (data.type === 'post/create' && onNewPostRef.current) {
         onNewPostRef.current(data.post)
         return
+      }
+      if (data.post) {
+        if (data.type === 'post/delete' || data.type === 'post/remove') {
+          onPostGoneRef.current?.(data.post)
+        } else if (
+          data.type === 'post/restore' &&
+          !isListed(queryClient, data.post)
+        ) {
+          onNewPostRef.current?.(data.post)
+        }
       }
 
       switch (data.type) {
@@ -191,7 +207,7 @@ export function useForumWebsocket(
         case 'post/status': // our own submission's outcome: clears the "Pending approval" badge
         case 'tag/add':
         case 'tag/remove':
-          reloadList()
+          if (!applyFrame(queryClient, forumKey, data)) reloadList()
           if (data.post) {
             void queryClient.invalidateQueries({
               queryKey: forumsKeys.post(forumId, data.post),
@@ -223,10 +239,10 @@ export function useForumWebsocket(
           break
         case 'post/reject':
           // The forum owner refused the post; the Starlark handler has already
-          // deleted the optimistic pending row. Surface the reason and refresh
-          // the post list so the row disappears from the UI.
+          // deleted the optimistic pending row. Surface the reason and take
+          // the row out of the list.
           toast.error(rejectMessage(data.reason, 'post'))
-          reloadList()
+          if (!applyFrame(queryClient, forumKey, data)) reloadList()
           break
         case 'comment/reject':
           // Same shape as post/reject: the owner refused the comment and the

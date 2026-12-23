@@ -177,7 +177,8 @@ export function EntityForumPage({
     (postId) => newPosts.add(postId),
     () => void router.invalidate(),
     setGone,
-    () => void newPosts.clear()
+    () => void newPosts.clear(),
+    newPosts.remove
   )
 
   // Fallback for the websocket race: if forum/update is missed, poll the loader

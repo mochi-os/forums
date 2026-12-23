@@ -5203,6 +5203,11 @@ def action_post_view(a):
     post_id = a.input("post")
     forum_id = a.input("forum")
     server = a.input("server")
+    # The post as the forum's list shows it, for a page changing the one it
+    # holds: its comments counted, and no thread, which for a community is read
+    # from another server. A poll of a community tells an open page of every
+    # post it read, and the page asks for each.
+    listed = a.input("listed") == "true"
     user_id = a.user.identity.id if a.user else None
 
     # Bind the post to the route forum when we hold that forum, so a post can't
@@ -5301,7 +5306,8 @@ def action_post_view(a):
                 can_comment = False
     elif is_community(forum):
         # The thread is read from the community's server as it is opened.
-        community_comments_refresh(forum, post, user_id)
+        if not listed:
+            community_comments_refresh(forum, post, user_id)
         can_vote = community_posting(forum)
         can_comment = can_vote
     else:
@@ -5335,7 +5341,9 @@ def action_post_view(a):
     # Fetch every visible comment for the post in one query, then assemble the
     # tree in memory. Votes and attachments are batched too, so a thread of any
     # depth costs a fixed handful of queries instead of one per comment.
-    if can_moderate:
+    if listed:
+        all_comments = []
+    elif can_moderate:
         all_comments = mochi.db.rows("select * from comments where forum=? and post=? order by created desc",
             forum["id"], post_id) or []
     else:
@@ -5382,6 +5390,9 @@ def action_post_view(a):
     # old fetch-from-owner metadata fallback is obsolete.
     post["attachments"] = attachment_list(post_id, forum["id"])
     post["tags"] = enrich_tags(mochi.db.rows("select id, label, qid, source, relevance from tags where object=?", post_id) or [], get_interest_map(a))
+
+    if listed:
+        post["comments"] = enrich_posts_batch([post], user_id, can_moderate)[0].get(post_id, 0)
 
     comments = get_comments("", 0)
 
