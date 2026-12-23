@@ -97,13 +97,17 @@ export type ForumGoneReason = 'removed' | 'deleted'
  * Subscribe to a forum's websocket events. With `onNewPost`, `post/create`
  * events go to the callback instead of invalidating the posts list. `onGone`
  * fires when the owner removes this user from the forum or deletes it.
+ * `onResync` fires when a resync reloads the list, so posts the page counts as
+ * new are in it; `onSync` alone does not say so, as forum/update reloads only
+ * the route.
  */
 export function useForumWebsocket(
   forumKey?: string,
   userId?: string,
   onNewPost?: (postId?: string) => void,
   onSync?: () => void,
-  onGone?: (reason: ForumGoneReason) => void
+  onGone?: (reason: ForumGoneReason) => void,
+  onResync?: () => void
 ) {
   const queryClient = useQueryClient()
   const authReady = useAuthStore((state) => state.isInitialized)
@@ -121,6 +125,8 @@ export function useForumWebsocket(
   onSyncRef.current = onSync
   const onGoneRef = useRef(onGone)
   onGoneRef.current = onGone
+  const onResyncRef = useRef(onResync)
+  onResyncRef.current = onResync
 
   useEffect(() => {
     if (!authReady) return
@@ -248,6 +254,7 @@ export function useForumWebsocket(
           // This server pulled the whole forum from its owner again, so any
           // post or thread on the page may be out of date: the list, every
           // open thread of the forum and the route loader all load again.
+          onResyncRef.current?.()
           reloadList()
           void queryClient.invalidateQueries({
             queryKey: [...forumsKeys.all, 'post', forumId],

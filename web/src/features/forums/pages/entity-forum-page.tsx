@@ -169,13 +169,15 @@ export function EntityForumPage({
 
   // Real-time updates via WebSocket. onSync re-runs the route loader when the
   // owner finishes pushing a fresh subscriber's initial posts (server flips
-  // `populated`), so the board leaves its loading state.
+  // `populated`), so the board leaves its loading state. A resync reloads the
+  // list with the queued posts in it, so they are no longer counted.
   useForumWebsocket(
     forum.fingerprint,
     forumMember?.id,
     (postId) => newPosts.add(postId),
     () => void router.invalidate(),
-    setGone
+    setGone,
+    () => void newPosts.clear()
   )
 
   // Fallback for the websocket race: if forum/update is missed, poll the loader
