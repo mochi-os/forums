@@ -11,7 +11,12 @@ import { forumsKeys } from './use-forums-queries'
 
 const { subscribe, auth } = vi.hoisted(() => ({
   subscribe: vi.fn(),
-  auth: { isInitialized: true, isAuthenticated: true, token: 'token' },
+  auth: {
+    isInitialized: true,
+    isAuthenticated: true,
+    token: 'token',
+    identity: 'me',
+  },
 }))
 
 vi.mock('@mochi/web', async (importOriginal) => ({
@@ -25,6 +30,7 @@ type Handler = (event: Record<string, unknown>) => void
 beforeEach(() => {
   vi.clearAllMocks()
   subscribe.mockReturnValue(() => {})
+  Object.assign(auth, { token: 'token', identity: 'me' })
 })
 
 // The server sends forum/resynced once it has pulled the whole forum from its
@@ -55,5 +61,71 @@ describe('useForumWebsocket after a resync', () => {
     expect(onSync).toHaveBeenCalledTimes(1)
     expect([list(), thread(), byFingerprint()]).toEqual([true, true, true])
     expect([otherList(), otherThread()]).toEqual([false, false])
+  })
+})
+
+// The shell sends a fresh token every ten minutes: closing the socket on each
+// lost whatever was sent in the gap.
+describe('useForumWebsocket and the account', () => {
+  function signed() {
+    const client = new QueryClient()
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    return renderHook(() => useForumWebsocket('fp1', 'me'), { wrapper })
+  }
+
+  it('keeps the socket through a token refresh', () => {
+    const unsubscribe = vi.fn()
+    subscribe.mockReturnValue(unsubscribe)
+    const { rerender } = signed()
+
+    Object.assign(auth, { token: 'token-2' })
+    rerender()
+
+    expect(unsubscribe).not.toHaveBeenCalled()
+    expect(subscribe).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens another for another account', () => {
+    const unsubscribe = vi.fn()
+    subscribe.mockReturnValue(unsubscribe)
+    const { rerender } = signed()
+
+    Object.assign(auth, { identity: 'other', token: 'token-2' })
+    rerender()
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1)
+    expect(subscribe).toHaveBeenCalledTimes(2)
+  })
+})
+
+// The manager sends socket/reopen after a drop. It names no forum, and the
+// forum's own page keys its list by the entity id, not the socket's fingerprint.
+describe('useForumWebsocket after the socket reopens', () => {
+  it('reloads the page, its list and the open thread', () => {
+    const client = new QueryClient()
+    const stale = (key: readonly unknown[]) => {
+      client.setQueryData(key, {})
+      return () => client.getQueryState(key)?.isInvalidated
+    }
+    const list = stale(['forum-posts', 'forum-1', {}])
+    const thread = stale(forumsKeys.post('forum-1', 'p1'))
+    const other = stale(forumsKeys.list())
+    const onSync = vi.fn()
+    const onNewPost = vi.fn()
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    renderHook(() => useForumWebsocket('fp1', 'me', onNewPost, onSync), {
+      wrapper,
+    })
+    const handle = subscribe.mock.calls[0][1] as Handler
+
+    handle({ type: 'socket/reopen' })
+
+    expect(onSync).toHaveBeenCalledTimes(1)
+    expect(onNewPost).not.toHaveBeenCalled()
+    expect([list(), thread(), other()]).toEqual([true, true, false])
   })
 })
