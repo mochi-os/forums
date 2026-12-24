@@ -143,6 +143,7 @@ export function EntityForumPage({
     can_moderate: canModerate,
     hasAi,
     error: postsError,
+    asked,
     refetch,
   } = useInfinitePosts({
     forum: forum.id,
@@ -154,8 +155,9 @@ export function EntityForumPage({
   })
 
   // Queue real-time new posts behind a "new posts available" pill instead of
-  // injecting them while the user is reading.
-  const newPosts = usePendingItems()
+  // injecting them while the user is reading. A list asked for since, in
+  // another order say, has them in it; one filtered by tag may not.
+  const newPosts = usePendingItems(activeTag ? undefined : asked)
   const scrollRef = useRef<HTMLDivElement>(null)
   const handleShowNewPosts = useCallback(() => {
     newPosts.clear()

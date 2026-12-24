@@ -7,11 +7,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { useAuthStore } from '@mochi/web'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Forum } from '@/api/types/forums'
 import type { Post } from '@/api/types/posts'
+import { useForumWebsocket } from '@/hooks/use-forum-websocket'
 import { seedPosts } from '@/hooks/use-infinite-posts'
 import { EntityForumPage } from './entity-forum-page'
 
@@ -68,12 +69,19 @@ vi.mock('../components/forum-overview', () => ({
     posts,
     server,
     onSelectPost,
+    onTagFilter,
   }: {
     posts: Post[]
     server?: string
     onSelectPost: (forum: string, post: string) => void
+    onTagFilter: (label: string) => void
   }) => (
     <ul data-server={server ?? ''} data-testid='overview'>
+      <li>
+        <button type='button' onClick={() => onTagFilter('harbour')}>
+          filter by harbour
+        </button>
+      </li>
       {posts.map((post) => (
         <li key={post.id}>
           <button type='button' onClick={() => onSelectPost('f1', post.id)}>
@@ -208,6 +216,57 @@ describe('forum page controls', () => {
     expect(state.openPostDialog).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'f1', name: 'Forum' })
     )
+  })
+})
+
+// A list read afresh holds the posts that waited behind the count, so they are
+// no longer counted. One filtered by tag may lack them.
+describe('the count of new posts', () => {
+  const count = () => screen.queryByRole('button', { name: '1 new post' })
+
+  /** The page read part-way down, with a post arrived since. */
+  async function waiting() {
+    mount()
+    await screen.findByRole('button', { name: 'fetched' })
+    // At the top, arrivals join the list rather than wait.
+    const scroller = document.querySelector('.overflow-y-auto') as HTMLElement
+    scroller.scrollTop = 500
+    // Arrived after the list was asked for, by the clock.
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    act(() => vi.mocked(useForumWebsocket).mock.lastCall?.[2]?.('waiting'))
+    expect(count()).toBeTruthy()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+  const press = (name: string) =>
+    userEvent.click(screen.getByRole('button', { name }))
+  const reads = () => state.viewForum.mock.calls.length
+
+  it('ends once a new sort lists them', async () => {
+    await waiting()
+    await press('sort by top')
+    await waitFor(() => expect(count()).toBeNull())
+  })
+
+  it('stands when the new sort cannot be read', async () => {
+    await waiting()
+    state.viewForum.mockRejectedValue(new Error('refused'))
+    const before = reads()
+    await press('sort by top')
+    await waitFor(() => expect(reads()).toBeGreaterThan(before))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(count()).toBeTruthy()
+  })
+
+  it('stands under a tag filter, and ends once it is lifted', async () => {
+    await waiting()
+    const before = reads()
+    await press('filter by harbour')
+    await waitFor(() => expect(reads()).toBeGreaterThan(before))
+    await screen.findByRole('button', { name: 'fetched' })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(count()).toBeTruthy()
+    await press('harbour')
+    await waitFor(() => expect(count()).toBeNull())
   })
 })
 

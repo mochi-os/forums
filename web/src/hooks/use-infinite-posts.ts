@@ -48,6 +48,8 @@ interface UseInfinitePostsResult {
   hasNextPage: boolean
   fetchNextPage: () => void
   error: Error | null
+  /** When the list shown was asked for, from its first page. */
+  asked: number | undefined
   refetch: () => void
 }
 
@@ -64,6 +66,8 @@ interface PageData {
   nextCursor: number | undefined
   /** Where the next page resumes, from a server that sends it. */
   cursor: string | undefined
+  /** When it was asked for. */
+  asked: number
 }
 
 /** What the server answers a request for a page of posts with. */
@@ -105,7 +109,7 @@ export function postsKey({
   ] as const
 }
 
-function toPage(data: PostsResponse): PageData {
+function toPage(data: PostsResponse, asked: number): PageData {
   return {
     posts: data.posts ?? [],
     forum: data.forum,
@@ -116,6 +120,7 @@ function toPage(data: PostsResponse): PageData {
     hasMore: data.hasMore ?? false,
     nextCursor: data.nextCursor ?? undefined,
     cursor: typeof data.cursor === 'string' ? data.cursor : undefined,
+    asked,
   }
 }
 
@@ -152,7 +157,7 @@ export function seedPosts(
   if (state?.data && state.data.pages.length > 1) return undefined
   const data = client.setQueryData<PostsData>(
     key,
-    { pages: [toPage(response)], pageParams: [undefined] },
+    { pages: [toPage(response, asked)], pageParams: [undefined] },
     { updatedAt: asked }
   )
   return data ? { data } : undefined
@@ -174,6 +179,7 @@ export function useInfinitePosts({
       if (!forum) throw new Error('Forum ID required')
       const cursor = typeof pageParam === 'string' ? pageParam : undefined
       const before = typeof pageParam === 'number' ? pageParam : undefined
+      const asked = Date.now()
 
       let data: PostsResponse
 
@@ -204,7 +210,7 @@ export function useInfinitePosts({
         data = response.data ?? {}
       }
 
-      return toPage(data)
+      return toPage(data, asked)
     },
     initialPageParam: undefined as PageParam,
     getNextPageParam: (lastPage: PageData) =>
@@ -269,6 +275,7 @@ export function useInfinitePosts({
       void query.fetchNextPage()
     },
     error: (query.error as Error | null) ?? null,
+    asked: query.data?.pages?.[0]?.asked,
     refetch: () => {
       void query.refetch()
     },
