@@ -170,6 +170,8 @@ export interface ViewPostParams {
   forum: string
   post: string
   server?: string
+  /** The post as the forum's list shows it, without its thread. */
+  listed?: boolean
 }
 
 export interface ViewPostResponse {

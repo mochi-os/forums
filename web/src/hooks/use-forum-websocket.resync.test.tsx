@@ -62,6 +62,31 @@ describe('useForumWebsocket after a resync', () => {
     expect([list(), thread(), byFingerprint()]).toEqual([true, true, true])
     expect([otherList(), otherThread()]).toEqual([false, false])
   })
+
+  // The page stops counting new posts on a resync. A forum/update, sent when
+  // the member count changes too, leaves the list as it was, so posts still
+  // waiting must stay counted.
+  it('tells the page of a resync, and not of a forum/update', () => {
+    const client = new QueryClient()
+    const onSync = vi.fn()
+    const onResync = vi.fn()
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    renderHook(
+      () =>
+        useForumWebsocket('fp1', 'me', vi.fn(), onSync, undefined, onResync),
+      { wrapper }
+    )
+    const handle = subscribe.mock.calls[0][1] as Handler
+
+    handle({ type: 'forum/update', forum: 'forum-1' })
+    expect(onSync).toHaveBeenCalledTimes(1)
+    expect(onResync).not.toHaveBeenCalled()
+
+    handle({ type: 'forum/resynced', forum: 'forum-1' })
+    expect(onResync).toHaveBeenCalledTimes(1)
+  })
 })
 
 // The shell sends a fresh token every ten minutes: closing the socket on each

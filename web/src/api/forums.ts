@@ -106,7 +106,7 @@ import type {
 const client = createAppClient({ appName: 'forums' })
 
 const omitUndefined = (
-  params?: Record<string, string | number | undefined>
+  params?: Record<string, string | number | boolean | undefined>
 ): Record<string, string> => {
   if (!params) return {}
   return Object.fromEntries(
@@ -287,7 +287,10 @@ const forumsApi = {
     client.get<ViewPostResponse>(
       endpoints.forums.post.view(params.forum, params.post),
       {
-        params: omitUndefined({ server: params.server }),
+        params: omitUndefined({
+          server: params.server,
+          listed: params.listed,
+        }),
       }
     ),
 
