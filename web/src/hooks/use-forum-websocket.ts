@@ -100,7 +100,8 @@ export type ForumGoneReason = 'removed' | 'deleted'
  * restored post the list does not hold; `onPostGone` fires when a post is
  * deleted or removed, so one still waiting is no longer counted. `onGone`
  * fires when the owner removes this user from the forum or deletes it.
- * `onResync` fires when a resync reloads the list, so posts the page counts as
+ * `onResync` fires when a resync, or the socket opening again after a drop,
+ * reloads the list, so posts the page counts as
  * new are in it; `onSync` alone does not say so, as forum/update reloads only
  * the route.
  */
@@ -170,6 +171,7 @@ export function useForumWebsocket(
       // marked stale: only the ones on the page are fetched again.
       if (event.type === 'socket/reopen') {
         onSyncRef.current?.()
+        onResyncRef.current?.()
         void queryClient.invalidateQueries({ queryKey: ['forum-posts'] })
         void queryClient.invalidateQueries({
           queryKey: [...forumsKeys.all, 'post'],

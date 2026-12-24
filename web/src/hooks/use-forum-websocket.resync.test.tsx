@@ -138,18 +138,24 @@ describe('useForumWebsocket after the socket reopens', () => {
     const thread = stale(forumsKeys.post('forum-1', 'p1'))
     const other = stale(forumsKeys.list())
     const onSync = vi.fn()
+    const onResync = vi.fn()
     const onNewPost = vi.fn()
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     )
-    renderHook(() => useForumWebsocket('fp1', 'me', onNewPost, onSync), {
-      wrapper,
-    })
+    renderHook(
+      () =>
+        useForumWebsocket('fp1', 'me', onNewPost, onSync, undefined, onResync),
+      {
+        wrapper,
+      }
+    )
     const handle = subscribe.mock.calls[0][1] as Handler
 
     handle({ type: 'socket/reopen' })
 
     expect(onSync).toHaveBeenCalledTimes(1)
+    expect(onResync).toHaveBeenCalledTimes(1)
     expect(onNewPost).not.toHaveBeenCalled()
     expect([list(), thread(), other()]).toEqual([true, true, false])
   })
