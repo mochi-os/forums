@@ -100,7 +100,8 @@ export type ForumGoneReason = 'removed' | 'deleted'
  * restored post the list does not hold; `onPostGone` fires when a post is
  * deleted or removed, so one still waiting is no longer counted. `onGone`
  * fires when the owner removes this user from the forum or deletes it.
- * `onResync` fires when a resync reloads the list, so posts the page counts as
+ * `onResync` fires when a resync, or the socket opening again after a drop,
+ * reloads the list, so posts the page counts as
  * new are in it; `onSync` alone does not say so, as forum/update reloads only
  * the route.
  */
@@ -116,7 +117,10 @@ export function useForumWebsocket(
   const queryClient = useQueryClient()
   const authReady = useAuthStore((state) => state.isInitialized)
   const signedIn = useAuthStore((state) => state.isAuthenticated)
-  const authToken = useAuthStore((state) => state.token)
+  // The account, not the token: the shell sends a fresh token every ten
+  // minutes, and the manager reads it from the store whenever it connects.
+  // Closing the socket on each refresh lost the events sent in the gap.
+  const identity = useAuthStore((state) => state.identity)
 
   // Use ref for userId so it doesn't cause reconnections
   const userIdRef = useRef(userId)
@@ -158,6 +162,20 @@ export function useForumWebsocket(
         onGoneRef.current?.(
           data.type === 'forum/removed' ? 'removed' : 'deleted'
         )
+        return
+      }
+
+      // The socket opened again after a drop, and what was sent meanwhile is
+      // lost. The event names no forum, and a list may be keyed by the forum's
+      // entity id, which this hook is not given, so every list and thread is
+      // marked stale: only the ones on the page are fetched again.
+      if (event.type === 'socket/reopen') {
+        onSyncRef.current?.()
+        onResyncRef.current?.()
+        void queryClient.invalidateQueries({ queryKey: ['forum-posts'] })
+        void queryClient.invalidateQueries({
+          queryKey: [...forumsKeys.all, 'post'],
+        })
         return
       }
 
@@ -290,5 +308,5 @@ export function useForumWebsocket(
       handleMessage
     )
     return unsubscribe
-  }, [authReady, signedIn, authToken, forumKey, queryClient]) // Note: userId NOT in deps - uses ref instead
+  }, [authReady, signedIn, identity, forumKey, queryClient]) // Note: userId NOT in deps - uses ref instead
 }
